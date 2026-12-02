@@ -9,6 +9,7 @@ The real design is the SQL in [database/](../database/). If this page and the SQ
 | `database/03_security.sql` | Who may see and do what |
 | `database/04_accounts_and_guest.sql` | Login, guest photos, tracking, approval links |
 | `database/05_job_queue.sql` | Job queue tables (copied from Procrastinate) |
+| `database/06_alerts_and_moves.sql` | Reliable alerts and moved tickets |
 | `database/tests/isolation_test.sql` | Tests, using made-up data that is removed afterwards |
 | `database/tests/run.mjs` | Runs the tests without Docker |
 

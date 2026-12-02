@@ -26,10 +26,10 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 | Ticket ID | Title | Owner | Priority | Dependencies | Status | Acceptance Criteria |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
 | `JNN-038` | Database design, security rules and tests | **Claude** | P0 | None | `DONE` | 60 checks pass on PGlite; 7 deliberate breaks are caught. |
-| `JNN-039` | Move tickets and merge duplicates (API and screens) | **Antigravity** + **Claude** | P0 | `JNN-011` | `BACKLOG` | Admin approves moves; number is kept; citizen is told. |
+| `JNN-039` | Move tickets and merge duplicates (API and screens) | **Claude** | P0 | `JNN-011` | `READY_FOR_QC` | Admin approves moves; number is kept; citizen is told. **Left to do:** try the page with the real server. |
 | `JNN-040` | Consent, deletion and keep-times | **Antigravity** + **Claude** | P0 | `JNN-011` | `BACKLOG` | Citizen can withdraw and ask for deletion; old data is cleared. |
 | `JNN-041` | Official ward map, zones and Parshads | **Project owner** | P0 | None | `BACKLOG` | Official source is saved; every ward boundary is checked. |
-| `JNN-042` | Reliable alert sender | **Antigravity** | P0 | `JNN-011` | `BACKLOG` | Restarting the server loses no alert. Reminders tested at real deadlines. |
+| `JNN-042` | Reliable alert sender | **Claude** | P0 | `JNN-011` | `DONE` | Restarting the server loses no alert. Reminders tested at real deadlines. |
 | `JNN-043` | Backup and restore practice | **Antigravity** | P0 | `JNN-002` | `BACKLOG` | A full restore works. |
 | `JNN-044` | Written permission from the Nagar Nigam | **Project owner** | P0 | None | `BACKLOG` | Permission is received before any public launch. |
 | `JNN-045` | Database tests on PostgreSQL 18, with many users at once | **Claude** | P0 | `JNN-002`, `JNN-004` | `DONE` | All checks pass; no wrong or double assignment. |

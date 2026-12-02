@@ -9,7 +9,7 @@
 - **Project Name:** Jaipur Nagar Nigam (JNN) — Civic Grievance & AI Voice Redressal Platform
 - **Current Stage:** `STEP 2 NEARLY DONE, STEP 3 BUILT — FIRST FULL JOURNEY PASSES SERVER TESTS`
 - **Active Goal (`/goal`):** Step 3 of the roadmap: one full journey, then prepare the one-ward pilot
-- **Completion Progress:** `11 / 45 tickets` (`JNN-002`, `004`, `005`, `006`, `007`, `009`, `011`, `012`, `023`, `038`, `045`)
+- **Completion Progress:** `12 / 45 tickets` (`JNN-002`, `004`, `005`, `006`, `007`, `009`, `011`, `012`, `023`, `038`, `042`, `045`)
   - Phase 0 (Foundation & Dev Portal): `5 / 8 tickets`
   - Phase 1 (Core Guest Complaint & Closure Loop): `3 / 8 tickets`
   - Phase 2 (Shopify Admin, Parshad Kanban & Directory): `0 / 6 tickets`
@@ -94,3 +94,10 @@
 - **Not tested:** pages with the real server in a browser; a real phone; real SMS (`JNN-024`).
 - **Placeholders, not official:** wards, borders, categories, deadlines, working hours, consent wording (`test-v1`).
 - **Known limit:** the script security rule still allows inline scripts. Checked in `JNN-036`.
+
+### MoM #006 — Moves, duplicates and reliable alerts (2 Dec 2026)
+- **JNN-042:** done. An alert may arrive twice in rare cases, but is never lost. After 12 failed tries it is marked for a person.
+- **Problem fixed:** a killed reminder program could have blocked later reminders. Jobs no longer use locks; the database locks each row.
+- **Tested on GitHub:** the program was killed before a real deadline and started again. All four alerts went out once.
+- **JNN-039:** API tested on PostgreSQL 18. The `/staff` page was tried only with a stand-in server.
+- **Not tested:** real SMS or WhatsApp (`JNN-024`).
