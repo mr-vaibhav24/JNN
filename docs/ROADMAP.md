@@ -32,7 +32,7 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 | `JNN-042` | Reliable alert sender | **Antigravity** | P0 | `JNN-011` | `BACKLOG` | Restarting the server loses no alert. Reminders tested at real deadlines. |
 | `JNN-043` | Backup and restore practice | **Antigravity** | P0 | `JNN-002` | `BACKLOG` | A full restore works. |
 | `JNN-044` | Written permission from the Nagar Nigam | **Project owner** | P0 | None | `BACKLOG` | Permission is received before any public launch. |
-| `JNN-045` | Database tests on PostgreSQL 18, with many users at once | **Antigravity** | P0 | `JNN-002`, `JNN-004` | `BACKLOG` | All checks pass; no wrong or double assignment. |
+| `JNN-045` | Database tests on PostgreSQL 18, with many users at once | **Claude** | P0 | `JNN-002`, `JNN-004` | `DONE` | All checks pass; no wrong or double assignment. |
 
 ---
 
@@ -41,11 +41,11 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 | Ticket ID | Title | Owner | Priority | Dependencies | Status | Acceptance Criteria |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
 | `JNN-001` | Initialize Monorepo (`apps/web`, `apps/api`, `apps/voice-ai`) & Git Branch Rules | **Claude** | P0 | None | `READY_FOR_QC` | Monorepo boots cleanly; `main` protected; `.gitignore`, `.env.example`, CodeRabbit config committed. **Left to do:** create the GitHub repo and protect `main`. |
-| `JNN-002` | Docker Compose Infrastructure (Postgres 18+PostGIS, Redis 7, SeaweedFS, Traefik) | **Antigravity** | P0 | `JNN-001` | `BACKLOG` | `docker compose up -d` starts all services healthy with persistent volumes and zero hardcoded secrets. |
+| `JNN-002` | Docker Compose Infrastructure (Postgres 18+PostGIS, Redis 7, SeaweedFS, Traefik) | **Claude** | P0 | `JNN-001` | `DONE` | `docker compose up -d` starts all services healthy with persistent volumes and zero hardcoded secrets. |
 | `JNN-003` | OmniRoute Local Hybrid LLM Gateway + Claude Skills Setup | **Claude** | P0 | `JNN-001` | `BACKLOG` | `.claude/settings.local.json` configured; fallback free combo tested; `/goal` command installed. |
-| `JNN-004` | Turn `database/*.sql` into Alembic migrations | **Antigravity** | P0 | `JNN-002` | `BACKLOG` | Migrations run cleanly; PostGIS spatial index on `wards.boundary_polygon`; PII encryption helper ready. |
-| `JNN-005` | PostgreSQL Row-Level Security (RLS) Policies & Cross-Ward Isolation Pytest Suite | **Antigravity** | P0 | `JNN-004` | `BACKLOG` | Automated tests prove Parshad W72 gets `0 rows` when querying W44 tickets/directory; Nigam Admin sees all 150. |
-| `JNN-006` | Jaipur Seed Script (13 Zones, 150 Wards, Locality Map, Civic Categories, Demo Accounts) | **Antigravity** | P1 | `JNN-004` | `BACKLOG` | `seed_jaipur.py` seeds clearly marked test zones and wards (official data comes from `JNN-041`), 10+ civic categories & subcategories, demo roles. |
+| `JNN-004` | Turn `database/*.sql` into Alembic migrations | **Claude** | P0 | `JNN-002` | `DONE` | Migrations run cleanly; PostGIS spatial index on `wards.boundary_polygon`; PII encryption helper ready. |
+| `JNN-005` | PostgreSQL Row-Level Security (RLS) Policies & Cross-Ward Isolation Pytest Suite | **Claude** | P0 | `JNN-004` | `DONE` | Automated tests prove Parshad W72 gets `0 rows` when querying W44 tickets/directory; Nigam Admin sees all 150. |
+| `JNN-006` | Jaipur Seed Script (13 Zones, 150 Wards, Locality Map, Civic Categories, Demo Accounts) | **Claude** | P1 | `JNN-004` | `DONE` | `seed_jaipur.py` seeds clearly marked test zones and wards (official data comes from `JNN-041`), 10+ civic categories & subcategories, demo roles. |
 | `JNN-007` | Shopify Polaris-Inspired Design System Tokens & Core UI Primitives (`apps/web`) | **Claude** | P0 | `JNN-001` | `DONE` | Polaris palette, typography, Sidebar Shell, IndexTable, StatusPill, Drawer, Modal ready in `components/polaris/`. |
 | `JNN-008` | Built-in Developer Portal (`/dev`: Live Roadmap Board, Design Guide & System Health) | **Claude** | P1 | `JNN-007` | `IN_PROGRESS` | `DEV_ADMIN` can view/filter all phases & tickets, preview Polaris UI components, and inspect API health. **Left to do:** DEV_ADMIN login (`JNN-009`); database and queue health. Until then, local only. |
 
@@ -55,14 +55,14 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 
 | Ticket ID | Title | Owner | Priority | Dependencies | Status | Acceptance Criteria |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
-| `JNN-009` | Auth & RBAC API (JWT + HttpOnly Refresh Cookies, OTP Login, Audit Logging) | **Antigravity** | P0 | `JNN-005` | `BACKLOG` | Secure login for DevAdmin, NigamAdmin, Parshad, Worker; Argon2id hashing; rate-limited OTP endpoints. |
+| `JNN-009` | Auth & RBAC API (JWT + HttpOnly Refresh Cookies, OTP Login, Audit Logging) | **Claude** | P0 | `JNN-005` | `DONE` | Secure login for DevAdmin, NigamAdmin, Parshad, Worker; Argon2id hashing; rate-limited OTP endpoints. |
 | `JNN-010` | Interactive Public Homepage (Hero, Live City Stats, Quick Complain, Jaipur 150-Ward Map) | **Claude** | P0 | `JNN-007` | `BACKLOG` | Fast, mobile-first bilingual (EN/HI) homepage with interactive ward selector & smooth animations (`emil-design-eng`). |
-| `JNN-011` | Guest Complaint API + Auto-Ward Detection (GPS PostGIS + Colony Fuzzy Search) | **Antigravity** | P0 | `JNN-006` | `BACKLOG` | Zero-login submission generates a fixed number like `JNN-0012130`, sanitizes photos to SeaweedFS, upserts Citizen Directory (with consent). |
-| `JNN-012` | Auto-Assignment Engine (Ward + Category + Least-Load Worker Router) | **Antigravity** | P0 | `JNN-011` | `BACKLOG` | On creation, Copy 1 → Nigam, Copy 2 → Parshad, auto-assigns best matching Ward Worker; logs event. |
-| `JNN-013` | 30-Second Guest Complaint UI (`/complain`) + Photo Upload + Auto Ward Lookup | **Claude** | P0 | `JNN-011` | `BACKLOG` | Responsive multi-step or single-screen form with cascading Category → Sub-Cat 1 → Sub-Cat 2 + instant Ticket Receipt. |
-| `JNN-014` | Public Ticket Tracker (`/track`) + Live Status Timeline | **Claude** | P1 | `JNN-011` | `BACKLOG` | Citizens track by Ticket ID or Mobile+OTP; shows assigned ward, stage progress, and masked worker info. |
-| `JNN-015` | Field Worker Mobile PWA (`/worker`: Task List, Geo-Tagged Before/After Proof Upload) | **Claude** | P0 | `JNN-009`, `JNN-012` | `BACKLOG` | Worker sees assigned tasks, navigates to address, uploads After-Photo, transitions status to `PENDING_APPROVAL`. |
-| `JNN-016` | Citizen Closure Approval & Rating Loop (`/approve/[token]` + API) | **Antigravity** + **Claude** | P0 | `JNN-015` | `BACKLOG` | Link opens a page; pressing a button sends the decision once: Approve (1–5 stars → `CLOSED`) or Reject (`REOPENED` → alerts Parshad). |
+| `JNN-011` | Guest Complaint API + Auto-Ward Detection (GPS PostGIS + Colony Fuzzy Search) | **Claude** | P0 | `JNN-006` | `DONE` | Zero-login submission generates a fixed number like `JNN-0012130`, sanitizes photos to SeaweedFS, upserts Citizen Directory (with consent). |
+| `JNN-012` | Auto-Assignment Engine (Ward + Category + Least-Load Worker Router) | **Claude** | P0 | `JNN-011` | `DONE` | On creation, Copy 1 → Nigam, Copy 2 → Parshad, auto-assigns best matching Ward Worker; logs event. |
+| `JNN-013` | 30-Second Guest Complaint UI (`/complain`) + Photo Upload + Auto Ward Lookup | **Claude** | P0 | `JNN-011` | `READY_FOR_QC` | Responsive multi-step or single-screen form with cascading Category → Sub-Cat 1 → Sub-Cat 2 + instant Ticket Receipt. **Left to do:** try it with the real server and on a real phone. |
+| `JNN-014` | Public Ticket Tracker (`/track`) + Live Status Timeline | **Claude** | P1 | `JNN-011` | `READY_FOR_QC` | Citizens track by Ticket ID or Mobile+OTP; shows assigned ward, stage progress, and masked worker info. **Left to do:** try it with the real server and on a real phone. |
+| `JNN-015` | Field Worker Mobile PWA (`/worker`: Task List, Geo-Tagged Before/After Proof Upload) | **Claude** | P0 | `JNN-009`, `JNN-012` | `READY_FOR_QC` | Worker sees assigned tasks, navigates to address, uploads After-Photo, transitions status to `PENDING_APPROVAL`. **Left to do:** try it with the real server and on a real phone. |
+| `JNN-016` | Citizen Closure Approval & Rating Loop (`/approve/[token]` + API) | **Claude** | P0 | `JNN-015` | `READY_FOR_QC` | Link opens a page; pressing a button sends the decision once: Approve (1–5 stars → `CLOSED`) or Reject (`REOPENED` → alerts Parshad). **Left to do:** try it with the real server and on a real phone. |
 
 ---
 
@@ -83,7 +83,7 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 
 | Ticket ID | Title | Owner | Priority | Dependencies | Status | Acceptance Criteria |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
-| `JNN-023` | Procrastinate SLA Engine (Automated Reminder #1 → Reminder #2 → Parshad Escalation) | **Antigravity** | P0 | `JNN-012` | `BACKLOG` | Configurable timers per category; working hours are respected; after 2 reminders auto-escalates to Parshad to reassign worker. |
+| `JNN-023` | Procrastinate SLA Engine (Automated Reminder #1 → Reminder #2 → Parshad Escalation) | **Claude** | P0 | `JNN-012` | `DONE` | Configurable timers per category; working hours are respected; after 2 reminders auto-escalates to Parshad to reassign worker. |
 | `JNN-024` | India Notification Adapter (WhatsApp Cloud API + DLT SMS Templates) | **Antigravity** | P0 | `JNN-023` | `BACKLOG` | Sends Hindi/Hinglish templates for Ticket Created, Worker Assigned, Reminder 1/2, Closure Approval link. |
 | `JNN-025` | Real-Time Internal Communication Channel (Nigam ↔ Parshad ↔ Worker WebSockets) | **Antigravity** + **Claude** | P1 | `JNN-009` | `BACKLOG` | Direct channels + broadcast announcements + ticket-linked worker chat threads. |
 | `JNN-026` | Citizen Survey Builder & Public Survey Funnel (`/survey/[slug]`) | **Antigravity** + **Claude** | P1 | `JNN-020` | `BACKLOG` | Nigam/Parshad creates surveys; public guest responses enrich Ward Citizen Directory & populate analytics charts. |

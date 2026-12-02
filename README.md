@@ -31,5 +31,16 @@ Node 22+, pnpm, Python 3.12+ and [uv](https://docs.astral.sh/uv/).
     uv run mypy .
     uv run pytest
 
+## Everything together (needs Docker)
+    node scripts/make-env.mjs        # makes .env with random passwords
+    docker compose --env-file .env -f infra/docker-compose.yml up -d --wait
+    cd apps/api
+    uv run --env-file ../../.env alembic upgrade head
+    uv run --env-file ../../.env python -m app.set_passwords
+    uv run --env-file ../../.env python -m app.seed_jaipur       # test data only
+    uv run uvicorn app.main:app                                  # server
+    uv run python -m procrastinate --app=app.jobs.app worker     # reminders, in a second window
+    uv run --env-file ../../.env python -m app.dev_messages      # shows waiting alerts and links
+
 ## Git rules
 Work on a branch such as `feat/claude-JNN-001-monorepo`. Only Claude may push to `main`. Other agents open pull requests.

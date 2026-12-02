@@ -7,13 +7,13 @@
 ## 1. Current Project Snapshot
 
 - **Project Name:** Jaipur Nagar Nigam (JNN) — Civic Grievance & AI Voice Redressal Platform
-- **Current Stage:** `STEP 1 DONE — DOCUMENTS CORRECTED, DATABASE DESIGNED AND TESTED`
-- **Active Goal (`/goal`):** Step 2 of the roadmap: set up the project, database and security
-- **Completion Progress:** `2 / 45 tickets` (`JNN-007`, `JNN-038`)
-  - Phase 0 (Foundation & Dev Portal): `0 / 8 tickets`
-  - Phase 1 (Core Guest Complaint & Closure Loop): `0 / 8 tickets`
+- **Current Stage:** `STEP 2 NEARLY DONE, STEP 3 BUILT — FIRST FULL JOURNEY PASSES SERVER TESTS`
+- **Active Goal (`/goal`):** Step 3 of the roadmap: one full journey, then prepare the one-ward pilot
+- **Completion Progress:** `11 / 45 tickets` (`JNN-002`, `004`, `005`, `006`, `007`, `009`, `011`, `012`, `023`, `038`, `045`)
+  - Phase 0 (Foundation & Dev Portal): `5 / 8 tickets`
+  - Phase 1 (Core Guest Complaint & Closure Loop): `3 / 8 tickets`
   - Phase 2 (Shopify Admin, Parshad Kanban & Directory): `0 / 6 tickets`
-  - Phase 3 (SLA Escalation, Chat & Surveys): `0 / 5 tickets`
+  - Phase 3 (SLA Escalation, Chat & Surveys): `1 / 5 tickets`
   - Phase 4 (Phase 2 AI — "Neha" Hinglish Voice Agent): `0 / 7 tickets`
   - Phase 5 (Voice Training Lab, OWASP Audit & Launch): `0 / 3 tickets`
 
@@ -35,6 +35,8 @@
 | Dec 2026 | `ADR-010` | Ward and Parshad history; ticket number without ward | Wards and Parshads change; tickets can move. |
 | Dec 2026 | `ADR-011` | One-ward pilot first; Neha last | Smaller risk. |
 | Dec 2026 | `ADR-012` | **Only Claude may push directly to `main`.** Other agents use PRs. | Project Owner's decision. |
+| Dec 2026 | `ADR-013` | A fifth limited account, `jnn_auth`, for login only. Updates ADR-008. | Other accounts can never read password hashes or codes. |
+| Dec 2026 | `ADR-014` | Claude takes over backend tickets `JNN-002` to `006`, `009`, `011`, `012`, `023` and `045`. | Project Owner's decision. |
 
 ---
 
@@ -48,7 +50,7 @@
 3. **Jaipur Ward GeoJSON Boundary File:**
    - Source official 2025–2026 150-ward GeoJSON boundaries (approximate maps may be used for tests only, never real routing).
 4. **Official zones, Parshads and permission:** needed before the pilot. 13 zones is not confirmed.
-5. **Docker on this PC:** virtualization is off and WSL is missing. Needed for `JNN-002`.
+5. **Docker on this PC:** virtualization is off and WSL is missing. Real tests run on GitHub instead. Another PostgreSQL already uses port 5432 on this PC.
 6. **Keep-times:** how long should recordings and citizen data be kept?
 
 ---
@@ -83,3 +85,12 @@
 - **JNN-008:** added a server health page. Login waits for `JNN-009`.
 - **Handoff:** instructions for `JNN-002`, `JNN-004`, `JNN-005` and `JNN-045` are in `AGENT_BRIDGE.md`, section 6.
 - **Pilot step:** blocked until those backend tickets are done.
+
+### MoM #005 — Ten more tickets (2 Dec 2026)
+- **Decision:** Project Owner asked Claude to take over `JNN-002`, `004`, `005`, then the next 10 tickets by priority.
+- **Done:** Docker services, migrations, limited database accounts, test data, login, complaint API, worker choice, reminders, many-users tests.
+- **Ready for checking:** pages for complaint, tracking, worker and citizen approval (`JNN-013` to `016`).
+- **Tested on GitHub:** PostgreSQL 18, 60 isolation checks, 46 server tests, and one complaint with a photo through the real server and SeaweedFS.
+- **Not tested:** pages with the real server in a browser; a real phone; real SMS (`JNN-024`).
+- **Placeholders, not official:** wards, borders, categories, deadlines, working hours, consent wording (`test-v1`).
+- **Known limit:** the script security rule still allows inline scripts. Checked in `JNN-036`.
