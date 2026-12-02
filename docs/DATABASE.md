@@ -10,6 +10,7 @@ The real design is the SQL in [database/](../database/). If this page and the SQ
 | `database/04_accounts_and_guest.sql` | Login, guest photos, tracking, approval links |
 | `database/05_job_queue.sql` | Job queue tables (copied from Procrastinate) |
 | `database/06_alerts_and_moves.sql` | Reliable alerts and moved tickets |
+| `database/07_privacy.sql` | Consent, deletion and keep-times |
 | `database/tests/isolation_test.sql` | Tests, using made-up data that is removed afterwards |
 | `database/tests/run.mjs` | Runs the tests without Docker |
 
@@ -144,7 +145,6 @@ These are closed to everyone until their ticket adds safe access:
 - Login, OTP and creating staff or Parshads
 - Guest photo records, AI call records and creating chat threads
 - Phone lookup for sending SMS
-- Withdrawing consent, deleting personal data and clearing old data
 - Linking survey answers to a citizen, with consent
 - Moving open tickets if ward boundaries change again
 - Turning these SQL files into Alembic migrations

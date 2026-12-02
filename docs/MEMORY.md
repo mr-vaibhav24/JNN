@@ -9,7 +9,7 @@
 - **Project Name:** Jaipur Nagar Nigam (JNN) — Civic Grievance & AI Voice Redressal Platform
 - **Current Stage:** `STEP 2 NEARLY DONE, STEP 3 BUILT — FIRST FULL JOURNEY PASSES SERVER TESTS`
 - **Active Goal (`/goal`):** Step 3 of the roadmap: one full journey, then prepare the one-ward pilot
-- **Completion Progress:** `12 / 45 tickets` (`JNN-002`, `004`, `005`, `006`, `007`, `009`, `011`, `012`, `023`, `038`, `042`, `045`)
+- **Completion Progress:** `13 / 45 tickets` (`JNN-002`, `004`, `005`, `006`, `007`, `009`, `011`, `012`, `023`, `038`, `042`, `043`, `045`)
   - Phase 0 (Foundation & Dev Portal): `5 / 8 tickets`
   - Phase 1 (Core Guest Complaint & Closure Loop): `3 / 8 tickets`
   - Phase 2 (Shopify Admin, Parshad Kanban & Directory): `0 / 6 tickets`
@@ -51,7 +51,8 @@
    - Source official 2025–2026 150-ward GeoJSON boundaries (approximate maps may be used for tests only, never real routing).
 4. **Official zones, Parshads and permission:** needed before the pilot. 13 zones is not confirmed.
 5. **Docker on this PC:** virtualization is off and WSL is missing. Real tests run on GitHub instead. Another PostgreSQL already uses port 5432 on this PC.
-6. **Keep-times:** how long should recordings and citizen data be kept?
+6. **Keep-times:** how long should recordings and citizen data be kept? Nothing old is cleared until a Nagar Nigam admin sets this.
+7. **Backup place:** which second place (outside the main server) will hold the backups, and who keeps the private backup key?
 
 ---
 
@@ -101,3 +102,12 @@
 - **Tested on GitHub:** the program was killed before a real deadline and started again. All four alerts went out once.
 - **JNN-039:** API tested on PostgreSQL 18. The `/staff` page was tried only with a stand-in server.
 - **Not tested:** real SMS or WhatsApp (`JNN-024`).
+
+### MoM #007 — Privacy and backups (2 Dec 2026)
+- **Decision:** Project Owner asked Claude to do `JNN-040` and `JNN-043`.
+- **JNN-043:** done. On GitHub, all data was destroyed and restored. Every row, rule and file was the same.
+- **Deleted people stay deleted:** restoring an older backup deletes them again.
+- **JNN-040:** server tested. The `/privacy` page was tried only with a stand-in server.
+- **Rules:** deletion waits for open complaints, unless the citizen cancels them. It also waits if other people's complaints are joined to it. The ticket number, ward, category, status and dates stay.
+- **Known limits:** an admin's written closing reason in the audit log, and staff chat, are not cleared. A photo whose complaint failed to save stays in storage. If the server and its storage are both lost, a deletion made after the last backup must be asked for again.
+- **Not decided:** keep-times, consent wording, and the second place for backups.

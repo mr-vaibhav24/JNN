@@ -42,5 +42,15 @@ Node 22+, pnpm, Python 3.12+ and [uv](https://docs.astral.sh/uv/).
     uv run python -m procrastinate --app=app.jobs.app worker     # reminders, in a second window
     uv run --env-file ../../.env python -m app.dev_messages      # shows waiting alerts and links
 
+## Backups
+Run these from `apps/api`. The backup folder must be on another computer or disk.
+
+    uv run --env-file ../../.env python -m app.backup keygen KEYFILE   # once; put the printed line in .env
+    uv run --env-file ../../.env python -m app.backup run              # every hour or day, on a timer
+    uv run --env-file ../../.env python -m app.backup status           # fails if the newest is too old
+    uv run --env-file ../../.env python -m app.backup restore newest KEYFILE   # empty database only
+
+After a restore, stop the old timers, then run the migrations and `app.set_passwords` again. Keep `KEYFILE` and a copy of `.env` somewhere safe, away from the server. Without them the backups or phone numbers cannot be read. Work done after the last backup is lost, so run it often.
+
 ## Git rules
 Work on a branch such as `feat/claude-JNN-001-monorepo`. Only Claude may push to `main`. Other agents open pull requests.
