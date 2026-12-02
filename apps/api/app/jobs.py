@@ -1,6 +1,6 @@
 """Reminders and other timed work. Run one or more copies:
 
-procrastinate --app=app.jobs.app worker
+python -m procrastinate --app=app.jobs.app worker
 """
 
 import procrastinate
