@@ -9,7 +9,7 @@
 - **Project Name:** Jaipur Nagar Nigam (JNN) — Civic Grievance & AI Voice Redressal Platform
 - **Current Stage:** `STEP 1 DONE — DOCUMENTS CORRECTED, DATABASE DESIGNED AND TESTED`
 - **Active Goal (`/goal`):** Step 2 of the roadmap: set up the project, database and security
-- **Completion Progress:** `1 / 45 tickets` (`JNN-038`)
+- **Completion Progress:** `2 / 45 tickets` (`JNN-007`, `JNN-038`)
   - Phase 0 (Foundation & Dev Portal): `0 / 8 tickets`
   - Phase 1 (Core Guest Complaint & Closure Loop): `0 / 8 tickets`
   - Phase 2 (Shopify Admin, Parshad Kanban & Directory): `0 / 6 tickets`
@@ -79,7 +79,7 @@
 - **Built:** shared page parts, `/dev/style-guide`, `/dev/roadmap` (reads `ROADMAP.md`) and a sample `/dev/dashboard`. Dev pages return 404 in production.
 
 ### MoM #004 — Goal run (2 Dec 2026)
-- **JNN-007:** finished; waiting for GitHub's check. Added table sorting, row ticking, and messages with Undo.
+- **JNN-007:** done; GitHub checks passed. Added table sorting, row ticking, and messages with Undo.
 - **JNN-008:** added a server health page. Login waits for `JNN-009`.
 - **Handoff:** instructions for `JNN-002`, `JNN-004`, `JNN-005` and `JNN-045` are in `AGENT_BRIDGE.md`, section 6.
 - **Pilot step:** blocked until those backend tickets are done.
