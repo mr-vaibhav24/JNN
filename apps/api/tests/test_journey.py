@@ -437,15 +437,17 @@ def run_jobs(urls: dict[str, str]) -> None:
     )
 
     async def work() -> None:
-        queue = jobs.app.with_connector(connector)
-        async with queue.open_async():
-            for name in ("app.jobs.sla", "app.jobs.auto_close", "app.jobs.clean"):
-                await queue.configure_task(name).defer_async(timestamp=0)
-            await queue.run_worker_async(wait=False, install_signal_handlers=False)
+        with jobs.app.replace_connector(connector) as queue:
+            async with queue.open_async():
+                for name in ("app.jobs.sla", "app.jobs.auto_close", "app.jobs.clean"):
+                    await queue.configure_task(name).defer_async(timestamp=0)
+                await queue.run_worker_async(wait=False, install_signal_handlers=False)
 
     asyncio.run(work())
     failed = sql("SELECT task_name FROM jobs.procrastinate_jobs WHERE status <> 'succeeded'")
     assert [row for row in failed if row[0].startswith("app.jobs")] == []
+    done = sql("SELECT DISTINCT task_name FROM jobs.procrastinate_jobs WHERE status = 'succeeded'")
+    assert {"app.jobs.sla", "app.jobs.auto_close", "app.jobs.clean"} <= {row[0] for row in done}
 
 
 def test_accounts_cannot_use_each_others_functions(urls: dict[str, str]) -> None:

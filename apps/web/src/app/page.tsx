@@ -1,13 +1,17 @@
-import { getMessages } from "@/lib/messages";
+"use client";
+
+import Link from "next/link";
+import { PublicPage } from "@/components/public-page";
+import { useText } from "@/lib/browser";
 
 export default function Home() {
-  const en = getMessages("en");
-  const hi = getMessages("hi");
+  const { t } = useText();
+  const links = [["/complain", t.goComplain], ["/track", t.goTrack], ["/worker", t.goWorker]] as const;
   return (
-    <main className="mx-auto max-w-xl px-6 py-24">
-      <h1 className="text-3xl font-semibold text-[var(--brand-jaipur)]">{en.title}</h1>
-      <p className="mt-4 text-lg">{en.notice}</p>
-      <p className="mt-2 text-lg" lang="hi">{hi.notice}</p>
-    </main>
+    <PublicPage title={t.title}>
+      {links.map(([href, text]) => (
+        <Link key={href} href={href} className="rounded-xl border border-line bg-card p-5 font-medium">{text}</Link>
+      ))}
+    </PublicPage>
   );
 }

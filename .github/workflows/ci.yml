@@ -83,3 +83,13 @@ jobs:
           set -a; . ./.env; set +a
           $COMPOSE exec -T postgres createdb -U postgres jnn_test
           bash scripts/ci-test.sh
+      - name: Real server, real photo storage, real job worker
+        run: |
+          set -a; . ./.env; set +a
+          cd apps/api
+          uv run alembic upgrade head
+          uv run python -m app.set_passwords
+          uv run python -m app.seed_jaipur
+          uv run procrastinate --app=app.jobs.app healthchecks
+          (uv run uvicorn app.main:app --port 8000 > server.txt 2>&1 &)
+          uv run python ../../scripts/e2e.py || { tail -30 server.txt; exit 1; }

@@ -16,13 +16,14 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   kind?: "primary" | "secondary" | "danger";
   loading?: boolean;
+  loadingLabel?: string;
 };
 const kinds = {
   primary: "bg-brand text-on-brand",
   secondary: "border border-line bg-card text-ink hover:bg-subdued",
   danger: "bg-[var(--delayed-bg)] text-[var(--delayed)]",
 };
-export function Button({ kind = "secondary", loading = false, children, className = "", ...rest }: ButtonProps) {
+export function Button({ kind = "secondary", loading = false, loadingLabel = "Please wait…", children, className = "", ...rest }: ButtonProps) {
   return (
     <button
       type="button"
@@ -31,7 +32,7 @@ export function Button({ kind = "secondary", loading = false, children, classNam
       aria-busy={loading}
       className={`min-h-10 rounded-lg px-4 text-sm font-medium disabled:opacity-50 ${kinds[kind]} ${className}`}
     >
-      {loading ? "Please wait…" : children}
+      {loading ? loadingLabel : children}
     </button>
   );
 }
