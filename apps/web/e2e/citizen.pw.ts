@@ -1,0 +1,71 @@
+import { approvalLink, doWork, expect, file, phone, smsCode, test, track } from "./helpers";
+
+test.use({ ...phone });
+
+test("home: numbers, ward search, ward page and Hindi", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "City numbers" })).toBeVisible();
+  await page.getByLabel("Ward number or name").fill("72");
+  await page.getByRole("link", { name: /Ward 72/ }).click();
+  await expect(page.getByRole("heading", { name: "Ward 72" })).toBeVisible();
+  await expect(page.getByText("TEST Parshad 72")).toBeVisible();
+  await page.getByRole("button", { name: "हिन्दी" }).click();
+  await expect(page.getByRole("heading", { name: "वार्ड 72" })).toBeVisible();
+  await page.goto("/ward/9999");
+  await expect(page.getByText("नहीं मिला", { exact: false })).toBeVisible();
+});
+
+test("a complaint is filed, worked on, and closed by the citizen", async ({ page, browser }) => {
+  const filed = await file(page, { photo: true });
+  await expect(page.getByText("Worker chosen")).toBeVisible();
+  await doWork(browser, filed);
+  const link = approvalLink(filed.code);
+  await page.goto(link);
+  await page.getByRole("button", { name: "Yes, it is fixed" }).click();
+  await page.getByRole("radio", { name: "5" }).check();
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText("The complaint is closed.", { exact: false })).toBeVisible();
+  await track(page, filed.code);
+  await expect(page.getByText("Closed", { exact: true })).toBeVisible();
+  await page.goto(link); // a second use is refused
+  await expect(page.getByText("This link was already used.")).toBeVisible();
+});
+
+test("bad work is opened again", async ({ page, browser }) => {
+  const filed = await file(page);
+  await doWork(browser, filed);
+  await page.goto(approvalLink(filed.code));
+  await page.getByRole("button", { name: "No, it is not fixed" }).click();
+  await page.getByLabel("What is still wrong?").fill("TEST still off");
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText("The complaint is open again.", { exact: false })).toBeVisible();
+  await track(page, filed.code);
+  await expect(page.getByText("Opened again").first()).toBeVisible();
+});
+
+test("a citizen finds their complaints with a code", async ({ page }) => {
+  const { code } = await file(page, { mobile: "6911112222" });
+  await page.getByLabel("Mobile number").fill("6911112222");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill(await smsCode("6911112222"));
+  await page.getByRole("button", { name: "Show my complaints" }).click();
+  await expect(page.getByRole("button", { name: code })).toBeVisible();
+});
+
+test("a citizen's details are deleted", async ({ page }) => {
+  const { code } = await file(page, { mobile: "6911113333" });
+  await page.goto("/privacy");
+  await page.getByRole("radio", { name: /Delete my details now/ }).check();
+  await page.getByRole("checkbox").check();
+  await page.getByLabel("Mobile number").fill("6911113333");
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill(await smsCode("6911113333"));
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByText("Request saved.", { exact: false })).toBeVisible();
+  // The real job worker does the rest, about once a minute.
+  test.setTimeout(240_000);
+  await expect(async () => {
+    await track(page, code);
+    await expect(page.getByText("Cancelled by the citizen")).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 150_000, intervals: [10_000] });
+});

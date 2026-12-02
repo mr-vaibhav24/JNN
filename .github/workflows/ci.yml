@@ -54,6 +54,31 @@ jobs:
           done
       - name: OWASP Top 10 code scan
         run: uvx semgrep scan --error --metrics off --config p/owasp-top-ten --exclude archive apps scripts infra
+  pages-with-real-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE: docker compose --env-file .env -f infra/docker-compose.yml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: astral-sh/setup-uv@v6
+      - run: node scripts/make-env.mjs
+      - run: $COMPOSE up -d --wait --wait-timeout 180
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - run: pnpm build
+      - name: Try every page in a real browser
+        run: |
+          set -a; . ./.env; set +a
+          cd apps/api; uv sync --locked
+          uv run alembic upgrade head
+          uv run python -m app.set_passwords
+          uv run python -m app.seed_jaipur
+          cd ../..
+          bash scripts/page-tests.sh
   docker-and-postgres-18:
     runs-on: ubuntu-latest
     timeout-minutes: 35

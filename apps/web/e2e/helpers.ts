@@ -1,0 +1,108 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { devices, expect, test as base, type Browser, type Page } from "@playwright/test";
+
+const api = path.resolve(process.cwd(), "..", "api");
+export const phone = devices["Pixel 7"];
+
+/** A test also fails if a page has a script error or breaks the security rules. */
+export const test = base.extend<{ noErrors: void }>({
+  noErrors: [async ({ context }, use) => {
+    const problems: string[] = [];
+    context.on("weberror", (e) => problems.push(e.error().message));
+    context.on("console", (m) => { if (m.text().includes("Content Security Policy")) problems.push(m.text()); });
+    await use();
+    expect(problems).toEqual([]);
+  }, { auto: true }],
+});
+export { expect };
+
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+export const picture = { name: "a.png", mimeType: "image/png", buffer: png };
+
+export async function login(page: Page, name: string): Promise<void> {
+  const password = process.env.JNN_DEMO_PASSWORD;
+  if (!password) throw new Error("JNN_DEMO_PASSWORD is not set");
+  await page.goto("/login");
+  await page.getByLabel("Mobile or email").fill(`${name}@example.com`);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Log out" }).waitFor();
+  await page.getByText(/^TEST /).first().waitFor(); // the page knows who this is
+}
+
+/** Opens a staff page through the menu, as a person would. */
+export async function menu(page: Page, name: string): Promise<void> {
+  await page.getByRole("navigation", { name: "Menu" }).getByRole("link", { name, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
+}
+
+export type Filed = { code: string; worker: string };
+
+/** Files a complaint on the real page and returns its number and the chosen worker's login name. */
+export async function file(page: Page, changes: { mobile?: string; name?: string; directory?: boolean; photo?: boolean; ward?: number } = {}): Promise<Filed> {
+  await page.goto("/complain");
+  await page.getByLabel("Type of problem").selectOption({ label: "Street light" });
+  await page.locator("[name=description]").fill("TEST light is off");
+  if (changes.photo) await page.locator("[name=photos]").setInputFiles(picture);
+  if (changes.ward) {
+    const ward = page.locator("select").filter({ hasText: "TEST Ward" });
+    await ward.selectOption({ label: `${changes.ward} · TEST Ward ${changes.ward}` });
+  } else {
+    await page.getByRole("button", { name: "Use my location" }).click();
+    await expect(page.getByText("Ward found from your location: 72")).toBeVisible();
+  }
+  await page.locator("[name=address]").fill("TEST street 1");
+  await page.locator("[name=name]").fill(changes.name ?? "TEST Citizen");
+  await page.locator("[name=mobile]").fill(changes.mobile ?? "6999999999");
+  await page.locator("[name=consent]").check();
+  if (changes.directory) await page.locator("[name=directory]").check();
+  await page.getByRole("button", { name: "Send complaint" }).click();
+  await expect(page.getByRole("heading", { name: "Complaint received" })).toBeVisible();
+  const code = await page.getByText(/^JNN-\d{7}$/).innerText();
+  await track(page, code);
+  const line = await page.getByText(/^Worker: TEST Worker/).innerText();
+  return { code, worker: `worker${line.replace(/\D/g, "")}` };
+}
+
+export async function track(page: Page, code: string): Promise<void> {
+  await page.goto("/track");
+  await page.getByLabel("Complaint number").fill(code);
+  await page.getByRole("button", { name: "Check status" }).click();
+  await expect(page.getByRole("heading", { name: code })).toBeVisible();
+}
+
+/** The worker does the work on a phone. */
+export async function doWork(browser: Browser, filed: Filed): Promise<void> {
+  const context = await browser.newContext(phone);
+  const page = await context.newPage();
+  await login(page, filed.worker);
+  await expect(page).toHaveURL(/\/worker$/);
+  const card = page.locator("section").filter({ hasText: filed.code });
+  await card.getByRole("button", { name: "Start work" }).click();
+  await card.getByText("Add before photo").waitFor();
+  await card.locator("input[type=file]").first().setInputFiles(picture);
+  await expect(page.getByText("Before photo is saved.")).toBeVisible();
+  await card.locator("input[type=file]").nth(1).setInputFiles(picture);
+  await expect(card.getByText("After photo is saved.")).toBeVisible();
+  await card.getByRole("button", { name: "Finish work" }).click();
+  await expect(card.getByRole("button", { name: "Finish work" })).toBeHidden();
+  await context.close();
+}
+
+/** The secret link that the citizen would get by SMS. */
+export function approvalLink(code: string): string {
+  return execFileSync(path.join(api, ".venv/bin/python"), ["../../scripts/approval_link.py", code], { cwd: api, env: { ...process.env, PYTHONPATH: "." } }).toString().trim();
+}
+
+/** The newest code "sent" to a number. In development the server writes it to its log. */
+export async function smsCode(mobile: string): Promise<string> {
+  let code = "";
+  await expect(() => {
+    const log = readFileSync(path.join(api, "server.txt"), "utf8");
+    code = [...log.matchAll(new RegExp(`ending ${mobile.slice(-4)} is (\\d{6})`, "g"))].at(-1)?.[1] ?? "";
+    expect(code).toMatch(/^\d{6}$/);
+  }).toPass({ timeout: 10_000 });
+  return code;
+}

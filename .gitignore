@@ -19,3 +19,5 @@ __pycache__/
 backups/
 server.txt
 worker.txt
+web.txt
+test-results/

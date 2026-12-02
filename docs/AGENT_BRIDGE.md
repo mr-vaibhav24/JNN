@@ -119,4 +119,4 @@ To conserve Claude credits while running `/goal` nonstop:
 
 Claude took over `JNN-002`, `004`, `005` and `045` on 2 Dec 2026 and finished them. See `MEMORY.md`, MoM #005.
 
-**Frozen files:** never edit `database/01` to `07`. To change the database, add a new migration in `apps/api/migrations/versions`.
+**Frozen files:** never edit `database/01` to `09`. To change the database, add a new migration in `apps/api/migrations/versions`.
