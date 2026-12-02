@@ -28,6 +28,9 @@ const errorTexts: Record<string, keyof Messages> = {
   sms_not_available: "error_sms",
   not_allowed: "error_allowed",
   wrong_status: "error_status",
+  already_requested: "error_move",
+  cannot_merge: "error_merge",
+  reason_needed: "error_fields",
   link_used: "alreadyDecided",
   after_photo_needed: "error_after",
 };

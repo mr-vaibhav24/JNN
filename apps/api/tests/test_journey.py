@@ -426,6 +426,9 @@ def test_no_answer_for_72_hours_closes_and_can_be_reopened(api: TestClient) -> N
     assert ticket_row(code)[1] == "REOPENED"
 
 
+JOBS = ("app.jobs.sla", "app.jobs.alerts", "app.jobs.auto_close", "app.jobs.clean")
+
+
 def run_jobs(urls: dict[str, str]) -> None:
     """Puts the real jobs in the real queue, then runs a worker until the queue is empty."""
     import app.jobs as jobs
@@ -439,7 +442,7 @@ def run_jobs(urls: dict[str, str]) -> None:
     async def work() -> None:
         with jobs.app.replace_connector(connector) as queue:
             async with queue.open_async():
-                for name in ("app.jobs.sla", "app.jobs.auto_close", "app.jobs.clean"):
+                for name in JOBS:
                     await queue.configure_task(name).defer_async(timestamp=0)
                 await queue.run_worker_async(wait=False, install_signal_handlers=False)
 
@@ -447,7 +450,7 @@ def run_jobs(urls: dict[str, str]) -> None:
     failed = sql("SELECT task_name FROM jobs.procrastinate_jobs WHERE status <> 'succeeded'")
     assert [row for row in failed if row[0].startswith("app.jobs")] == []
     done = sql("SELECT DISTINCT task_name FROM jobs.procrastinate_jobs WHERE status = 'succeeded'")
-    assert {"app.jobs.sla", "app.jobs.auto_close", "app.jobs.clean"} <= {row[0] for row in done}
+    assert set(JOBS) <= {row[0] for row in done}
 
 
 def test_accounts_cannot_use_each_others_functions(urls: dict[str, str]) -> None:

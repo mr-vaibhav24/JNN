@@ -31,7 +31,7 @@ export default function LoginPage() {
         saveLogin(byCode
           ? await api<{ access_token: string }>("/auth/code/login", { body: { mobile: value("login"), code: value("code") } })
           : await api<{ access_token: string }>("/auth/password", { body: { login: value("login"), password: value("password") } }));
-        router.push("/worker");
+        router.push("/staff"); // workers are sent on to their own page;
       }
     } catch (e) {
       setError(errorText(e, t));

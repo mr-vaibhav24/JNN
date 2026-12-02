@@ -10,7 +10,7 @@ from sqlalchemy.exc import DBAPIError
 from app.config import Settings
 from app.database import UnsafeAccountError, make_engines
 from app.photos import S3Storage, Storage
-from app.routes import auth, public, staff
+from app.routes import auth, moves, public, staff
 from app.security import Vault
 from app.services import CodeSender, LogSender, Services
 
@@ -23,6 +23,10 @@ DB_ERRORS = {
     "row-level security": (403, "not_allowed"),
     "wrong status": (409, "wrong_status"),
     "after photo needed": (409, "after_photo_needed"),
+    "move already requested": (409, "already_requested"),
+    "no open request": (409, "wrong_status"),
+    "cannot merge": (409, "cannot_merge"),
+    "reason needed": (422, "reason_needed"),
     "invalid link": (404, "not_found"),
     "link already used": (409, "link_used"),
     "key already used": (409, "key_used"),
@@ -109,6 +113,7 @@ def create_app(
     application.include_router(auth.router)
     application.include_router(public.router)
     application.include_router(staff.router)
+    application.include_router(moves.router)
 
     @application.get("/health")
     async def health() -> dict[str, str]:

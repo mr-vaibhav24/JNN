@@ -1,16 +1,28 @@
-"""Reminders and other timed work. Run one or more copies:
+"""Reminders, alerts and other timed work. Run one or more copies:
 
 python -m procrastinate --app=app.jobs.app worker
+
+Every job is safe to run twice, or in two places at once, because the database locks each row.
+So jobs use no "lock" and no "retry": a worker that is killed must never block the next
+minute's job. The next run simply tries again.
 """
+
+import logging
 
 import procrastinate
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
+from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.alerts import AlertSender, LogAlertSender, send_waiting
 from app.config import Settings
 from app.database import check_account, make_engine
+from app.security import Vault
 
+log = logging.getLogger("jnn.jobs")
 settings = Settings()
+# Real SMS and WhatsApp come with JNN-024. Without a sender, alerts wait safely.
+sender: AlertSender | None = LogAlertSender() if settings.environment != "production" else None
 
 
 def _conninfo() -> str:
@@ -27,12 +39,21 @@ app = procrastinate.App(
 )
 
 
-async def _call(function: str) -> None:
+async def _open() -> AsyncEngine:
     if settings.jobs_database_url is None:
         raise RuntimeError("JNN_JOBS_DATABASE_URL is not set")
-    engine = make_engine(settings.jobs_database_url.get_secret_value(), pool_size=1)
+    engine = make_engine(settings.jobs_database_url.get_secret_value())
     try:
         await check_account(engine, "jnn_jobs")
+    except BaseException:
+        await engine.dispose()
+        raise
+    return engine
+
+
+async def _call(function: str) -> None:
+    engine = await _open()
+    try:
         async with engine.begin() as connection:
             await connection.execute(text(f"SELECT jnn.{function}()"))  # noqa: S608 fixed names
     finally:
@@ -40,19 +61,33 @@ async def _call(function: str) -> None:
 
 
 @app.periodic(cron="* * * * *")
-@app.task(queueing_lock="sla", lock="sla", retry=3)
+@app.task(queueing_lock="sla")
 async def sla(timestamp: int) -> None:
-    """Reminder 1, reminder 2, Parshad, then Nagar Nigam. Safe to run twice."""
+    """Reminder 1, reminder 2, Parshad, then Nagar Nigam."""
     await _call("run_sla")
 
 
+@app.periodic(cron="* * * * *")
+@app.task(queueing_lock="alerts")
+async def alerts(timestamp: int) -> None:
+    if sender is None:
+        log.warning("no alert sender is set up; alerts are waiting")
+        return
+    engine = await _open()
+    try:
+        await send_waiting(engine, Vault(settings), sender, settings.site_url)
+    finally:
+        await engine.dispose()
+
+
 @app.periodic(cron="*/5 * * * *")
-@app.task(queueing_lock="auto_close", lock="auto_close", retry=3)
+@app.task(queueing_lock="auto_close")
 async def auto_close(timestamp: int) -> None:
     await _call("run_auto_close")
 
 
 @app.periodic(cron="20 21 * * *")  # 02:50 in India
-@app.task(queueing_lock="clean", lock="clean", retry=3)
+@app.task(queueing_lock="clean")
 async def clean(timestamp: int) -> None:
     await _call("clean_login_data")
+    await app.job_manager.delete_old_jobs(nb_hours=48, include_failed=True)

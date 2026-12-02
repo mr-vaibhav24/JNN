@@ -36,7 +36,7 @@ jobs:
       - run: uv run pytest
   docker-and-postgres-18:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       COMPOSE: docker compose --env-file .env -f infra/docker-compose.yml
     steps:
@@ -99,3 +99,8 @@ jobs:
           kill "$server"; wait "$server" || true
           if [ "$code" -ne 0 ]; then tail -30 server.txt; fi
           exit "$code"
+      - name: Alerts survive a power cut, at real deadlines
+        run: |
+          set -a; . ./.env; set +a
+          cd apps/api
+          .venv/bin/python ../../scripts/e2e_alerts.py
