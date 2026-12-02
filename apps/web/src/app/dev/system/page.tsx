@@ -6,7 +6,7 @@ import { ServerNumbers } from "./numbers";
 // Addresses come from the server's own settings, so nobody can point this page at another server.
 const services = [
   { name: "Main server", url: `${process.env.JNN_API_URL ?? "http://127.0.0.1:8000"}/health` },
-  { name: "Neha voice service", url: `${process.env.JNN_VOICE_URL ?? "http://127.0.0.1:8100"}/health` },
+  { name: "Neha voice service", url: `${process.env.JNN_VOICE_URL ?? "http://127.0.0.1:8001"}/health` },
 ];
 
 export default async function SystemPage() {
@@ -24,7 +24,6 @@ export default async function SystemPage() {
         ))}
       </div>
       <ServerNumbers />
-      <p className="text-sm text-ink-2">Not checked yet: Neha costs. These come with later tickets.</p>
     </div>
   );
 }

@@ -175,6 +175,17 @@ def test_health_is_for_developers(api: TestClient) -> None:
     assert answer.status_code == 200, answer.text
     assert answer.json()["database"] == "up" and answer.json()["photo_storage"] == "up"
     assert answer.json()["files_to_delete"] == 7
+    assert answer.json()["cost_month"] is None
+    sql(
+        "INSERT INTO jnn.ai_calls(direction, channel, duration_sec, ended_at, created_at)"
+        " VALUES ('INBOUND', 'WEBRTC', 61, now(), now()),"
+        " ('INBOUND', 'WEBRTC', NULL, NULL, now() - interval '20 minutes'),"
+        " ('INBOUND', 'WEBRTC', 600, now(), now() - interval '31 days')"
+    )
+    after = api.get("/api/v1/dev/health", headers=login(api, "dev")).json()
+    for name, more in (("calls_month", 2), ("broken_month", 1), ("calls_now", 0)):
+        assert after[name] == answer.json()[name] + more, name
+    assert after["minutes_month"] - answer.json()["minutes_month"] in (1, 2)
 
 
 OPEN_TO_ALL = {

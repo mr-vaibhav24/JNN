@@ -83,6 +83,28 @@ jobs:
           (cd ../voice-ai; uv sync --locked)
           cd ../..
           bash scripts/page-tests.sh
+  live-server:
+    # The whole live setup in Docker, with a made-up domain and no real certificate.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LIVE: docker compose --env-file .env -f infra/docker-compose.yml -f infra/docker-compose.live.yml
+      JNN_DOMAIN: jnn.test
+      JNN_TLS_EMAIL: test@example.com
+      JNN_ACME_SERVER: https://127.0.0.1:9/
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/make-env.mjs
+      - name: Start everything
+        run: |
+          $LIVE up -d --build --wait --wait-timeout 300 > up.log 2>&1 || {
+            $LIVE ps -a
+            { tail -25 up.log; $LIVE logs --tail 15 setup api voice web traefik; } > why.log 2>&1 || true
+            python3 -c "print('::error::' + open('why.log').read()[-3800:].replace('%', '%25').replace('\n', '%0A'))"
+            exit 1
+          }
+      - name: Check the live server
+        run: bash scripts/live-test.sh
   docker-and-postgres-18:
     runs-on: ubuntu-latest
     timeout-minutes: 35

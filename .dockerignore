@@ -1,0 +1,19 @@
+# Secrets must never get into an image.
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+.git
+.github
+archive
+backups
+docs
+**/node_modules
+**/.next
+**/.venv
+**/__pycache__
+**/*_cache
+**/tests
+**/e2e
+**/*.tsbuildinfo
+**/*.txt

@@ -1,0 +1,26 @@
+# The live server: HTTPS only. /internal is never passed on.
+http:
+  routers:
+    api:
+      rule: Host(`{{ env "JNN_DOMAIN" }}`) && PathPrefix(`/api/v1`)
+      service: api
+    voice:
+      rule: Host(`{{ env "JNN_DOMAIN" }}`) && PathPrefix(`/voice`)
+      service: voice
+    web:
+      rule: Host(`{{ env "JNN_DOMAIN" }}`)
+      service: web
+  services:
+    api:
+      loadBalancer:
+        servers: [{ url: "http://127.0.0.1:8000" }]
+    voice:
+      loadBalancer:
+        servers: [{ url: "http://127.0.0.1:8001" }]
+    web:
+      loadBalancer:
+        servers: [{ url: "http://127.0.0.1:3000" }]
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12

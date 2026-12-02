@@ -11,6 +11,7 @@ const securityHeaders = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  output: process.env.JNN_STANDALONE ? "standalone" : undefined, // the Docker image
   headers: async () => [
     { source: "/:path*", headers: securityHeaders },
     // The secret link must not be passed on to other sites.

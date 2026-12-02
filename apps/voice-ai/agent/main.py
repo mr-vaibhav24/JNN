@@ -26,7 +26,6 @@ from agent.tools import Core, CoreError, HttpCore, Language
 from agent.turns import Ears, Turns, Voice
 
 log = logging.getLogger("uvicorn.error")
-MOST_CALLS = 50
 MOST_SECONDS = 600
 START_SECONDS = 15
 MOST_SOUND = 32_000  # bytes in one message: one second
@@ -38,6 +37,7 @@ class Settings(BaseSettings):
     allowed_origins: list[str] = []
     core_url: str = "http://127.0.0.1:8000"
     neha_key: SecretStr | None = None
+    neha_most_calls: int = Field(default=50, ge=1, le=1000)  # measured with scripts/neha_load.py
     llm_url: str = ""
     llm_model: str = ""
     llm_key: SecretStr | None = None
@@ -71,9 +71,11 @@ class Service:
         ears: Ears | None = None,
         voice: Voice | None = None,
         origins: list[str] | None = None,
+        most_calls: int = 50,
     ) -> None:
         self.core, self.model, self.ears, self.voice = core, model, ears, voice
         self.origins = origins or []
+        self.most_calls = most_calls
         self.calls = 0
 
     def brain(self) -> Brain:
@@ -160,7 +162,7 @@ async def run_call(socket: WebSocket, service: Service) -> None:
     if socket.headers.get("origin") not in service.origins:
         await socket.close(4403)
         return
-    if service.core is None or service.calls >= MOST_CALLS:
+    if service.core is None or service.calls >= service.most_calls:
         await socket.close(1013)
         return
     service.calls += 1
@@ -231,7 +233,9 @@ def create_app(service: Service | None = None) -> FastAPI:
             llm_key = settings.llm_key.get_secret_value() if settings.llm_key else ""
             model = ModelServer(client, settings.llm_url, settings.llm_model, llm_key)
         # Speech in and out come with JNN-029. Until then callers type.
-        service = Service(core, model, origins=settings.allowed_origins)
+        service = Service(
+            core, model, origins=settings.allowed_origins, most_calls=settings.neha_most_calls
+        )
     running = service
 
     @asynccontextmanager

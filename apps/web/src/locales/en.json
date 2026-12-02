@@ -307,5 +307,7 @@
   "noCalls": "No calls about this complaint.",
   "searchCalls": "Search in the calls",
   "listen": "Listen",
-  "noTranscript": "The words of this call were not saved."
+  "noTranscript": "The words of this call were not saved.",
+  "dailyWorkers": "workers",
+  "dailyCalls": "calls with Neha"
 }

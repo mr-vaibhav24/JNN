@@ -9,6 +9,8 @@ type Health = {
   alerts_waiting: number; alerts_late: number; alerts_failed: number;
   privacy_requests: number; privacy_oldest_days: number; files_to_delete: number;
   jobs_waiting: number; jobs_failed: number; last_job_at: string | null;
+  calls_now: number; calls_today: number; calls_month: number; filed_month: number;
+  broken_month: number; minutes_month: number; cost_month: number | null;
 };
 
 /** Numbers from the server. The server gives them only to a DEV_ADMIN. */
@@ -45,6 +47,16 @@ export function ServerNumbers() {
         <Kpi label="Deletion requests" value={health.privacy_requests} />
         <Kpi label="Oldest deletion request (days)" value={health.privacy_oldest_days} />
         <Kpi label="Last finished job" value={health.last_job_at ? new Date(health.last_job_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "None"} />
+      </div>
+      <h2 className="text-lg font-semibold">Neha</h2>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <Kpi label="Calls now" value={health.calls_now} />
+        <Kpi label="Calls today" value={health.calls_today} />
+        <Kpi label="Calls in 30 days" value={health.calls_month} />
+        <Kpi label="Complaints filed by Neha in 30 days" value={health.filed_month} />
+        <Kpi label="Broken calls in 30 days" value={health.broken_month} />
+        <Kpi label="Minutes in 30 days" value={health.minutes_month} />
+        <Kpi label="Cost in 30 days" value={health.cost_month === null ? "Not set" : `₹${health.cost_month.toLocaleString("en-IN")}`} />
       </div>
     </>
   );

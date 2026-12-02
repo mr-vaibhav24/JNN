@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     s3_secret_key: SecretStr | None = None
     s3_bucket: str = "jnn-private"
     neha_key: SecretStr | None = None  # shared with the voice service
+    neha_minute_cost: float | None = None  # rupees; the owner sets it for the chosen server
     # SMS and WhatsApp (JNN-024). Empty means off.
     sms_url: str | None = None
     sms_key: SecretStr | None = None

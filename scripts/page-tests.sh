@@ -17,6 +17,7 @@ for address in http://127.0.0.1:8000/ready http://127.0.0.1:8001/health http://l
 done
 code=0
 pnpm exec playwright test || code=$?
+(cd ../voice-ai && .venv/bin/python ../../scripts/neha_load.py 50) || code=$?
 # The load test comes last, because it fills ward 72 with complaints.
 (cd ../api && .venv/bin/python ../../scripts/load_test.py 500) || code=$?
 if [ "$code" -ne 0 ]; then

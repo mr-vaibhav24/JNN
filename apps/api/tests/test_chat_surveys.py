@@ -15,7 +15,7 @@ from starlette.websockets import WebSocketDisconnect
 from test_journey import FakeSender, FakeStorage, file_one, login, sql, ticket_row
 
 from app.database import make_engine
-from app.exports import save_daily_export
+from app.exports import save_daily_exports
 from app.main import create_app
 
 pytestmark = pytest.mark.database
@@ -271,32 +271,46 @@ def test_bad_surveys_are_refused(api: TestClient) -> None:
 def test_daily_export(api: TestClient, urls: dict[str, str]) -> None:
     code = file_one(api)
 
-    async def run() -> str:
+    async def run() -> list[str]:
         engine = make_engine(urls["jnn_jobs"])
         try:
-            await save_daily_export(engine, storage)
-            return await save_daily_export(engine, storage)  # again: no second file
+            await save_daily_exports(engine, storage)
+            return await save_daily_exports(engine, storage)  # again: no second file
         finally:
             await engine.dispose()
 
-    key = asyncio.run(run())
+    sql(
+        "INSERT INTO jnn.ai_calls(direction, channel, recording_consent, transcript, duration_sec)"
+        " VALUES ('INBOUND', 'WEBRTC', true, 'TEST secret words', 77)"
+    )
+    keys = asyncio.run(run())
     nigam = login(api, "nigam")
     files = api.get("/api/v1/staff/exports", headers=nigam).json()
-    assert len(files) == 1 and files[0]["rows"] >= 1
-    url = f"/api/v1/staff/exports/{files[0]['day']}"
+    assert [f["kind"] for f in files] == ["calls", "tickets", "workers"]
+    assert all(f["rows"] >= 1 for f in files)
+    day = f"/api/v1/staff/exports/{files[0]['day']}"
+    url = f"{day}/tickets"
     got = api.get(url, headers=nigam)
-    assert got.status_code == 200 and got.content == storage.files[key]
+    assert got.status_code == 200 and got.content == storage.files[keys[0]]
     with zipfile.ZipFile(io.BytesIO(got.content)) as book:
         everything = b"".join(book.read(n) for n in book.namelist())
     assert code.encode() in everything
     for private in (b"TEST Citizen", b"6999999999", b"TEST street", b"TEST light"):
         assert private not in everything
     assert sql("SELECT count(*) FROM jnn.audit_log WHERE action = 'EXPORTED'")[0][0] == 1
+    for kind in ("workers", "calls"):
+        data = api.get(f"{day}/{kind}", headers=nigam).content
+        with zipfile.ZipFile(io.BytesIO(data)) as book:
+            words = b"".join(book.read(n) for n in book.namelist())
+        assert b"TEST secret words" not in words and b"6999999999" not in words
+    assert api.get(f"{day}/people", headers=nigam).status_code == 422
     parshad = login(api, "parshad72")
     assert api.get("/api/v1/staff/exports", headers=parshad).json() == []
     assert api.get(url, headers=parshad).status_code == 404
     assert api.get(url, headers=login(api, "worker721")).status_code == 403
     # Files older than 30 days are deleted.
-    sql("UPDATE jnn.export_files SET day = day - 31, object_key = 'exports/old.xlsx'")
+    sql(
+        "UPDATE jnn.export_files SET day = day - 31, object_key = 'exports/old-' || kind || '.xlsx'"
+    )
     asyncio.run(run())
-    assert sql("SELECT 1 FROM jnn.files_to_delete WHERE object_key = 'exports/old.xlsx'")
+    assert sql("SELECT 1 FROM jnn.files_to_delete WHERE object_key = 'exports/old-calls.xlsx'")

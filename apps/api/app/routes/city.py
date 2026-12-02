@@ -117,6 +117,13 @@ class Health(BaseModel):
     jobs_failed: int
     last_job_at: datetime | None
     photo_storage: str
+    calls_now: int
+    calls_today: int
+    calls_month: int
+    filed_month: int
+    broken_month: int
+    minutes_month: int
+    cost_month: float | None
 
 
 async def admin(db: AsyncSession) -> None:
@@ -426,13 +433,17 @@ async def dev_health(user: UserDep, services: ServicesDep) -> Health:
                     " (SELECT count(*) FROM jobs.procrastinate_jobs WHERE status = 'failed')"
                     "   AS jobs_failed,"
                     " (SELECT max(at) FROM jobs.procrastinate_events WHERE type = 'succeeded')"
-                    "   AS last_job_at"
-                    " FROM jnn.alerts_status() a, jnn.privacy_status() p"
+                    "   AS last_job_at,"
+                    " n.calls_now, n.calls_today, n.calls_month, n.filed_month, n.broken_month,"
+                    " CAST(ceil(n.seconds_month / 60.0) AS int) AS minutes_month"
+                    " FROM jnn.alerts_status() a, jnn.privacy_status() p, jnn.neha_status() n"
                 )
             )
         ).one()
+    cost = services.settings.neha_minute_cost
     return Health(
         **row._mapping,
+        cost_month=None if cost is None else round(row.minutes_month * cost, 2),
         database=accounts,
         photo_storage="up" if await storage_works(services) else "down",
     )

@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from app.alerts import send_waiting
 from app.config import Settings
 from app.database import check_account, make_engine
-from app.exports import save_daily_export
+from app.exports import save_daily_exports
 from app.photos import S3Storage
 from app.privacy import clear_private_data
 from app.security import Vault
@@ -109,12 +109,12 @@ async def privacy(timestamp: int) -> None:
 @app.periodic(cron="0 21 * * *")  # 02:30 in India
 @app.task(queueing_lock="export")
 async def export(timestamp: int) -> None:
-    """The daily Excel file for Nagar Nigam."""
+    """The daily Excel files for Nagar Nigam."""
     if not settings.s3_endpoint:
         return
     engine = await _open()
     try:
-        await save_daily_export(engine, S3Storage(settings))
+        await save_daily_exports(engine, S3Storage(settings))
     finally:
         await engine.dispose()
 

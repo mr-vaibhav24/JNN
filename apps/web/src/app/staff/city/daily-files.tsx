@@ -6,7 +6,7 @@ import { ErrorNote } from "@/components/public-page";
 import { api, errorText, loadFile } from "@/lib/api";
 import { useText } from "@/lib/browser";
 
-type File = { day: string; kind: string; rows: number };
+type File = { day: string; kind: "tickets" | "workers" | "calls"; rows: number };
 
 /** The Excel files the server makes every night. */
 export function DailyFiles() {
@@ -21,13 +21,13 @@ export function DailyFiles() {
     return () => { active = false; };
   }, [t]);
 
-  async function save(day: string) {
+  async function save({ day, kind }: File) {
     setError(null);
     try {
-      const url = URL.createObjectURL(await loadFile(`/staff/exports/${day}`));
+      const url = URL.createObjectURL(await loadFile(`/staff/exports/${day}/${kind}`));
       const link = document.createElement("a");
       link.href = url;
-      link.download = `jnn-${day}.xlsx`;
+      link.download = `jnn-${kind}-${day}.xlsx`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (e) {
@@ -35,6 +35,7 @@ export function DailyFiles() {
     }
   }
 
+  const names = { tickets: t.complaints, workers: t.dailyWorkers, calls: t.dailyCalls };
   return (
     <Card title={t.dailyFiles}>
       <div className="flex flex-col gap-2 text-sm">
@@ -42,7 +43,7 @@ export function DailyFiles() {
         <ErrorNote text={error} />
         {files?.length === 0 ? <p>{t.noFiles}</p> : null}
         <span className="flex flex-wrap gap-2">
-          {files?.map((f) => <Button key={f.day} onClick={() => save(f.day)}>{f.day} · {f.rows} {t.complaints}</Button>)}
+          {files?.map((f) => <Button key={f.day + f.kind} onClick={() => save(f)}>{f.day} · {f.rows} {names[f.kind]}</Button>)}
         </span>
       </div>
     </Card>

@@ -505,13 +505,16 @@ async def daily_files(user: UserDep, services: ServicesDep) -> list[ExportFile]:
         return [ExportFile(**r._mapping) for r in rows]
 
 
-@router.get("/exports/{day}")
-async def daily_file(day: date, user: UserDep, services: ServicesDep) -> Response:
+@router.get("/exports/{day}/{kind}")
+async def daily_file(
+    day: date, kind: Literal["tickets", "workers", "calls"], user: UserDep, services: ServicesDep
+) -> Response:
     async with session(services.engines.app, user) as db:
         await manager(db)
         key = (
             await db.execute(
-                text("SELECT object_key FROM jnn.export_files WHERE day = :day"), {"day": day}
+                text("SELECT object_key FROM jnn.export_files WHERE day = :day AND kind = :kind"),
+                {"day": day, "kind": kind},
             )
         ).scalar()
         if key is None:
@@ -525,5 +528,5 @@ async def daily_file(day: date, user: UserDep, services: ServicesDep) -> Respons
     return Response(
         data,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="jnn-{day}.xlsx"'},
+        headers={"Content-Disposition": f'attachment; filename="jnn-{kind}-{day}.xlsx"'},
     )

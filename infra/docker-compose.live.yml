@@ -1,0 +1,140 @@
+# The live server (one Linux computer). Added to the normal file:
+#   docker compose --env-file .env -f infra/docker-compose.yml -f infra/docker-compose.live.yml up -d --build --wait
+# Only the web server is open to the internet. Everything else listens on 127.0.0.1.
+# Our own services use the computer's network, so the same addresses work everywhere
+# and the caller's real address reaches the rate limits.
+x-own: &own
+  network_mode: host
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
+# The setup account's password is not here: only "setup" gets it.
+x-server: &server
+  JNN_ENVIRONMENT: production
+  JNN_ALLOWED_ORIGINS: '["https://${JNN_DOMAIN:?set JNN_DOMAIN in .env}"]'
+  JNN_SITE_URL: https://${JNN_DOMAIN}
+  JNN_APP_DATABASE_URL:
+  JNN_PUBLIC_DATABASE_URL:
+  JNN_JOBS_DATABASE_URL:
+  JNN_AUTH_DATABASE_URL:
+  JNN_PII_KEY:
+  JNN_HASH_KEY:
+  JNN_JWT_KEY:
+  JNN_LINK_KEY:
+  JNN_S3_ENDPOINT:
+  JNN_S3_ACCESS_KEY:
+  JNN_S3_SECRET_KEY:
+  JNN_NEHA_KEY:
+
+services:
+  setup: # new tables and account passwords, before the server starts
+    <<: *own
+    image: jnn-api
+    build: { context: .., dockerfile: apps/api/Dockerfile }
+    restart: "no"
+    command: ["sh", "-c", "python -m alembic upgrade head && python -m app.set_passwords"]
+    environment:
+      JNN_MIGRATION_DATABASE_URL:
+      JNN_APP_DATABASE_URL:
+      JNN_PUBLIC_DATABASE_URL:
+      JNN_JOBS_DATABASE_URL:
+      JNN_AUTH_DATABASE_URL:
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    <<: *own
+    image: jnn-api
+    environment: *server
+    # Optional settings (SMS, WhatsApp) come from a file without the setup password.
+    env_file: [{ path: ../.env.live, required: false }]
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      seaweedfs: { condition: service_healthy }
+    healthcheck: &python-health
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/ready', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    <<: *own
+    image: jnn-api
+    command: ["python", "-m", "procrastinate", "--app=app.jobs.app", "worker"]
+    environment: *server
+    env_file: [{ path: ../.env.live, required: false }]
+    depends_on: { api: { condition: service_healthy } }
+
+  voice:
+    <<: *own
+    image: jnn-voice
+    build: { context: .., dockerfile: apps/voice-ai/Dockerfile }
+    environment:
+      JNN_ALLOWED_ORIGINS: '["https://${JNN_DOMAIN}"]'
+      JNN_CORE_URL:
+      JNN_NEHA_KEY:
+      JNN_NEHA_MOST_CALLS:
+      JNN_LLM_URL:
+      JNN_LLM_MODEL:
+      JNN_LLM_KEY:
+    depends_on: { api: { condition: service_healthy } }
+    healthcheck:
+      <<: *python-health
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/health', timeout=4)"]
+
+  web:
+    <<: *own
+    image: jnn-web
+    build: { context: .., dockerfile: apps/web/Dockerfile }
+    environment:
+      JNN_API_URL: http://127.0.0.1:8000
+      JNN_VOICE_URL: http://127.0.0.1:8001
+    tmpfs: [/tmp, "/jnn/apps/web/.next/cache:uid=1000"]
+    healthcheck:
+      <<: *python-health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+
+  watch: # says when something breaks, and when it works again
+    <<: *own
+    image: jnn-api
+    command: ["python", "-m", "app.watch"]
+    user: "0" # the backup folder may be readable by its owner only
+    cap_drop: []
+    environment:
+      JNN_WATCH_SITE: https://${JNN_DOMAIN}/login
+      JNN_WATCH_ALERT_URL:
+      JNN_WATCH_BACKUPS: ${JNN_BACKUP_PUBLIC_KEY:+/backups}
+    volumes: ["../backups:/backups:ro"]
+    depends_on: { api: { condition: service_healthy } }
+
+  traefik:
+    network_mode: host
+    ports: !reset []
+    extra_hosts: !reset []
+    command: !override
+      - --ping=true
+      - --entrypoints.traefik.address=127.0.0.1:8080
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=secure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.secure.address=:443
+      - --entrypoints.secure.http.tls.certresolver=le
+      - --certificatesresolvers.le.acme.tlschallenge=true
+      - --certificatesresolvers.le.acme.email=${JNN_TLS_EMAIL:?set JNN_TLS_EMAIL in .env}
+      - --certificatesresolvers.le.acme.storage=/certificates/acme.json
+      - --certificatesresolvers.le.acme.caserver=${JNN_ACME_SERVER:-https://acme-v02.api.letsencrypt.org/directory}
+      - --providers.file.filename=/etc/traefik/live.yml
+      - --global.checknewversion=false
+      - --global.sendanonymoususage=false
+    environment:
+      JNN_DOMAIN: ${JNN_DOMAIN}
+    volumes: !override ["./traefik/live.yml:/etc/traefik/live.yml:ro", "certificates:/certificates"]
+    depends_on:
+      web: { condition: service_healthy }
+      voice: { condition: service_healthy }
+
+volumes:
+  certificates:
