@@ -32,4 +32,4 @@ Node 22+, pnpm, Python 3.12+ and [uv](https://docs.astral.sh/uv/).
     uv run pytest
 
 ## Git rules
-Work on a branch such as `feat/claude-JNN-001-monorepo`. Do not push to `main`.
+Work on a branch such as `feat/claude-JNN-001-monorepo`. Only Claude may push to `main`. Other agents open pull requests.

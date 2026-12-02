@@ -7,8 +7,9 @@
 ## 1. Git & Branch Protection Rules (CRITICAL)
 
 1. **Exclusive `main` Branch Ownership:**
-   - ONLY **Agent Claude** (after full QC + green CI + CodeRabbit approval) may merge into `main`.
-   - **Google Antigravity** and all auxiliary agents MUST NEVER commit or push directly to `main`.
+   - ONLY **Agent Claude** may push directly to `main` or merge into it, after all local checks pass. Never force-push. If CI fails afterwards, fix it first.
+   - Work from other agents still needs a PR, green CI and Claude's review.
+   - **Google Antigravity** and all auxiliary agents MUST NEVER commit, push or merge to `main`.
 2. **Branch Naming Convention:**
    - Claude (Frontend / UI / Docs / Integration): `feat/claude-JNN-XXX-short-desc` or `fix/claude-...`
    - Antigravity (Backend / DB / AI / Workers): `feat/ag-JNN-XXX-short-desc` or `fix/ag-...`

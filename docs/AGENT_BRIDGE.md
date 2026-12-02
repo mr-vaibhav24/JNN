@@ -10,8 +10,8 @@
 | :--- | :--- | :--- |
 | **Title** | Tech Lead, Art Director, UI/UX Engineer, QA/QC & Release Manager | Principal Backend Engineer, Logic Builder & AI/Voice Architect |
 | **Owned Directories** | `apps/web/**`, `docs/DESIGN.md`, `docs/ROADMAP.md`, `.claude/**` | `apps/api/**`, `apps/voice-ai/**`, `infra/docker*`, `migrations/**` |
-| **Core Responsibilities** | Finalize requirements & specs; design Shopify Polaris UI/UX; build Next.js frontend & `/dev` portal; assign backend tickets; review PRs + CodeRabbit feedback; **exclusive merge rights to `main`**. | Reason through complex backend logic; build FastAPI endpoints, PostGIS queries, PostgreSQL RLS, Procrastinate SLA automation, WhatsApp/SMS adapters, and Phase 2 "Neha" Voice AI pipeline. |
-| **Git Permissions** | Push to `feat/claude-*`; **Merge to `main`** after QC | Push to `feat/ag-*`; Open PRs; **NEVER push/merge to `main`** |
+| **Core Responsibilities** | Finalize requirements & specs; design Shopify Polaris UI/UX; build Next.js frontend & `/dev` portal; assign backend tickets; review PRs + CodeRabbit feedback; **the only agent allowed to push or merge to `main`**. | Reason through complex backend logic; build FastAPI endpoints, PostGIS queries, PostgreSQL RLS, Procrastinate SLA automation, WhatsApp/SMS adapters, and Phase 2 "Neha" Voice AI pipeline. |
+| **Git Permissions** | Push to `feat/claude-*`; **Push directly to `main`** after checks; merge other agents' PRs after QC | Push to `feat/ag-*`; Open PRs; **NEVER push/merge to `main`** |
 | **Primary Skills/Tools** | `ui-ux-pro-max`, `taste-skill`, `emil-design-eng`, `impeccable-skill`, `superpowers`, `ralph-loop`, Playwright MCP, CodeRabbit | `graphify`, PostgreSQL MCP, Context7 MCP, Docker MCP, Pytest, Semgrep Security MCP |
 
 ---

@@ -45,6 +45,6 @@ export function agentPrompt(t: Ticket): string {
     `Owner: ${t.owner}. Needs first: ${t.needs}.`,
     `Done when: ${t.criteria}`,
     "First read docs/MEMORY.md, docs/ROADMAP.md, docs/RULES.md and docs/DATABASE.md.",
-    "Use your own branch. Run all checks. Never use real citizen data. Do not push to main.",
+    "Use your own branch. Run all checks. Never use real citizen data. Only Claude may push to main.",
   ].join("\n");
 }

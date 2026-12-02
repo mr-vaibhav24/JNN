@@ -34,6 +34,7 @@
 | Dec 2026 | `ADR-009` | Ticket changes only through database functions | Stops anyone closing their own ticket. |
 | Dec 2026 | `ADR-010` | Ward and Parshad history; ticket number without ward | Wards and Parshads change; tickets can move. |
 | Dec 2026 | `ADR-011` | One-ward pilot first; Neha last | Smaller risk. |
+| Dec 2026 | `ADR-012` | **Only Claude may push directly to `main`.** Other agents use PRs. | Project Owner's decision. |
 
 ---
 
