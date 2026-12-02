@@ -217,12 +217,12 @@ async def live(socket: WebSocket) -> None:
     try:
         await asyncio.wait(tasks, timeout=LIVE_SECONDS, return_when=asyncio.FIRST_COMPLETED)
     finally:
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        mine = hub.people[str(user)]
+        mine = hub.people[str(user)]  # first, because the waiting below may be stopped
         mine.discard(queue)
         if not mine:
             del hub.people[str(user)]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         with contextlib.suppress(RuntimeError):
             await socket.close()

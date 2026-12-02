@@ -15,7 +15,7 @@ check "Neha's private door is closed" 404 "$(get -X POST https://jnn.test/intern
 check "API docs are closed" 404 "$(get https://jnn.test/api/v1/docs)"
 check "a page cannot be put in a frame" DENY "$(curl -skI --resolve jnn.test:443:127.0.0.1 https://jnn.test/login | tr -d '\r' | awk -F': ' 'tolower($1)=="x-frame-options"{print $2}')"
 check "a too big upload" 413 "$(head -c 17000000 /dev/zero | get -X POST --data-binary @- https://jnn.test/api/v1/public/complaints)"
-check "a live line to Neha" 101 "$(timeout 5 curl -sk --http1.1 -o /dev/null -w '%{http_code}' --resolve jnn.test:443:127.0.0.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGVzdGtleXRlc3RrZXkwMA==' -H 'Origin: https://jnn.test' https://jnn.test/voice/call)"
+check "a live line to Neha" 101 "$(curl -sk -m 5 --http1.1 -o /dev/null -w '%{http_code}' --resolve jnn.test:443:127.0.0.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGVzdGtleXRlc3RrZXkwMA==' -H 'Origin: https://jnn.test' https://jnn.test/voice/call)"
 # Only 80 and 443 may be open to other computers.
 open=$(ss -Hltn | awk '{print $4}' | grep -vE '^(127\.|\[::1\]|\[::ffff:127\.)' | grep -oE '[0-9]+$' | sort -un | grep -E '^(80|443|3000|5432|6379|8000|8001|8080|8333|9333)$' | tr '\n' ' ')
 check "open doors" "80 443 " "$open"

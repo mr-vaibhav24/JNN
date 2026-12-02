@@ -144,6 +144,10 @@ def test_live_news_has_no_words(api: TestClient) -> None:
         time.sleep(1)  # the server may still be connecting to the database
         assert say(api, parshad, thread, "TEST secret words").status_code == 201
         assert live.receive_text() == thread
+        live.close()
+        # The test tool stops the server's side at once, so let it finish first.
+        time.sleep(1)
+    assert api.app.state.hub.people == {}  # type: ignore[attr-defined]
 
 
 @pytest.mark.parametrize("token", ["", "bad", "a.b.c"])
