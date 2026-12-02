@@ -9,7 +9,7 @@
 - **Project Name:** Jaipur Nagar Nigam (JNN) — Civic Grievance & AI Voice Redressal Platform
 - **Current Stage:** `STEP 2 NEARLY DONE, STEP 3 BUILT — FIRST FULL JOURNEY PASSES SERVER TESTS`
 - **Active Goal (`/goal`):** Step 3 of the roadmap: one full journey, then prepare the one-ward pilot
-- **Completion Progress:** `14 / 45 tickets` (`JNN-002`, `004`, `005`, `006`, `007`, `009`, `011`, `012`, `017`, `023`, `038`, `042`, `043`, `045`)
+- **Completion Progress:** `22 / 45 tickets` (`JNN-002`, `004`, `005`, `006`, `007`, `009`, `011`, `012`, `017`, `018`, `019`, `020`, `021`, `022`, `023`, `025`, `026`, `038`, `039`, `042`, `043`, `045`)
   - Phase 0 (Foundation & Dev Portal): `5 / 8 tickets`
   - Phase 1 (Core Guest Complaint & Closure Loop): `3 / 8 tickets`
   - Phase 2 (Shopify Admin, Parshad Kanban & Directory): `1 / 6 tickets`

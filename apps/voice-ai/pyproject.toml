@@ -3,12 +3,14 @@ name = "jnn-voice-ai"
 version = "0.1.0"
 description = "Neha voice service"
 requires-python = ">=3.12"
-dependencies = ["fastapi>=0.165,<0.166", "uvicorn>=0.55,<0.56", "pydantic-settings>=2.16,<3", "httpx>=0.29,<0.30", "websockets>=15,<17"]
+dependencies = ["fastapi>=0.165,<0.166", "uvicorn>=0.54,<0.56", "pydantic-settings>=2.16,<3", "httpx>=0.28.1,<0.30", "websockets>=15,<17"]
 
 [dependency-groups]
 dev = ["pytest>=9.2,<10", "ruff>=0.17,<0.18", "mypy>=2.4,<3"]
 
 [tool.uv]
+# A new release waits a week: hacked releases are usually found by then.
+exclude-newer = "7 days"
 package = false
 
 [tool.pytest.ini_options]
