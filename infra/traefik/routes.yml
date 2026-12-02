@@ -1,0 +1,16 @@
+# For a developer PC. HTTPS for the live server comes with JNN-037.
+http:
+  routers:
+    api:
+      rule: PathPrefix(`/api`)
+      service: api
+    web:
+      rule: PathPrefix(`/`)
+      service: web
+  services:
+    api:
+      loadBalancer:
+        servers: [{ url: "http://host.docker.internal:8000" }]
+    web:
+      loadBalancer:
+        servers: [{ url: "http://host.docker.internal:3000" }]

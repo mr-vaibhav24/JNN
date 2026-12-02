@@ -2,7 +2,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "feat/claude-*"]
 permissions:
   contents: read
 jobs:
@@ -34,3 +34,53 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy .
       - run: uv run pytest
+  docker-and-postgres-18:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMPOSE: docker compose --env-file .env -f infra/docker-compose.yml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: node scripts/make-env.mjs
+      - name: Start all services
+        run: $COMPOSE up -d --wait --wait-timeout 180 || ($COMPOSE ps; $COMPOSE logs --tail 40; exit 1)
+      - name: Ports are open to this computer only
+        run: |
+          if docker ps --format '{{.Ports}}' | grep -E '(0\.0\.0\.0|\[::\]):[0-9]+->'; then exit 1; fi
+      - name: Passwords are required
+        run: |
+          set -a; . ./.env; set +a
+          $COMPOSE exec -T -e REDISCLI_AUTH= redis redis-cli ping | grep -q NOAUTH
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT http://127.0.0.1:8333/anon-test)
+          echo "storage without password: $code"; test "$code" = 403
+          code=$(curl -s -o /dev/null -w '%{http_code}' --aws-sigv4 aws:amz:us-east-1:s3 --user "$S3_ACCESS_KEY:$S3_SECRET_KEY" -X PUT http://127.0.0.1:8333/keep-test)
+          echo "storage with password: $code"; test "$code" = 200
+      - name: Data stays after a restart
+        run: |
+          set -a; . ./.env; set +a
+          $COMPOSE exec -T postgres psql -U postgres -d jnn -c 'CREATE TABLE keep_test(a int)'
+          $COMPOSE exec -T redis redis-cli set keep yes
+          $COMPOSE down
+          $COMPOSE up -d --wait --wait-timeout 180
+          $COMPOSE exec -T postgres psql -U postgres -d jnn -c 'DROP TABLE keep_test'
+          $COMPOSE exec -T redis redis-cli get keep | grep -q yes
+          code=$(curl -s -o /dev/null -w '%{http_code}' --aws-sigv4 aws:amz:us-east-1:s3 --user "$S3_ACCESS_KEY:$S3_SECRET_KEY" http://127.0.0.1:8333/keep-test)
+          test "$code" = 200
+      - name: Migrations, then the 60 isolation checks
+        run: |
+          set -a; . ./.env; set +a
+          cd apps/api; uv sync --locked
+          uv run alembic upgrade head
+          uv run python -m app.set_passwords
+          cd ../..
+          $COMPOSE exec -T postgres psql -U postgres -d jnn -c 'SELECT version()' -c 'SELECT postgis_version()'
+          $COMPOSE exec -T postgres psql -X -q -At -U postgres -d jnn -f - < database/tests/isolation_test.sql | tee result.txt | tail -5
+          test "${PIPESTATUS[0]}" = 0
+          grep -q 'ALL TESTS PASSED' result.txt; grep -qx 60 result.txt
+      - name: Server tests on the real database
+        run: |
+          set -a; . ./.env; set +a
+          $COMPOSE exec -T postgres createdb -U postgres jnn_test
+          cd apps/api
+          JNN_REQUIRE_DB=1 JNN_TEST_DATABASE_URL="${JNN_MIGRATION_DATABASE_URL}_test" uv run pytest -v
