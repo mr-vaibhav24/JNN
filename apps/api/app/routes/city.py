@@ -1,0 +1,440 @@
+"""The whole city for admins: wards, Parshads, goals. Also ward events and server health."""
+
+import secrets
+from datetime import date, datetime
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, File, HTTPException, Path, Request, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import session
+from app.photos import MAX_BYTES
+from app.routes.auth import mobile_or_422
+from app.routes.public import Status, words
+from app.routes.workspace import OPEN, WardFilter, audit, manager
+from app.services import Services, ServicesDep, UserDep, client_ip
+
+router = APIRouter(prefix="/api/v1", tags=["city"])
+PhotoId = Annotated[str, Path(pattern=r"^[0-9a-f]{64}$")]
+WardId = Annotated[int, Path(gt=0, lt=2**31)]
+THIS_MONTH = "CAST(date_trunc('month', jnn.today_ist()) AS date)"
+PHOTOS = (
+    "ARRAY(SELECT substr(k, 8, 64) FROM unnest(e.photo_keys) WITH ORDINALITY AS x(k, n)"
+    " ORDER BY x.n) AS photos"
+)
+
+
+class WardRow(BaseModel):
+    id: int
+    ward_no: int
+    name: str
+    zone: str
+    parshad: str | None
+    parshad_phone: str | None
+    total: int
+    open: int
+    late: int
+    sent_up: int
+    closed: int
+    closed_this_month: int
+    goal: int | None
+    avg_hours: float | None
+
+
+class NewParshad(BaseModel):
+    name: Annotated[str, words(2, 100)]
+    mobile: Annotated[str, words(10, 20)]
+
+
+class Goal(BaseModel):
+    target: int = Field(ge=0, le=100_000)
+
+
+class Profile(BaseModel):
+    about: Annotated[str, words(0, 1000)]
+
+
+class Event(BaseModel):
+    id: UUID
+    title: str
+    description: str
+    event_date: date
+    photos: list[str]
+
+
+class StaffEvent(Event):
+    ward_no: int
+    is_published: bool
+
+
+class EventText(BaseModel):
+    title: Annotated[str, words(3, 150)]
+    description: Annotated[str, words(3, 3000)]
+    event_date: date
+    is_published: bool
+
+
+class NewEvent(EventText):
+    ward_id: int | None = Field(default=None, gt=0, lt=2**31)
+
+
+class EventId(BaseModel):
+    id: UUID
+
+
+class Stats(BaseModel):
+    total: int
+    open: int
+    closed: int
+    avg_hours: float | None
+
+
+class PublicWard(Stats):
+    ward_no: int
+    name: str
+    name_hi: str | None
+    zone: str
+    zone_hi: str | None
+    parshad: str | None
+    about: str | None
+    events: list[Event]
+
+
+class Health(BaseModel):
+    database: str
+    database_version: str
+    alerts_waiting: int
+    alerts_late: int
+    alerts_failed: int
+    privacy_requests: int
+    privacy_oldest_days: int
+    files_to_delete: int
+    jobs_waiting: int
+    jobs_failed: int
+    last_job_at: datetime | None
+    photo_storage: str
+
+
+async def admin(db: AsyncSession) -> None:
+    if await manager(db) == "PARSHAD":
+        raise HTTPException(403, "not_allowed")
+
+
+# ---------- wards and Parshads ----------
+@router.get("/staff/city")
+async def city(user: UserDep, services: ServicesDep) -> list[WardRow]:
+    async with session(services.engines.app, user) as db:
+        await admin(db)
+        rows = await db.execute(
+            text(
+                "SELECT w.id, w.ward_no, w.name, z.name AS zone, u.full_name AS parshad,"  # noqa: S608
+                " u.phone AS parshad_phone, g.target_resolved AS goal,"
+                " coalesce(x.total, 0) AS total, coalesce(x.open, 0) AS open,"
+                " coalesce(x.late, 0) AS late, coalesce(x.sent_up, 0) AS sent_up,"
+                " coalesce(x.closed, 0) AS closed,"
+                " coalesce(x.month, 0) AS closed_this_month, x.avg_hours"
+                " FROM jnn.wards w JOIN jnn.delimitations d ON d.id = w.delimitation_id"
+                " JOIN jnn.zones z ON z.id = w.zone_id"
+                " LEFT JOIN jnn.parshad_terms t ON t.ward_id = w.id"
+                "   AND t.during @> jnn.today_ist()"
+                " LEFT JOIN jnn.users u ON u.id = t.user_id AND u.is_active"
+                f" LEFT JOIN jnn.ward_goals g ON g.ward_id = w.id AND g.month = {THIS_MONTH}"
+                " LEFT JOIN (SELECT t.ward_id, count(*) AS total,"
+                "   count(*) FILTER (WHERE t.closed_at IS NULL) AS open,"
+                f"   count(*) FILTER (WHERE {OPEN} AND t.escalate_at < now()) AS late,"
+                f"   count(*) FILTER (WHERE {OPEN} AND t.escalation_level = 2) AS sent_up,"
+                "   count(*) FILTER (WHERE t.closed_at IS NOT NULL) AS closed,"
+                "   count(*) FILTER (WHERE CAST(t.closed_at AT TIME ZONE 'Asia/Kolkata' AS date)"
+                f"     >= {THIS_MONTH}) AS month,"
+                "   CAST(round(avg(extract(epoch FROM t.closed_at - t.created_at) / 3600), 1)"
+                "     AS float8) AS avg_hours"
+                "   FROM jnn.tickets t WHERE t.status <> 'DUPLICATE' GROUP BY 1"
+                " ) x ON x.ward_id = w.id"
+                " WHERE d.valid_during @> jnn.today_ist() ORDER BY w.ward_no"
+            )
+        )
+        return [WardRow(**r._mapping) for r in rows]
+
+
+@router.post("/staff/wards/{ward}/parshad")
+async def set_parshad(
+    ward: WardId, body: NewParshad, user: UserDep, services: ServicesDep
+) -> Status:
+    """The old Parshad, if any, loses access at once."""
+    async with session(services.engines.app, user) as db:
+        await db.execute(
+            text("SELECT jnn.set_parshad(:ward, :name, :phone)"),
+            {"ward": ward, "name": body.name, "phone": mobile_or_422(body.mobile)},
+        )
+    return Status(status="OK")
+
+
+@router.post("/staff/wards/{ward}/parshad/end")
+async def end_parshad(ward: WardId, user: UserDep, services: ServicesDep) -> Status:
+    async with session(services.engines.app, user) as db:
+        await db.execute(text("SELECT jnn.end_parshad(:ward)"), {"ward": ward})
+    return Status(status="OK")
+
+
+@router.post("/staff/wards/{ward}/goal")
+async def set_goal(ward: WardId, body: Goal, user: UserDep, services: ServicesDep) -> Status:
+    """How many complaints the ward should close this month."""
+    async with session(services.engines.app, user) as db:
+        await admin(db)
+        known = (
+            await db.execute(text("SELECT 1 FROM jnn.wards WHERE id = :id"), {"id": ward})
+        ).scalar()
+        if known is None:
+            raise HTTPException(404, "not_found")
+        await db.execute(
+            text(
+                "INSERT INTO jnn.ward_goals(ward_id, month, target_resolved)"  # noqa: S608
+                f" VALUES (:ward, {THIS_MONTH}, :target) ON CONFLICT (ward_id, month)"
+                " DO UPDATE SET target_resolved = EXCLUDED.target_resolved"
+            ),
+            {"ward": ward, "target": body.target},
+        )
+        await audit(db, "GOAL_SET", "ward", str(ward), f'{{"target": {body.target}}}')
+    return Status(status="OK")
+
+
+# ---------- a Parshad's public page ----------
+@router.get("/staff/profile")
+async def profile(user: UserDep, services: ServicesDep) -> Profile:
+    async with session(services.engines.app, user) as db:
+        await manager(db)
+        about = (
+            await db.execute(
+                text(
+                    "SELECT t.profile ->> 'about' FROM jnn.parshad_terms t"
+                    " WHERE t.user_id = jnn.ctx_user() AND t.during @> jnn.today_ist()"
+                )
+            )
+        ).scalar()
+    return Profile(about=about or "")
+
+
+@router.post("/staff/profile")
+async def set_profile(body: Profile, user: UserDep, services: ServicesDep) -> Status:
+    async with session(services.engines.app, user) as db:
+        await db.execute(text("SELECT jnn.set_profile(:about)"), {"about": body.about})
+    return Status(status="OK")
+
+
+@router.get("/staff/events")
+async def events(user: UserDep, services: ServicesDep, ward: WardFilter = None) -> list[StaffEvent]:
+    async with session(services.engines.app, user) as db:
+        await manager(db)
+        rows = await db.execute(
+            text(
+                f"SELECT e.id, e.title, e.description, e.event_date, {PHOTOS}, w.ward_no,"  # noqa: S608
+                " e.is_published FROM jnn.ward_events e JOIN jnn.wards w ON w.id = e.ward_id"
+                " WHERE CAST(:ward AS int) IS NULL OR e.ward_id = :ward"
+                " ORDER BY e.event_date DESC, e.id LIMIT 200"
+            ),
+            {"ward": ward},
+        )
+        return [StaffEvent(**r._mapping) for r in rows]
+
+
+@router.post("/staff/events", status_code=201)
+async def add_event(body: NewEvent, user: UserDep, services: ServicesDep) -> EventId:
+    async with session(services.engines.app, user) as db:
+        if await manager(db) != "PARSHAD" and body.ward_id is None:
+            raise HTTPException(422, "bad_ward")
+        made = (
+            await db.execute(
+                text(
+                    "INSERT INTO jnn.ward_events"
+                    "(ward_id, created_by, title, description, event_date, is_published)"
+                    " VALUES (coalesce(CAST(:ward AS int), jnn.ctx_ward()), jnn.ctx_user(),"
+                    " :title, :description, :event_date, :is_published) RETURNING id"
+                ),
+                {"ward": body.ward_id, **body.model_dump(exclude={"ward_id"})},
+            )
+        ).scalar_one()
+        await audit(db, "EVENT_ADDED", "event", str(made))
+    return EventId(id=made)
+
+
+async def one_changed(db: AsyncSession, query: str, values: dict[str, object]) -> None:
+    """The database hides other wards' events, so they count as not found."""
+    if (await db.execute(text(query), values)).first() is None:
+        raise HTTPException(404, "not_found")
+
+
+@router.post("/staff/events/{event}")
+async def change_event(
+    event: UUID, body: EventText, user: UserDep, services: ServicesDep
+) -> EventId:
+    async with session(services.engines.app, user) as db:
+        await manager(db)
+        await one_changed(
+            db,
+            "UPDATE jnn.ward_events SET title = :title, description = :description,"
+            " event_date = :event_date, is_published = :is_published WHERE id = :id RETURNING id",
+            {"id": event, **body.model_dump()},
+        )
+        await audit(db, "EVENT_CHANGED", "event", str(event))
+    return EventId(id=event)
+
+
+@router.post("/staff/events/{event}/delete")
+async def delete_event(event: UUID, user: UserDep, services: ServicesDep) -> Status:
+    """Its photos are deleted from storage by the privacy job."""
+    async with session(services.engines.app, user) as db:
+        await manager(db)
+        await one_changed(
+            db, "DELETE FROM jnn.ward_events WHERE id = :id RETURNING id", {"id": event}
+        )
+        await audit(db, "EVENT_DELETED", "event", str(event))
+    return Status(status="OK")
+
+
+@router.post("/staff/events/{event}/photos", status_code=201)
+async def add_photo(
+    event: UUID, photo: Annotated[UploadFile, File()], user: UserDep, services: ServicesDep
+) -> EventId:
+    async with session(services.engines.app, user) as db:
+        await manager(db)
+        await one_changed(db, "SELECT id FROM jnn.ward_events WHERE id = :id", {"id": event})
+    content = await photo.read(MAX_BYTES + 1)
+    # A new random name each time, so a file that waits to be deleted is never used again.
+    key, _, _ = await services.save_photo("events", secrets.token_bytes(16), content)
+    async with session(services.engines.app, user) as db:
+        await one_changed(
+            db,
+            "UPDATE jnn.ward_events SET photo_keys = array_append(photo_keys, :key)"
+            " WHERE id = :id RETURNING id",
+            {"id": event, "key": key},
+        )
+        await audit(db, "EVENT_CHANGED", "event", str(event))
+    return EventId(id=event)
+
+
+@router.post("/staff/events/{event}/photos/{photo}/delete")
+async def delete_photo(
+    event: UUID, photo: PhotoId, user: UserDep, services: ServicesDep
+) -> EventId:
+    async with session(services.engines.app, user) as db:
+        await manager(db)
+        await one_changed(
+            db,
+            "UPDATE jnn.ward_events SET photo_keys = array_remove(photo_keys, :key)"
+            " WHERE id = :id AND :key = ANY(photo_keys) RETURNING id",
+            {"id": event, "key": f"events/{photo}.jpg"},
+        )
+        await audit(db, "EVENT_CHANGED", "event", str(event))
+    return EventId(id=event)
+
+
+async def send_photo(db: AsyncSession, services: Services, event: UUID, photo: str) -> Response:
+    key = f"events/{photo}.jpg"
+    await one_changed(
+        db,
+        "SELECT id FROM jnn.ward_events WHERE id = :id AND :key = ANY(photo_keys)",
+        {"id": event, "key": key},
+    )
+    if services.storage is None:
+        raise HTTPException(503, "photos_not_available")
+    data = await run_in_threadpool(services.storage.load, key)
+    if data is None:
+        raise HTTPException(404, "not_found")
+    return Response(data, media_type="image/jpeg")
+
+
+@router.get("/staff/events/{event}/photos/{photo}")
+async def staff_photo(
+    event: UUID, photo: PhotoId, user: UserDep, services: ServicesDep
+) -> Response:
+    async with session(services.engines.app, user) as db:
+        await manager(db)
+        return await send_photo(db, services, event, photo)
+
+
+# ---------- for everyone ----------
+@router.get("/public/stats")
+async def stats(request: Request, services: ServicesDep) -> Stats:
+    await services.limit(services.engines.public, "city-ip", client_ip(request), 240, 60)
+    async with session(services.engines.public) as db:
+        row = (await db.execute(text("SELECT * FROM jnn.public_stats()"))).one()
+    return Stats(**row._mapping)
+
+
+@router.get("/public/wards/{number}")
+async def public_ward(
+    number: Annotated[int, Path(gt=0, lt=10_000)], request: Request, services: ServicesDep
+) -> PublicWard:
+    await services.limit(services.engines.public, "city-ip", client_ip(request), 240, 60)
+    async with session(services.engines.public) as db:
+        row = (await db.execute(text("SELECT * FROM jnn.public_ward(:no)"), {"no": number})).first()
+        if row is None:
+            raise HTTPException(404, "not_found")
+        rows = await db.execute(
+            text(
+                f"SELECT e.id, e.title, e.description, e.event_date, {PHOTOS}"  # noqa: S608
+                " FROM jnn.ward_events e WHERE e.ward_id = :id AND e.is_published"
+                " ORDER BY e.event_date DESC, e.id LIMIT 30"
+            ),
+            {"id": row.id},
+        )
+        return PublicWard(**row._mapping, events=[Event(**e._mapping) for e in rows])
+
+
+@router.get("/public/events/{event}/photos/{photo}")
+async def public_photo(event: UUID, photo: PhotoId, services: ServicesDep) -> Response:
+    """The database shows only published events to this account."""
+    async with session(services.engines.public) as db:
+        return await send_photo(db, services, event, photo)
+
+
+# ---------- developers ----------
+@router.get("/dev/health")
+async def dev_health(user: UserDep, services: ServicesDep) -> Health:
+    """Numbers only. Nothing about any person."""
+    async with session(services.engines.app, user) as db:
+        role = (await db.execute(text("SELECT jnn.ctx_role()::text"))).scalar()
+    if role != "DEV_ADMIN":
+        raise HTTPException(403, "not_allowed")
+    try:
+        await services.engines.check()
+        accounts = "up"
+    except Exception:
+        accounts = "down"
+    async with session(services.engines.jobs) as db:
+        row = (
+            await db.execute(
+                text(
+                    "SELECT current_setting('server_version') AS database_version,"
+                    " a.waiting AS alerts_waiting, a.late AS alerts_late,"
+                    " a.failed AS alerts_failed, p.requests AS privacy_requests,"
+                    " p.oldest_days AS privacy_oldest_days, p.files AS files_to_delete,"
+                    " (SELECT count(*) FROM jobs.procrastinate_jobs"
+                    "   WHERE status IN ('todo','doing')) AS jobs_waiting,"
+                    " (SELECT count(*) FROM jobs.procrastinate_jobs WHERE status = 'failed')"
+                    "   AS jobs_failed,"
+                    " (SELECT max(at) FROM jobs.procrastinate_events WHERE type = 'succeeded')"
+                    "   AS last_job_at"
+                    " FROM jnn.alerts_status() a, jnn.privacy_status() p"
+                )
+            )
+        ).one()
+    return Health(
+        **row._mapping,
+        database=accounts,
+        photo_storage="up" if await storage_works(services) else "down",
+    )
+
+
+async def storage_works(services: Services) -> bool:
+    if services.storage is None:
+        return False
+    try:
+        await run_in_threadpool(services.storage.load, "health/none.jpg")
+    except Exception:
+        return False
+    return True

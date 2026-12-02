@@ -11,6 +11,8 @@ The real design is the SQL in [database/](../database/). If this page and the SQ
 | `database/05_job_queue.sql` | Job queue tables (copied from Procrastinate) |
 | `database/06_alerts_and_moves.sql` | Reliable alerts and moved tickets |
 | `database/07_privacy.sql` | Consent, deletion and keep-times |
+| `database/08_workers.sql` | Adding, changing and removing workers |
+| `database/09_city.sql` | Parshads, ward events and public numbers |
 | `database/tests/isolation_test.sql` | Tests, using made-up data that is removed afterwards |
 | `database/tests/run.mjs` | Runs the tests without Docker |
 

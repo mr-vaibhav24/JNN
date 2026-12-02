@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { connection } from "next/server";
 import { getMessages } from "@/lib/messages";
 import "./globals.css";
 
@@ -10,7 +11,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false }, // hidden from search until launch is approved
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  await connection(); // every page is made fresh, so that it carries its own one-time script code
   return (
     <html lang="en">
       <body>{children}</body>

@@ -10,7 +10,7 @@ from sqlalchemy.exc import DBAPIError
 from app.config import Settings
 from app.database import UnsafeAccountError, make_engines
 from app.photos import S3Storage, Storage
-from app.routes import auth, moves, public, retention, staff, workspace
+from app.routes import auth, city, moves, public, retention, staff, workspace
 from app.security import Vault
 from app.services import CodeSender, LogSender, Services
 
@@ -35,6 +35,7 @@ DB_ERRORS = {
     "worker is not in this ward": (422, "bad_worker"),
     "phone already used": (409, "phone_used"),
     "bad sub-category": (422, "bad_category"),
+    "conflicting key value violates exclusion": (409, "wrong_status"),
     "too many photos": (422, "too_many_photos"),
 }
 
@@ -118,6 +119,7 @@ def create_app(
     application.include_router(moves.router)
     application.include_router(retention.router)
     application.include_router(workspace.router)
+    application.include_router(city.router)
 
     @application.get("/health")
     async def health() -> dict[str, str]:

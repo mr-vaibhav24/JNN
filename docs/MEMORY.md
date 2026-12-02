@@ -9,10 +9,10 @@
 - **Project Name:** Jaipur Nagar Nigam (JNN) — Civic Grievance & AI Voice Redressal Platform
 - **Current Stage:** `STEP 2 NEARLY DONE, STEP 3 BUILT — FIRST FULL JOURNEY PASSES SERVER TESTS`
 - **Active Goal (`/goal`):** Step 3 of the roadmap: one full journey, then prepare the one-ward pilot
-- **Completion Progress:** `13 / 45 tickets` (`JNN-002`, `004`, `005`, `006`, `007`, `009`, `011`, `012`, `023`, `038`, `042`, `043`, `045`)
+- **Completion Progress:** `14 / 45 tickets` (`JNN-002`, `004`, `005`, `006`, `007`, `009`, `011`, `012`, `017`, `023`, `038`, `042`, `043`, `045`)
   - Phase 0 (Foundation & Dev Portal): `5 / 8 tickets`
   - Phase 1 (Core Guest Complaint & Closure Loop): `3 / 8 tickets`
-  - Phase 2 (Shopify Admin, Parshad Kanban & Directory): `0 / 6 tickets`
+  - Phase 2 (Shopify Admin, Parshad Kanban & Directory): `1 / 6 tickets`
   - Phase 3 (SLA Escalation, Chat & Surveys): `1 / 5 tickets`
   - Phase 4 (Phase 2 AI — "Neha" Hinglish Voice Agent): `0 / 7 tickets`
   - Phase 5 (Voice Training Lab, OWASP Audit & Launch): `0 / 3 tickets`
@@ -36,7 +36,7 @@
 | Dec 2026 | `ADR-011` | One-ward pilot first; Neha last | Smaller risk. |
 | Dec 2026 | `ADR-012` | **Only Claude may push directly to `main`.** Other agents use PRs. | Project Owner's decision. |
 | Dec 2026 | `ADR-013` | A fifth limited account, `jnn_auth`, for login only. Updates ADR-008. | Other accounts can never read password hashes or codes. |
-| Dec 2026 | `ADR-014` | Claude takes over backend tickets `JNN-002` to `006`, `009`, `011`, `012`, `023` and `045`. | Project Owner's decision. |
+| Dec 2026 | `ADR-014` | Claude takes over backend tickets `JNN-002` to `006`, `009`, `011`, `012`, `017`, `023` and `045`. | Project Owner's decision. |
 
 ---
 
@@ -111,3 +111,13 @@
 - **Rules:** deletion waits for open complaints, unless the citizen cancels them. It also waits if other people's complaints are joined to it. The ticket number, ward, category, status and dates stay.
 - **Known limits:** an admin's written closing reason in the audit log, and staff chat, are not cleared. A photo whose complaint failed to save stays in storage. If the server and its storage are both lost, a deletion made after the last backup must be asked for again.
 - **Not decided:** keep-times, consent wording, and the second place for backups.
+
+### MoM #008 — Staff area, city page and security check (3 Dec 2026)
+- **Decision:** Project Owner asked Claude to choose and do the next 10 tickets: `017`, `018`, `020`, `022`, `027`, `036`, `021`, `008`, `010`, `019`.
+- **JNN-017:** done; tested on PostgreSQL 18.
+- **Built:** complaint list and board, workers, contact list, opening one ward (recorded), Excel and CSV, city page, goals, changing a Parshad, ward events, public ward page, homepage, developer health page.
+- **Rules:** a removed Parshad or worker loses access at once. Nobody can drag a complaint to Closed. Only event photos can become public, never complaint photos.
+- **Security:** a scan found known holes in the photo library Pillow 12; it is now version 13. Scripts on a page need a one-time code; this replaces the known limit in MoM #005.
+- **Tried only with a stand-in server:** all new pages. A test attack in the browser was blocked.
+- **Not built:** ward map and Parshad photo, scheduled exports, Google Sheets, Neha security tests, an outside security test.
+- **Known limit:** an event photo whose record failed to save stays in storage.

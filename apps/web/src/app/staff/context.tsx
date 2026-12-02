@@ -12,7 +12,7 @@ import { setLocale, useText } from "@/lib/browser";
 export type Me = { role: string; full_name: string; ward_no: number | null };
 export type Ward = { id: number; ward_no: number; name: string };
 export type Category = { id: number; parent_id: number | null; name_en: string; name_hi: string };
-type Staff = { me: Me; admin: boolean; wards: Ward[]; categories: Category[]; ward: number | null; query: string };
+type Staff = { me: Me; admin: boolean; wards: Ward[]; categories: Category[]; ward: number | null; query: string; openWard: (id: number | null) => Promise<void> };
 
 const StaffContext = createContext<Staff | null>(null);
 
@@ -52,7 +52,7 @@ export function StaffArea({ children }: { children: ReactNode }) {
   }, [router, t]);
 
   const admin = data?.me.role === "NIGAM_ADMIN" || data?.me.role === "DEV_ADMIN";
-  const nav = [["/staff", t.staffTitle], ["/staff/workers", t.workers], ["/staff/directory", t.people]] as const;
+  const nav = [...(admin ? [["/staff/city", t.city]] : []), ["/staff", t.staffTitle], ["/staff/workers", t.workers], ["/staff/directory", t.people], ["/staff/events", t.events]] as [string, string][];
   const opened = data?.wards.find((w) => w.id === ward);
 
   async function openWard(id: number | null) {
@@ -61,6 +61,7 @@ export function StaffArea({ children }: { children: ReactNode }) {
       // The server keeps a record before anything is shown.
       if (id) await api(`/staff/wards/${id}/open`, { login: true, method: "POST" });
       setWard(id);
+      if (id && path === "/staff/city") router.push("/staff");
     } catch (e) {
       setError(errorText(e, t));
     }
@@ -108,7 +109,7 @@ export function StaffArea({ children }: { children: ReactNode }) {
                     <Button onClick={() => void openWard(null)}>{t.allWards}</Button>
                   </div>
                 ) : null}
-                <StaffContext.Provider value={{ ...data, admin, ward, query: ward ? `ward=${ward}` : "" }}>
+                <StaffContext.Provider value={{ ...data, admin, ward, query: ward ? `ward=${ward}` : "", openWard }}>
                   {/* A new ward starts every page again, so old data is never mixed in. */}
                   <div key={ward ?? "all"} className="flex flex-col gap-4">{children}</div>
                 </StaffContext.Provider>

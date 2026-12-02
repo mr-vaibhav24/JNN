@@ -101,7 +101,7 @@ class S3Storage:
     def load(self, key: str) -> bytes | None:
         try:
             data: bytes = self._client.get_object(Bucket=self._bucket, Key=key)["Body"].read()
-        except self._client.exceptions.NoSuchKey:
+        except (self._client.exceptions.NoSuchKey, self._client.exceptions.NoSuchBucket):
             return None
         return data
 

@@ -34,6 +34,26 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy .
       - run: uv run pytest
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: astral-sh/setup-uv@v6
+      - run: pnpm install --frozen-lockfile
+      - name: Known holes in the website's libraries
+        run: pnpm audit --audit-level moderate
+      - name: Known holes in the server's libraries
+        run: |
+          for app in api voice-ai; do
+            (cd apps/$app && uv export -q --locked --no-emit-project --format requirements-txt > /tmp/req.txt)
+            uvx pip-audit -r /tmp/req.txt --disable-pip
+          done
+      - name: OWASP Top 10 code scan
+        run: uvx semgrep scan --error --metrics off --config p/owasp-top-ten --exclude archive apps scripts infra
   docker-and-postgres-18:
     runs-on: ubuntu-latest
     timeout-minutes: 35

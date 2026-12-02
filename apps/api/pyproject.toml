@@ -14,7 +14,7 @@ dependencies = [
   "argon2-cffi>=25,<27",
   "pyjwt>=2.10,<3",
   "cryptography>=46",
-  "pillow>=12,<13",
+  "pillow>=13.0.0,<14",
   "boto3>=1.40,<2",
   "python-multipart>=0.0.20,<1",
   "procrastinate==3.12.0",

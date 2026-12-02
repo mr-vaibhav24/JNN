@@ -47,7 +47,7 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 | `JNN-005` | PostgreSQL Row-Level Security (RLS) Policies & Cross-Ward Isolation Pytest Suite | **Claude** | P0 | `JNN-004` | `DONE` | Automated tests prove Parshad W72 gets `0 rows` when querying W44 tickets/directory; Nigam Admin sees all 150. |
 | `JNN-006` | Jaipur Seed Script (13 Zones, 150 Wards, Locality Map, Civic Categories, Demo Accounts) | **Claude** | P1 | `JNN-004` | `DONE` | `seed_jaipur.py` seeds clearly marked test zones and wards (official data comes from `JNN-041`), 10+ civic categories & subcategories, demo roles. |
 | `JNN-007` | Shopify Polaris-Inspired Design System Tokens & Core UI Primitives (`apps/web`) | **Claude** | P0 | `JNN-001` | `DONE` | Polaris palette, typography, Sidebar Shell, IndexTable, StatusPill, Drawer, Modal ready in `components/polaris/`. |
-| `JNN-008` | Built-in Developer Portal (`/dev`: Live Roadmap Board, Design Guide & System Health) | **Claude** | P1 | `JNN-007` | `IN_PROGRESS` | `DEV_ADMIN` can view/filter all phases & tickets, preview Polaris UI components, and inspect API health. **Left to do:** DEV_ADMIN login (`JNN-009`); database and queue health. Until then, local only. |
+| `JNN-008` | Built-in Developer Portal (`/dev`: Live Roadmap Board, Design Guide & System Health) | **Claude** | P1 | `JNN-007` | `IN_PROGRESS` | `DEV_ADMIN` can view/filter all phases & tickets, preview Polaris UI components, and inspect API health. DEV_ADMIN login and server numbers are built. **Left to do:** try it with the real server; Neha costs. |
 
 ---
 
@@ -56,7 +56,7 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 | Ticket ID | Title | Owner | Priority | Dependencies | Status | Acceptance Criteria |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
 | `JNN-009` | Auth & RBAC API (JWT + HttpOnly Refresh Cookies, OTP Login, Audit Logging) | **Claude** | P0 | `JNN-005` | `DONE` | Secure login for DevAdmin, NigamAdmin, Parshad, Worker; Argon2id hashing; rate-limited OTP endpoints. |
-| `JNN-010` | Interactive Public Homepage (Hero, Live City Stats, Quick Complain, Jaipur 150-Ward Map) | **Claude** | P0 | `JNN-007` | `BACKLOG` | Fast, mobile-first bilingual (EN/HI) homepage with interactive ward selector & smooth animations (`emil-design-eng`). |
+| `JNN-010` | Interactive Public Homepage (Hero, Live City Stats, Quick Complain, Jaipur 150-Ward Map) | **Claude** | P0 | `JNN-007` | `IN_PROGRESS` | Fast, mobile-first bilingual (EN/HI) homepage with interactive ward selector & smooth animations (`emil-design-eng`). Homepage, city numbers and ward search are built. **Left to do:** the ward map, after the official ward borders (`JNN-041`). |
 | `JNN-011` | Guest Complaint API + Auto-Ward Detection (GPS PostGIS + Colony Fuzzy Search) | **Claude** | P0 | `JNN-006` | `DONE` | Zero-login submission generates a fixed number like `JNN-0012130`, sanitizes photos to SeaweedFS, upserts Citizen Directory (with consent). |
 | `JNN-012` | Auto-Assignment Engine (Ward + Category + Least-Load Worker Router) | **Claude** | P0 | `JNN-011` | `DONE` | On creation, Copy 1 → Nigam, Copy 2 → Parshad, auto-assigns best matching Ward Worker; logs event. |
 | `JNN-013` | 30-Second Guest Complaint UI (`/complain`) + Photo Upload + Auto Ward Lookup | **Claude** | P0 | `JNN-011` | `READY_FOR_QC` | Responsive multi-step or single-screen form with cascading Category → Sub-Cat 1 → Sub-Cat 2 + instant Ticket Receipt. **Left to do:** try it with the real server and on a real phone. |
@@ -70,12 +70,12 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 
 | Ticket ID | Title | Owner | Priority | Dependencies | Status | Acceptance Criteria |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
-| `JNN-017` | Parshad Dashboard API (Ward KPIs, Kanban Board State Transitions, Worker CRUD) | **Antigravity** | P0 | `JNN-005`, `JNN-012` | `BACKLOG` | Strict ward-scoped endpoints for Total/Completed/In-Progress/Delayed KPIs and worker team management. |
-| `JNN-018` | Parshad Workspace UI (Shopify-Style KPI Strip + Dual View: List/Card & Jira Kanban) | **Claude** | P0 | `JNN-017`, `JNN-007` | `BACKLOG` | Toggle seamlessly between Polaris IndexTable and `@dnd-kit` Kanban. Nobody can drag a ticket to `Closed`. |
-| `JNN-019` | Parshad Public Profile & Events/Achievements Showcase (CMS + Public `/ward/[no]`) | **Antigravity** + **Claude** | P1 | `JNN-017` | `BACKLOG` | Parshad posts events with multi-photo galleries; immediately live on public ward page for citizens. |
-| `JNN-020` | Ward-Isolated Citizen Directory (Backend Encrypted Search + Polaris Table UI) | **Antigravity** + **Claude** | P0 | `JNN-005`, `JNN-011` | `BACKLOG` | Parshad views/searches ONLY own ward's citizens (`Ward, Name, Mobile, Area`); Nigam Admin views all 150 wards; audit logged. |
-| `JNN-021` | Nagar Nigam Command Center (13-Zone Heatmap, Parshad Onboarding, Goal Setting) | **Antigravity** + **Claude** | P0 | `JNN-017` | `BACKLOG` | Manage all 150 Parshads, set monthly resolution goals, view city-wide SLA breaches. |
-| `JNN-022` | Nagar Nigam "Parshad Drill-Down / View-As" Mode | **Claude** + **Antigravity** | P1 | `JNN-021` | `BACKLOG` | Nigam Admin clicks any Parshad profile to inspect that Parshad's live dashboard, tickets, and directory with audit trail. |
+| `JNN-017` | Parshad Dashboard API (Ward KPIs, Kanban Board State Transitions, Worker CRUD) | **Claude** | P0 | `JNN-005`, `JNN-012` | `DONE` | Strict ward-scoped endpoints for Total/Completed/In-Progress/Delayed KPIs and worker team management. |
+| `JNN-018` | Parshad Workspace UI (Shopify-Style KPI Strip + Dual View: List/Card & Jira Kanban) | **Claude** | P0 | `JNN-017`, `JNN-007` | `READY_FOR_QC` | Toggle seamlessly between Polaris IndexTable and `@dnd-kit` Kanban. Nobody can drag a ticket to `Closed`. Built with the browser's own drag and drop, so `@dnd-kit` is not needed. **Left to do:** try the page with the real server. |
+| `JNN-019` | Parshad Public Profile & Events/Achievements Showcase (CMS + Public `/ward/[no]`) | **Claude** | P1 | `JNN-017` | `READY_FOR_QC` | Parshad posts events with multi-photo galleries; immediately live on public ward page for citizens. Photo of the Parshad is not built. **Left to do:** try the page with the real server. |
+| `JNN-020` | Ward-Isolated Citizen Directory (Backend Encrypted Search + Polaris Table UI) | **Claude** | P0 | `JNN-005`, `JNN-011` | `READY_FOR_QC` | Parshad views/searches ONLY own ward's citizens (`Ward, Name, Mobile, Area`); Nigam Admin views all 150 wards; audit logged. **Left to do:** try the page with the real server. |
+| `JNN-021` | Nagar Nigam Command Center (13-Zone Heatmap, Parshad Onboarding, Goal Setting) | **Claude** | P0 | `JNN-017` | `READY_FOR_QC` | Manage all 150 Parshads, set monthly resolution goals, view city-wide SLA breaches. Zones are coloured boxes until official borders arrive. **Left to do:** try the page with the real server. |
+| `JNN-022` | Nagar Nigam "Parshad Drill-Down / View-As" Mode | **Claude** | P1 | `JNN-021` | `READY_FOR_QC` | Nigam Admin clicks any Parshad profile to inspect that Parshad's live dashboard, tickets, and directory with audit trail. **Left to do:** try the page with the real server. |
 
 ---
 
@@ -87,7 +87,7 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 | `JNN-024` | India Notification Adapter (WhatsApp Cloud API + DLT SMS Templates) | **Antigravity** | P0 | `JNN-023` | `BACKLOG` | Sends Hindi/Hinglish templates for Ticket Created, Worker Assigned, Reminder 1/2, Closure Approval link. |
 | `JNN-025` | Real-Time Internal Communication Channel (Nigam ↔ Parshad ↔ Worker WebSockets) | **Antigravity** + **Claude** | P1 | `JNN-009` | `BACKLOG` | Direct channels + broadcast announcements + ticket-linked worker chat threads. |
 | `JNN-026` | Citizen Survey Builder & Public Survey Funnel (`/survey/[slug]`) | **Antigravity** + **Claude** | P1 | `JNN-020` | `BACKLOG` | Nigam/Parshad creates surveys; public guest responses enrich Ward Citizen Directory & populate analytics charts. |
-| `JNN-027` | Automated Workbook Export Engine (Excel / CSV / Optional Google Sheets Sync) | **Antigravity** | P2 | `JNN-020` | `BACKLOG` | Scheduled & on-demand export of complaints, worker performance, and AI call records in workbook sheet format. |
+| `JNN-027` | Automated Workbook Export Engine (Excel / CSV / Optional Google Sheets Sync) | **Claude** | P2 | `JNN-020` | `IN_PROGRESS` | Scheduled & on-demand export of complaints, worker performance, and AI call records in workbook sheet format. Excel and CSV on demand are built. **Left to do:** scheduled exports, Google Sheets, AI call records. |
 
 ---
 
@@ -110,5 +110,5 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 | Ticket ID | Title | Owner | Priority | Dependencies | Status | Acceptance Criteria |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
 | `JNN-035` | Voice AI Dataset Curation UI (`/dev/voice-lab`) & LoRA Fine-Tuning Pipeline | **Claude** + **Antigravity** | P2 | `JNN-030` | `BACKLOG` | Dev Admin reviews consent-approved Jaipur call snippets, corrects transcripts, exports training batch for STT/TTS fine-tuning. |
-| `JNN-036` | Full OWASP Top 10 Security Audit, Semgrep & Penetration Test Verification | **Claude** | P0 | All Phase 1–4 | `BACKLOG` | Zero Critical/High CVEs; RLS penetration tests pass; prompt-injection tests against Neha pass; DPDP consent verified. |
+| `JNN-036` | Full OWASP Top 10 Security Audit, Semgrep & Penetration Test Verification | **Claude** | P0 | All Phase 1–4 | `IN_PROGRESS` | Zero Critical/High CVEs; RLS penetration tests pass; prompt-injection tests against Neha pass; DPDP consent verified. Library checks, code scan, script codes and a login check of every address are built. **Left to do:** Neha tests; a test by an outside person. |
 | `JNN-037` | Performance Load Testing (150 Wards Concurrent Traffic) & Production Deployment | **Antigravity** + **Claude** | P0 | `JNN-036` | `BACKLOG` | Handles 500 guest submissions at once; Neha call limit is measured first, then set; automated backups & monitoring live. |
