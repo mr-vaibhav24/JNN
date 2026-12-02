@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card } from "@/components/polaris/ui";
@@ -70,6 +71,12 @@ export default function WorkerPage() {
       setNote(kind === "AFTER" ? t.afterReady : t.beforeSaved);
     });
 
+  const openChat = (task: Task) =>
+    act(task, async () => {
+      const chat = await api<{ id: string }>(`/staff/chat/tickets/${task.id}`, { login: true, method: "POST" });
+      router.push(`/worker/messages#${chat.id}`);
+    });
+
   const photoButton = (task: Task, kind: "BEFORE" | "AFTER") => (
     <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line px-4 text-sm font-medium focus-within:outline-2">
       {kind === "AFTER" ? t.addAfter : t.addBefore}
@@ -92,6 +99,7 @@ export default function WorkerPage() {
           <Button onClick={async () => { await logout().catch(() => undefined); router.replace("/login"); }}>{t.logout}</Button>
         </div>
       ) : <p>{error ? "" : t.wait}</p>}
+      {me?.role === "WORKER" ? <Link className="py-2 underline" href="/worker/messages">{t.messages}</Link> : null}
       <ErrorNote text={error} />
       <p aria-live="polite" className="text-sm text-[var(--closed)]">{note}</p>
       {me && me.role !== "WORKER" ? <p>{t.notWorker}</p> : null}
@@ -109,6 +117,7 @@ export default function WorkerPage() {
             {task.lat !== null && task.lon !== null ? (
               <a className="underline" href={`geo:${task.lat},${task.lon}?q=${task.lat},${task.lon}`}>{t.map}</a>
             ) : null}
+            <Button disabled={busy !== ""} onClick={() => openChat(task)}>{t.chatAbout}</Button>
             {["TODO", "REOPENED"].includes(task.status) ? (
               <Button kind="primary" loading={busy === task.id} loadingLabel={t.wait} onClick={() => step(task, "start")}>{t.start}</Button>
             ) : null}

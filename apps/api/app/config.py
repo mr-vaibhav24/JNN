@@ -23,3 +23,10 @@ class Settings(BaseSettings):
     s3_access_key: SecretStr | None = None
     s3_secret_key: SecretStr | None = None
     s3_bucket: str = "jnn-private"
+    # SMS and WhatsApp (JNN-024). Empty means off.
+    sms_url: str | None = None
+    sms_key: SecretStr | None = None
+    sms_header: str | None = None
+    sms_templates: str | None = None  # JSON: {"REMINDER_1": "registered number", ...}
+    whatsapp_phone_id: str | None = None
+    whatsapp_key: SecretStr | None = None

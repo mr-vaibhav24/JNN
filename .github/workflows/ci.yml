@@ -53,7 +53,10 @@ jobs:
             uvx pip-audit -r /tmp/req.txt --disable-pip
           done
       - name: OWASP Top 10 code scan
-        run: uvx semgrep scan --error --metrics off --config p/owasp-top-ten --exclude archive apps scripts infra
+        run: |
+          uvx semgrep scan --json -o /tmp/scan.json --metrics off --config p/owasp-top-ten --exclude archive apps scripts infra
+          jq -r '.results[] | "::error file=\(.path),line=\(.start.line)::\(.check_id) \(.path):\(.start.line)"' /tmp/scan.json
+          test "$(jq '.results | length' /tmp/scan.json)" = 0
   pages-with-real-server:
     runs-on: ubuntu-latest
     timeout-minutes: 30

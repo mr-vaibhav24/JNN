@@ -14,17 +14,19 @@ from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.alerts import AlertSender, LogAlertSender, send_waiting
+from app.alerts import send_waiting
 from app.config import Settings
 from app.database import check_account, make_engine
+from app.exports import save_daily_export
 from app.photos import S3Storage
 from app.privacy import clear_private_data
 from app.security import Vault
+from app.senders import make_alert_sender, make_client
 
 log = logging.getLogger("jnn.jobs")
 settings = Settings()
-# Real SMS and WhatsApp come with JNN-024. Without a sender, alerts wait safely.
-sender: AlertSender | None = LogAlertSender() if settings.environment != "production" else None
+# Checked at the start, so a wrong setting is seen at once. Without a sender, alerts wait safely.
+HAS_SENDER = make_alert_sender(settings, make_client()) is not None
 
 
 def _conninfo() -> str:
@@ -72,12 +74,15 @@ async def sla(timestamp: int) -> None:
 @app.periodic(cron="* * * * *")
 @app.task(queueing_lock="alerts")
 async def alerts(timestamp: int) -> None:
-    if sender is None:
+    if not HAS_SENDER:
         log.warning("no alert sender is set up; alerts are waiting")
         return
     engine = await _open()
     try:
-        await send_waiting(engine, Vault(settings), sender, settings.site_url)
+        async with make_client() as client:
+            sender = make_alert_sender(settings, client)
+            if sender is not None:
+                await send_waiting(engine, Vault(settings), sender, settings.site_url)
     finally:
         await engine.dispose()
 
@@ -95,6 +100,19 @@ async def privacy(timestamp: int) -> None:
     engine = await _open()
     try:
         await clear_private_data(engine, S3Storage(settings) if settings.s3_endpoint else None)
+    finally:
+        await engine.dispose()
+
+
+@app.periodic(cron="0 21 * * *")  # 02:30 in India
+@app.task(queueing_lock="export")
+async def export(timestamp: int) -> None:
+    """The daily Excel file for Nagar Nigam."""
+    if not settings.s3_endpoint:
+        return
+    engine = await _open()
+    try:
+        await save_daily_export(engine, S3Storage(settings))
     finally:
         await engine.dispose()
 

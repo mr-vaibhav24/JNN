@@ -52,7 +52,7 @@ export function StaffArea({ children }: { children: ReactNode }) {
   }, [router, t]);
 
   const admin = data?.me.role === "NIGAM_ADMIN" || data?.me.role === "DEV_ADMIN";
-  const nav = [...(admin ? [["/staff/city", t.city]] : []), ["/staff", t.staffTitle], ["/staff/workers", t.workers], ["/staff/directory", t.people], ["/staff/events", t.events]] as [string, string][];
+  const nav = [...(admin ? [["/staff/city", t.city]] : []), ["/staff", t.staffTitle], ["/staff/workers", t.workers], ["/staff/directory", t.people], ["/staff/events", t.events], ["/staff/messages", t.messages], ["/staff/surveys", t.surveys]] as [string, string][];
   const opened = data?.wards.find((w) => w.id === ward);
 
   async function openWard(id: number | null) {

@@ -62,8 +62,7 @@ export async function file(page: Page, changes: { mobile?: string; name?: string
   await expect(page.getByRole("heading", { name: "Complaint received" })).toBeVisible();
   const code = await page.getByText(/^JNN-\d{7}$/).innerText();
   await track(page, code);
-  const line = await page.getByText(/^Worker: TEST Worker/).innerText();
-  return { code, worker: `worker${line.replace(/\D/g, "")}` };
+  return { code, worker: helper(code, "worker") };
 }
 
 export async function track(page: Page, code: string): Promise<void> {
@@ -93,7 +92,12 @@ export async function doWork(browser: Browser, filed: Filed): Promise<void> {
 
 /** The secret link that the citizen would get by SMS. */
 export function approvalLink(code: string): string {
-  return execFileSync(path.join(api, ".venv/bin/python"), ["../../scripts/approval_link.py", code], { cwd: api, env: { ...process.env, PYTHONPATH: "." } }).toString().trim();
+  return helper(code, "link");
+}
+
+/** Citizens never see the worker's login or the secret link, so a small script reads them. */
+function helper(code: string, wanted: "link" | "worker"): string {
+  return execFileSync(path.join(api, ".venv/bin/python"), ["../../scripts/approval_link.py", code, wanted], { cwd: api, env: { ...process.env, PYTHONPATH: "." } }).toString().trim();
 }
 
 /** The newest code "sent" to a number. In development the server writes it to its log. */

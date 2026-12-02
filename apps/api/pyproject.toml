@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.165,<0.166",
   "uvicorn>=0.55,<0.56",
+  "websockets>=15,<17",
   "pydantic-settings>=2.16,<3",
   "sqlalchemy[asyncio]>=2.1,<2.2",
   "asyncpg>=0.32,<0.33",
@@ -20,10 +21,11 @@ dependencies = [
   "procrastinate==3.12.0",
   "pyrage>=1.4,<2",
   "xlsxwriter>=3.2,<4",
+  "httpx>=0.29,<0.30",
 ]
 
 [dependency-groups]
-dev = ["pytest>=9.2,<10", "httpx>=0.29,<0.30", "ruff>=0.17,<0.18", "mypy>=2.4,<3"]
+dev = ["pytest>=9.2,<10", "ruff>=0.17,<0.18", "mypy>=2.4,<3"]
 
 [tool.uv]
 package = false
@@ -43,6 +45,7 @@ select = ["E", "F", "I", "UP", "B", "S", "ASYNC"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "S105", "S106", "S603", "S608"]
 "app/seed_jaipur.py" = ["E501", "RUF001"]
+"app/senders.py" = ["RUF001"]
 
 [[tool.mypy.overrides]]
 module = ["boto3.*", "botocore.*", "pyrage.*", "xlsxwriter.*"]

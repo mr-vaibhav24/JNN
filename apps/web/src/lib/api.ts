@@ -35,6 +35,7 @@ const errorTexts: Record<string, keyof Messages> = {
   after_photo_needed: "error_after",
   phone_used: "error_phone",
   bad_worker: "error_worker",
+  bad_answers: "error_fields",
 };
 
 export function errorText(error: unknown, t: Messages): string {
@@ -103,6 +104,12 @@ export function saveLogin(answer: { access_token: string }): void {
 export async function logout(): Promise<void> {
   token = null;
   await send<void>("/auth/logout", { method: "POST" });
+}
+
+/** The token for the live line. A fresh one, so the line stays open as long as possible. */
+export async function liveToken(): Promise<string> {
+  await refreshLogin();
+  return token ?? "";
 }
 
 /** A private photo or download. */

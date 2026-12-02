@@ -66,6 +66,6 @@ test("a citizen's details are deleted", async ({ page }) => {
   test.setTimeout(240_000);
   await expect(async () => {
     await track(page, code);
-    await expect(page.getByText("Cancelled by the citizen")).toBeVisible({ timeout: 2_000 });
+    await expect(page.getByText("Closed", { exact: true })).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 150_000, intervals: [10_000] });
 });

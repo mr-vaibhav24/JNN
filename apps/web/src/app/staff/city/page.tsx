@@ -8,6 +8,7 @@ import { api, errorText } from "@/lib/api";
 import { useText } from "@/lib/browser";
 import { byZone, goalPercent, heat, type CityRow } from "@/lib/wards";
 import { useStaff } from "../context";
+import { DailyFiles } from "./daily-files";
 
 const wide = `${control} w-full`;
 
@@ -136,6 +137,7 @@ export default function CityPage() {
               </tbody>
             </table>
           </div>
+          <DailyFiles />
         </>
       )}
     </>

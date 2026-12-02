@@ -259,6 +259,10 @@ def wanted_files(db: psycopg.Connection[Any]) -> set[str]:
         " UNION SELECT voice_object_key FROM jnn.messages WHERE voice_object_key IS NOT NULL"
         " UNION SELECT unnest(photo_keys) FROM jnn.ward_events"
     ).fetchall()
+    # A backup made before daily files existed has no such table.
+    daily = db.execute("SELECT to_regclass('jnn.export_files') IS NOT NULL").fetchone()
+    if daily and daily[0]:
+        rows += db.execute("SELECT object_key FROM jnn.export_files").fetchall()
     return {str(r[0]) for r in rows}
 
 

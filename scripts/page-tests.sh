@@ -15,6 +15,8 @@ for address in http://127.0.0.1:8000/ready http://localhost:3000/login; do
 done
 code=0
 pnpm exec playwright test || code=$?
+# The load test comes last, because it fills ward 72 with complaints.
+(cd ../api && .venv/bin/python ../../scripts/load_test.py 500) || code=$?
 if [ "$code" -ne 0 ]; then
   # The log holds only made-up test numbers.
   for f in ../api/server.txt ../api/worker.txt web.txt; do echo "== $f"; tail -25 "$f"; done

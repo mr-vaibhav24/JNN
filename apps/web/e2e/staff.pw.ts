@@ -119,7 +119,7 @@ test("Nagar Nigam: city page, goal, opening a ward, changing a Parshad", async (
   await login(page, "nigam");
   await menu(page, "City");
   await page.getByLabel("Ward number, name or Parshad").fill("5");
-  const row = page.getByRole("row").filter({ hasText: "TEST Ward 5" });
+  const row = page.getByRole("row").filter({ hasText: /TEST Ward 5(?!\d)/ });
   await row.getByRole("button", { name: "Change" }).click();
   await page.getByLabel("Complaints to close this month").fill("12");
   await page.getByRole("button", { name: "Save goal" }).click();

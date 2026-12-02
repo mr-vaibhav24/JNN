@@ -1,3 +1,5 @@
+import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -10,8 +12,9 @@ from sqlalchemy.exc import DBAPIError
 from app.config import Settings
 from app.database import UnsafeAccountError, make_engines
 from app.photos import S3Storage, Storage
-from app.routes import auth, city, moves, public, retention, staff, workspace
+from app.routes import auth, chat, city, moves, public, retention, staff, surveys, workspace
 from app.security import Vault
+from app.senders import SmsCodes, make_client, make_sms
 from app.services import CodeSender, LogSender, Services
 
 log = logging.getLogger("uvicorn.error")
@@ -36,6 +39,7 @@ DB_ERRORS = {
     "phone already used": (409, "phone_used"),
     "bad sub-category": (422, "bad_category"),
     "conflicting key value violates exclusion": (409, "wrong_status"),
+    "survey is closed": (404, "not_found"),
     "too many photos": (422, "too_many_photos"),
 }
 
@@ -45,7 +49,10 @@ def create_app(
 ) -> FastAPI:
     engines = make_engines(settings)
     services = None
+    client = make_client()
     if engines is not None:
+        if sender is None and (sms := make_sms(settings, client)):
+            sender = SmsCodes(sms)
         if storage is None and settings.s3_endpoint:
             storage = S3Storage(settings)
         if sender is None and settings.environment != "production":
@@ -53,6 +60,8 @@ def create_app(
         services = Services(settings, engines, Vault(settings), storage, sender)
     elif settings.environment == "production":
         log.warning("no database is set up")
+
+    hub = chat.Hub()
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -65,7 +74,13 @@ def create_app(
             except Exception:
                 # The database may start later. /ready checks the accounts again.
                 log.warning("the database is not ready yet")
+        live = asyncio.create_task(hub.listen(engines.app.url)) if engines else None
         yield
+        if live is not None:
+            live.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await live
+        await client.aclose()
         if engines is not None:
             await engines.close()
 
@@ -80,6 +95,7 @@ def create_app(
         lifespan=lifespan,
     )
     application.state.services = services
+    application.state.hub = hub
 
     @application.middleware("http")
     async def limits(
@@ -120,6 +136,8 @@ def create_app(
     application.include_router(retention.router)
     application.include_router(workspace.router)
     application.include_router(city.router)
+    application.include_router(chat.router)
+    application.include_router(surveys.router)
 
     @application.get("/health")
     async def health() -> dict[str, str]:

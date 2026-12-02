@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, control, Field } from "@/components/polaris/ui";
 import { useToast } from "@/components/polaris/toast";
@@ -45,6 +46,7 @@ export function TicketDrawer({ ticket, start, canMove, close, changed }: Props) 
   const { t, locale } = useText();
   const { wards, admin } = useStaff();
   const toast = useToast();
+  const router = useRouter();
   const box = useRef<HTMLDialogElement>(null);
   const [detail, setDetail] = useState<Detail | null>(null);
   const [workers, setWorkers] = useState<Worker[]>([]);
@@ -105,6 +107,16 @@ export function TicketDrawer({ ticket, start, canMove, close, changed }: Props) 
     }
   }
 
+  async function openChat() {
+    setError(null);
+    try {
+      const chat = await api<{ id: string }>(`/staff/chat/tickets/${ticket.id}`, { login: true, method: "POST" });
+      router.push(`/staff/messages#${chat.id}`);
+    } catch (e) {
+      setError(errorText(e, t));
+    }
+  }
+
   const name = locale === "hi" ? ticket.category_hi : ticket.category_en;
   const back = <Button onClick={() => { setPanel(""); setMain(null); }}>{t.back}</Button>;
   return (
@@ -123,6 +135,7 @@ export function TicketDrawer({ ticket, start, canMove, close, changed }: Props) 
         {contact ? <p>{contact.name} · <a className="underline" href={`tel:${contact.mobile}`}>{contact.mobile}</a></p> : (
           <div><Button onClick={showContact}>{t.showContact}</Button> <span className="text-ink-2">{t.viewRecorded}</span></div>
         )}
+        <div><Button onClick={openChat}>{t.chatAbout}</Button></div>
         {isOpen(ticket.status) && panel === "" ? (
           <div className="flex flex-wrap gap-2">
             <Button kind="primary" onClick={() => setPanel("assign")}>{t.assign}</Button>

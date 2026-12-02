@@ -5,7 +5,7 @@ The database decides which wards a person may see. `ward` only narrows that furt
 
 import csv
 import io
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -477,4 +477,45 @@ async def export(
         data,
         media_type=media,
         headers={"Content-Disposition": f'attachment; filename="jnn-{kind}.{ending}"'},
+    )
+
+
+class ExportFile(BaseModel):
+    day: date
+    kind: str
+    rows: int
+
+
+@router.get("/exports")
+async def daily_files(user: UserDep, services: ServicesDep) -> list[ExportFile]:
+    """The files made every night. Only admins see them."""
+    async with session(services.engines.app, user) as db:
+        await manager(db)
+        rows = await db.execute(
+            text("SELECT day, kind, rows FROM jnn.export_files ORDER BY day DESC, kind")
+        )
+        return [ExportFile(**r._mapping) for r in rows]
+
+
+@router.get("/exports/{day}")
+async def daily_file(day: date, user: UserDep, services: ServicesDep) -> Response:
+    async with session(services.engines.app, user) as db:
+        await manager(db)
+        key = (
+            await db.execute(
+                text("SELECT object_key FROM jnn.export_files WHERE day = :day"), {"day": day}
+            )
+        ).scalar()
+        if key is None:
+            raise HTTPException(404, "not_found")
+        await audit(db, "EXPORTED", "file", str(key))
+    if services.storage is None:
+        raise HTTPException(503, "photos_not_available")
+    data = await run_in_threadpool(services.storage.load, str(key))
+    if data is None:
+        raise HTTPException(404, "not_found")
+    return Response(
+        data,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="jnn-{day}.xlsx"'},
     )
