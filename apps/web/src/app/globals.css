@@ -1,6 +1,35 @@
 @import "tailwindcss";
 
-/* JNN-007 adds the full design tokens. */
+/* JNN design tokens. Light values come from docs/DESIGN.md. */
 :root {
-  --brand-jaipur: #c84b31;
+  color-scheme: light;
+  --canvas: #f1f1f1; --card: #ffffff; --subdued: #f7f7f7; --sidebar: #1a1a1a; --sidebar-hover: #2a2a2a;
+  --line: #e3e3e3; --line-strong: #8a8a8a; --ink: #303030; --ink-2: #616161; --on-dark: #f1f1f1;
+  --brand: #1f514c; --on-brand: #ffffff; --brand-jaipur: #c84b31;
+  --todo-bg: #eef2ff; --todo: #3730a3; --progress-bg: #fef3c7; --progress: #92400e;
+  --approval-bg: #e0f2fe; --approval: #075985; --closed-bg: #dcfce7; --closed: #166534;
+  --delayed-bg: #fee2e2; --delayed: #991b1b; --neutral-bg: #ececec; --neutral: #4a4a4a;
 }
+[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #111111; --card: #1c1c1c; --subdued: #242424; --sidebar: #0a0a0a; --sidebar-hover: #2a2a2a;
+  --line: #363636; --line-strong: #8a8a8a; --ink: #ededed; --ink-2: #b0b0b0;
+  --brand: #7fd1c6; --on-brand: #0b2522; --brand-jaipur: #f08a72;
+  --todo-bg: #27265c; --todo: #c7d2fe; --progress-bg: #4a3208; --progress: #fde68a;
+  --approval-bg: #0c3a52; --approval: #bae6fd; --closed-bg: #123d22; --closed: #bbf7d0;
+  --delayed-bg: #541a1a; --delayed: #fecaca; --neutral-bg: #3a3a3a; --neutral: #dddddd;
+}
+@theme inline {
+  --color-canvas: var(--canvas); --color-card: var(--card); --color-subdued: var(--subdued);
+  --color-line: var(--line); --color-ink: var(--ink); --color-ink-2: var(--ink-2);
+  --color-brand: var(--brand); --color-on-brand: var(--on-brand);
+  --font-sans: Inter, "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
+}
+body { background: var(--canvas); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+aside :focus-visible { outline-color: #ffffff; }
+button:not(:disabled) { cursor: pointer; }
+dialog { margin: auto; }
+dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

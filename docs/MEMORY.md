@@ -74,3 +74,5 @@
 ### MoM #003 — Project Setup and Waims-2 (2 Dec 2026)
 - **JNN-001:** built and checked on this PC. Not done: GitHub repo, protected `main`, and a first CI run on GitHub.
 - **Decision:** Project Owner asked to reuse the ideas from their old project, Waims-2: dashboard, design system, Shopify-like style guide page and dev roadmap. Applies to `JNN-007` and `JNN-008`.
+- **Waims-2 licence:** WAIMS owns that code and does not allow copying without written permission. JNN reuses ideas only; all JNN code is new.
+- **Built:** shared page parts, `/dev/style-guide`, `/dev/roadmap` (reads `ROADMAP.md`) and a sample `/dev/dashboard`. Dev pages return 404 in production.
