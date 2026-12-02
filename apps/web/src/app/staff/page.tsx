@@ -1,158 +1,149 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Button, Card, control, Field } from "@/components/polaris/ui";
-import { ErrorNote, PublicPage, showTime, StatusBadge } from "@/components/public-page";
-import { api, ApiError, errorText, logout } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { Badge, Button, Card, control, Kpi } from "@/components/polaris/ui";
+import { useToast } from "@/components/polaris/toast";
+import { ErrorNote, label, showTime, StatusBadge } from "@/components/public-page";
+import { api, errorText, loadFile } from "@/lib/api";
+import { columnOf, columns, dropResult, type ColumnName } from "@/lib/board";
 import { useText } from "@/lib/browser";
+import { useStaff } from "./context";
+import { TicketDrawer, type Panel } from "./ticket-drawer";
 
-type Me = { role: string; full_name: string; ward_no: number | null };
-type Ticket = { id: string; ticket_code: string; status: string; ward_no: number; category_en: string; category_hi: string; description: string; address: string };
+export type Ticket = {
+  id: string; ticket_code: string; status: string; ward_no: number; category_en: string; category_hi: string;
+  description: string; colony: string | null; address: string; landmark: string | null; escalate_at: string | null;
+  escalation_level: number; worker_id: string | null; worker: string | null; late: boolean; reminder_count: number;
+};
+type Summary = Record<"total" | "todo" | "in_progress" | "waiting" | "closed" | "delayed" | "escalated" | "needs_worker", number>;
 type Move = { id: number; ticket_code: string; category_en: string; category_hi: string; from_ward: number; to_ward: number; reason: string };
-type Candidate = { id: string; ticket_code: string; status: string; description: string; address: string; created_at: string };
-type Ward = { id: number; ward_no: number; name: string };
-type Panel = { ticket: string; kind: "move" } | { ticket: string; kind: "merge"; list: Candidate[]; main: Candidate | null };
-
-const wide = `${control} w-full`;
-const open = (status: string) => ["TODO", "IN_PROGRESS", "REOPENED"].includes(status);
-const isAdmin = (me: Me | null) => me?.role === "NIGAM_ADMIN" || me?.role === "DEV_ADMIN";
+type Data = { summary: Summary; tickets: Ticket[]; moves: Move[] };
+const PAGE = 100;
 
 export default function StaffPage() {
   const { t, locale } = useText();
-  const router = useRouter();
-  const [me, setMe] = useState<Me | null>(null);
-  const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [moves, setMoves] = useState<Move[]>([]);
-  const [wards, setWards] = useState<Ward[]>([]);
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const { admin, categories, query } = useStaff();
+  const toast = useToast();
+  const [data, setData] = useState<Data | null>(null);
+  const [board, setBoard] = useState(false);
+  const [status, setStatus] = useState("");
+  const [category, setCategory] = useState("");
+  const [code, setCode] = useState("");
+  const [late, setLate] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const [again, setAgain] = useState(0);
+  const [shown, setShown] = useState<{ ticket: Ticket; panel: Panel } | null>(null);
+  const [dragged, setDragged] = useState<Ticket | null>(null);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      const person = await api<Me>("/auth/me", { login: true });
-      if (person.role === "WORKER") return router.replace("/worker");
-      const [list, asked, catalog] = await Promise.all([
-        api<Ticket[]>("/staff/tickets", { login: true }),
-        api<Move[]>("/staff/moves", { login: true }),
-        api<{ wards: Ward[] }>("/public/catalog"),
-      ]);
-      setMe(person);
-      setTickets(list);
-      setMoves(asked);
-      setWards(catalog.wards);
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 401) router.replace("/login");
-      else setError(errorText(e, t));
-    }
-  }, [router, t]);
-
   useEffect(() => {
-    const timer = setTimeout(() => void load(), 0);
-    return () => clearTimeout(timer);
-  }, [load]);
-
-  async function act(work: () => Promise<void>, done?: string) {
-    setBusy(true);
-    setError(null);
-    setNote("");
-    try {
-      await work();
-      if (done) {
-        setPanel(null);
-        setNote(done);
+    let active = true;
+    const filter = new URLSearchParams(query);
+    filter.set("offset", String(offset));
+    if (status && !board) filter.set("status", status);
+    if (category) filter.set("category", category);
+    if (late) filter.set("late", "true");
+    const digits = code.replace(/\D/g, "").slice(0, 12);
+    if (digits) filter.set("code", digits);
+    // A short wait, so that typing does not send many requests.
+    const timer = setTimeout(async () => {
+      try {
+        const [summary, tickets, moves] = await Promise.all([
+          api<Summary>(`/staff/summary?${query}`, { login: true }),
+          api<Ticket[]>(`/staff/tickets?${filter}`, { login: true }),
+          api<Move[]>("/staff/moves", { login: true }),
+        ]);
+        if (active) setData({ summary, tickets, moves });
+        if (active) setError(null);
+      } catch (e) {
+        if (active) setError(errorText(e, t));
       }
+    }, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [query, offset, status, category, late, code, board, again, t]);
+
+  const reload = () => setAgain((n) => n + 1);
+  const nameOf = (c: { category_en: string; category_hi: string }) => (locale === "hi" ? c.category_hi : c.category_en);
+
+  async function decide(move: Move, approve: boolean) {
+    setBusy(true);
+    try {
+      await api(`/staff/moves/${move.id}/decide`, { login: true, body: { approve } });
+      toast(approve ? t.moveApproved : t.moveRefused);
     } catch (e) {
       setError(errorText(e, t));
     }
-    if (done) await load();
+    reload();
     setBusy(false);
   }
 
-  const post = (path: string, body: unknown) => api<void>(path, { login: true, body });
-
-  function askMove(event: FormEvent<HTMLFormElement>, ticket: string) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    void act(() => post(`/staff/tickets/${ticket}/moves`, {
-      to_ward_id: Number(form.get("ward")), reason: String(form.get("reason") ?? ""),
-    }), t.moveAsked);
+  async function download(file: string) {
+    setBusy(true);
+    try {
+      const url = URL.createObjectURL(await loadFile(`/staff/export/${file}?${query}`));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `jnn-${file}`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (e) {
+      setError(errorText(e, t));
+    }
+    setBusy(false);
   }
 
-  const openMerge = (ticket: string) => act(async () => {
-    const list = await api<Candidate[]>(`/staff/tickets/${ticket}/duplicates`, { login: true });
-    setPanel({ ticket, kind: "merge", list, main: null });
-  });
+  function drop(column: ColumnName) {
+    if (!dragged) return;
+    const result = dropResult(dragged.status, column);
+    if (result === "assign") setShown({ ticket: dragged, panel: "assign" });
+    else if (result !== "nothing") toast(t[result]);
+    setDragged(null);
+  }
 
-  const nameOf = (c: { category_en: string; category_hi: string }) => (locale === "hi" ? c.category_hi : c.category_en);
-
-  function renderPanel(ticket: Ticket) {
-    if (panel?.ticket !== ticket.id) return null;
-    const cancel = <Button onClick={() => setPanel(null)}>{t.back}</Button>;
-    if (panel.kind === "move") {
-      return (
-        <form className="flex flex-col gap-3 border-t border-line pt-3" onSubmit={(e) => askMove(e, ticket.id)}>
-          <Field label={t.moveTo}>
-            <select className={wide} name="ward" required defaultValue="">
-              <option value="">{t.choose}</option>
-              {wards.filter((w) => w.ward_no !== ticket.ward_no).map((w) => <option key={w.id} value={w.id}>{w.ward_no} · {w.name}</option>)}
-            </select>
-          </Field>
-          <Field label={t.moveReason}><textarea className={`${wide} py-2`} name="reason" rows={2} required minLength={3} maxLength={500} /></Field>
-          <Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{t.moveSend}</Button>
-          {cancel}
-        </form>
-      );
-    }
-    const main = panel.main;
-    if (main) {
-      return (
-        <div className="flex flex-col gap-3 border-t border-line pt-3">
-          <p>{t.mergeAsk} <strong>{ticket.ticket_code} → {main.ticket_code}</strong></p>
-          <Button kind="primary" loading={busy} loadingLabel={t.wait}
-            onClick={() => act(() => post(`/staff/tickets/${ticket.id}/merge`, { main_id: main.id }), t.merged)}>{t.confirm}</Button>
-          <Button onClick={() => setPanel({ ...panel, main: null })}>{t.back}</Button>
-        </div>
-      );
-    }
+  function badges(ticket: Ticket) {
     return (
-      <div className="flex flex-col gap-3 border-t border-line pt-3">
-        <p>{panel.list.length ? t.mergeChoose : t.mergeNone}</p>
-        {panel.list.map((c) => (
-          <button key={c.id} type="button" className="rounded-lg border border-line p-3 text-left" onClick={() => setPanel({ ...panel, main: c })}>
-            <strong>{c.ticket_code}</strong> <StatusBadge status={c.status} /><br />
-            {c.description} · {c.address}<br /><span className="text-ink-2">{showTime(c.created_at, locale)}</span>
-          </button>
-        ))}
-        {cancel}
-      </div>
+      <>
+        {ticket.late ? <Badge tone="delayed">{t.late}</Badge> : null}
+        {ticket.escalation_level > 0 ? <Badge tone="delayed">{t.escalated}</Badge> : null}
+        {!ticket.worker_id && columnOf(ticket.status) === "TODO" ? <Badge tone="delayed">{t.noWorker}</Badge> : null}
+        {ticket.status === "REOPENED" || ticket.status === "AUTO_CLOSED" ? <StatusBadge status={ticket.status} /> : null}
+      </>
     );
   }
 
+  const s = data?.summary;
+  const tickets = data?.tickets ?? [];
+  const first = (change: () => void) => { setOffset(0); change(); };
   return (
-    <PublicPage title={t.staffTitle}>
-      {me ? (
-        <div className="flex items-center justify-between">
-          <span>{me.full_name}{me.ward_no ? ` · ${t.ward} ${me.ward_no}` : ""}</span>
-          <Button onClick={async () => { await logout().catch(() => undefined); router.replace("/login"); }}>{t.logout}</Button>
-        </div>
-      ) : <p>{error ? <Link className="underline" href="/login">{t.login}</Link> : t.wait}</p>}
+    <>
+      <h1 className="text-2xl font-semibold">{t.staffTitle}</h1>
       <ErrorNote text={error} />
-      <p aria-live="polite" className="text-sm text-[var(--closed)]">{note}</p>
-      {moves.length > 0 ? (
+      {s ? (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <Kpi label={t.kpiTotal} value={s.total} />
+          <Kpi label={t.status_IN_PROGRESS} value={s.in_progress} />
+          <Kpi label={t.status_PENDING_APPROVAL} value={s.waiting} />
+          <Kpi label={t.late} value={s.delayed} />
+          <Kpi label={t.status_CLOSED} value={s.closed} />
+        </div>
+      ) : null}
+      {s && s.escalated + s.needs_worker > 0 ? (
+        <p role="status" className="rounded-lg bg-[var(--delayed-bg)] px-3 py-2 text-sm text-[var(--delayed)]">
+          {t.escalated}: {s.escalated} · {t.noWorker}: {s.needs_worker}. {t.assignNow}
+        </p>
+      ) : null}
+      {data && data.moves.length > 0 ? (
         <Card title={t.movesTitle}>
           <ul className="flex flex-col gap-4 text-sm">
-            {moves.map((m) => (
+            {data.moves.map((m) => (
               <li key={m.id} className="flex flex-col gap-2">
                 <strong>{m.ticket_code} · {nameOf(m)}</strong>
                 <span>{t.ward} {m.from_ward} → {m.to_ward}: {m.reason}</span>
-                {isAdmin(me) ? (
+                {admin ? (
                   <span className="flex gap-2">
-                    <Button kind="primary" disabled={busy} onClick={() => act(() => post(`/staff/moves/${m.id}/decide`, { approve: true }), t.moveApproved)}>{t.approve}</Button>
-                    <Button kind="danger" disabled={busy} onClick={() => act(() => post(`/staff/moves/${m.id}/decide`, { approve: false }), t.moveRefused)}>{t.refuse}</Button>
+                    <Button kind="primary" disabled={busy} onClick={() => decide(m, true)}>{t.approve}</Button>
+                    <Button kind="danger" disabled={busy} onClick={() => decide(m, false)}>{t.refuse}</Button>
                   </span>
                 ) : <span className="text-ink-2">{t.moveWaiting}</span>}
               </li>
@@ -160,24 +151,80 @@ export default function StaffPage() {
           </ul>
         </Card>
       ) : null}
-      {me && tickets.length === 0 ? <p>{t.noTickets}</p> : null}
-      {tickets.map((ticket) => (
-        <Card key={ticket.id} title={`${ticket.ticket_code} · ${nameOf(ticket)}`}>
-          <div className="flex flex-col gap-3 text-sm">
-            <p><StatusBadge status={ticket.status} /> {t.ward} {ticket.ward_no}</p>
-            <p>{ticket.description} · {ticket.address}</p>
-            {open(ticket.status) && panel?.ticket !== ticket.id ? (
-              <div className="flex flex-wrap gap-2">
-                {moves.some((m) => m.ticket_code === ticket.ticket_code) ? null : (
-                  <Button disabled={busy} onClick={() => setPanel({ ticket: ticket.id, kind: "move" })}>{t.move}</Button>
-                )}
-                <Button disabled={busy} onClick={() => openMerge(ticket.id)}>{t.merge}</Button>
-              </div>
-            ) : null}
-            {renderPanel(ticket)}
-          </div>
-        </Card>
-      ))}
-    </PublicPage>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <input aria-label={t.ticketCode} placeholder={t.ticketCode} className={control} value={code} onChange={(e) => first(() => setCode(e.target.value))} />
+        {board ? null : (
+          <select aria-label={t.statusWord} className={control} value={status} onChange={(e) => first(() => setStatus(e.target.value))}>
+            <option value="">{t.allStatuses}</option>
+            {["TODO", "IN_PROGRESS", "PENDING_APPROVAL", "REOPENED", "CLOSED", "AUTO_CLOSED", "DUPLICATE"].map((x) => <option key={x} value={x}>{label(t, "status", x)}</option>)}
+          </select>
+        )}
+        <select aria-label={t.category} className={control} value={category} onChange={(e) => first(() => setCategory(e.target.value))}>
+          <option value="">{t.allCategories}</option>
+          {categories.filter((c) => c.parent_id === null).map((c) => <option key={c.id} value={c.id}>{locale === "hi" ? c.name_hi : c.name_en}</option>)}
+        </select>
+        <label className="flex min-h-10 items-center gap-2"><input type="checkbox" checked={late} onChange={(e) => first(() => setLate(e.target.checked))} /> {t.onlyLate}</label>
+        <div role="group" aria-label={t.view} className="flex">
+          <Button aria-pressed={!board} kind={board ? "secondary" : "primary"} onClick={() => setBoard(false)}>{t.list}</Button>
+          <Button aria-pressed={board} kind={board ? "primary" : "secondary"} onClick={() => setBoard(true)}>{t.board}</Button>
+        </div>
+        <Button disabled={busy} onClick={() => download("tickets.xlsx")}>Excel</Button>
+        <Button disabled={busy} onClick={() => download("tickets.csv")}>CSV</Button>
+      </div>
+      {!data ? <p>{t.wait}</p> : tickets.length === 0 ? <p>{t.noTickets}</p> : null}
+      {board ? (
+        <div className="grid gap-3 md:grid-cols-4">
+          {columns.map((column) => (
+            <section key={column} aria-label={label(t, "status", column)} className="rounded-xl bg-subdued p-3" onDragOver={(e) => e.preventDefault()} onDrop={() => drop(column)}>
+              <h2 className="mb-2 text-sm font-semibold">{label(t, "status", column)}</h2>
+              <ul className="flex flex-col gap-2">
+                {tickets.filter((x) => columnOf(x.status) === column).map((x) => (
+                  <li key={x.id}>
+                    <button type="button" draggable onDragStart={() => setDragged(x)} onDragEnd={() => setDragged(null)}
+                      onClick={() => setShown({ ticket: x, panel: "" })}
+                      className="flex w-full flex-col gap-1 rounded-lg border border-line bg-card p-3 text-left text-sm">
+                      <strong>{x.ticket_code}</strong>
+                      <span>{nameOf(x)}{x.colony ? ` · ${x.colony}` : ""}</span>
+                      <span className="text-ink-2">{x.worker} · 🔔 {x.reminder_count}/2</span>
+                      <span className="flex flex-wrap gap-1">{badges(x)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : tickets.length > 0 ? (
+        <div className="overflow-x-auto rounded-xl border border-line bg-card" tabIndex={0} role="region" aria-label={t.staffTitle}>
+          <table className="w-full text-left text-sm">
+            <thead className="bg-subdued text-ink-2">
+              <tr>{[t.ticketCode, t.category, t.ward, t.statusWord, t.workerName, t.deadline].map((h) => <th key={h} scope="col" className="whitespace-nowrap px-4 py-3 font-medium">{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {tickets.map((x) => (
+                <tr key={x.id} className="border-t border-line">
+                  <td className="px-4 py-2"><button type="button" className="min-h-10 whitespace-nowrap font-medium underline" onClick={() => setShown({ ticket: x, panel: "" })}>{x.ticket_code}</button></td>
+                  <td className="px-4 py-2">{nameOf(x)}</td>
+                  <td className="px-4 py-2">{x.ward_no}</td>
+                  <td className="px-4 py-2"><span className="flex flex-wrap gap-1"><StatusBadge status={x.status} />{x.late ? <Badge tone="delayed">{t.late}</Badge> : null}{x.escalation_level > 0 ? <Badge tone="delayed">{t.escalated}</Badge> : null}</span></td>
+                  <td className="px-4 py-2">{x.worker ?? t.noWorker}</td>
+                  <td className="whitespace-nowrap px-4 py-2">{x.escalate_at && columnOf(x.status) !== "CLOSED" ? showTime(x.escalate_at, locale) : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      {offset > 0 || tickets.length === PAGE ? (
+        <div className="flex gap-2">
+          <Button disabled={offset === 0} onClick={() => setOffset(offset - PAGE)}>{t.back}</Button>
+          <Button disabled={tickets.length < PAGE} onClick={() => setOffset(offset + PAGE)}>{t.next}</Button>
+        </div>
+      ) : null}
+      {shown ? (
+        <TicketDrawer key={shown.ticket.id} ticket={shown.ticket} start={shown.panel} close={() => setShown(null)} changed={reload}
+          canMove={!data?.moves.some((m) => m.ticket_code === shown.ticket.ticket_code)} />
+      ) : null}
+    </>
   );
 }

@@ -33,6 +33,8 @@ const errorTexts: Record<string, keyof Messages> = {
   reason_needed: "error_fields",
   link_used: "alreadyDecided",
   after_photo_needed: "error_after",
+  phone_used: "error_phone",
+  bad_worker: "error_worker",
 };
 
 export function errorText(error: unknown, t: Messages): string {
@@ -43,9 +45,9 @@ export function errorText(error: unknown, t: Messages): string {
 // The access token stays in memory only. Reloading the page uses the HttpOnly cookie.
 let token: string | null = null;
 
-type Options = { body?: unknown; form?: FormData; login?: boolean; method?: "GET" | "POST" };
+type Options = { body?: unknown; form?: FormData; login?: boolean; method?: "GET" | "POST"; file?: boolean };
 
-async function send<T>(path: string, { body, form, login, method }: Options): Promise<T> {
+async function send<T>(path: string, { body, form, login, method, file }: Options): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (login && token) headers.Authorization = `Bearer ${token}`;
@@ -62,6 +64,7 @@ async function send<T>(path: string, { body, form, login, method }: Options): Pr
     throw new ApiError("network", 0);
   }
   if (response.status === 204) return undefined as T;
+  if (response.ok && file) return (await response.blob()) as T;
   const answer: unknown = await response.json().catch(() => null);
   if (response.ok) return answer as T;
   const detail = typeof answer === "object" && answer !== null && "detail" in answer ? answer.detail : null;
@@ -100,4 +103,9 @@ export function saveLogin(answer: { access_token: string }): void {
 export async function logout(): Promise<void> {
   token = null;
   await send<void>("/auth/logout", { method: "POST" });
+}
+
+/** A private photo or download. */
+export function loadFile(path: string): Promise<Blob> {
+  return api<Blob>(path, { login: true, file: true });
 }

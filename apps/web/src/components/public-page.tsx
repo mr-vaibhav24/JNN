@@ -35,7 +35,7 @@ const tones: Record<string, Tone> = {
   CLOSED: "closed", AUTO_CLOSED: "closed", DUPLICATE: "neutral",
 };
 
-export function label(t: Messages, kind: "status" | "event", value: string): string {
+export function label(t: Messages, kind: "status" | "event" | "photo", value: string): string {
   return (t as Record<string, string>)[`${kind}_${value}`] ?? value;
 }
 
