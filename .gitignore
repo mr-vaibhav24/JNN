@@ -16,3 +16,6 @@ __pycache__/
 *.pem
 *.key
 .DS_Store
+backups/
+server.txt
+worker.txt

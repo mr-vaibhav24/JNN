@@ -14,7 +14,7 @@ from app.services import Services, ServicesDep, UserDep, client_ip
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 COOKIE = "jnn_refresh"
 COOKIE_PATH = "/api/v1/auth"
-Purpose = Literal["LOGIN", "TRACK"]
+Purpose = Literal["LOGIN", "TRACK", "ERASE"]
 
 
 class PasswordLogin(BaseModel):
@@ -34,6 +34,14 @@ class CodeCheck(BaseModel):
 
 class AccessToken(BaseModel):
     access_token: str
+
+
+class PrivacyRequest(CodeCheck):
+    action: Literal["LEAVE_DIRECTORY", "ERASE", "ERASE_NOW"]
+
+
+class PrivacyAnswer(BaseModel):
+    status: Literal["DONE", "REQUESTED", "NOTHING_SAVED"]
 
 
 class Sent(BaseModel):
@@ -130,7 +138,9 @@ async def send_code(body: CodeRequest, request: Request, services: ServicesDep) 
         ).scalar()
     if made is None:
         raise HTTPException(429, "too_many_tries")
-    if body.purpose == "TRACK" or (row is not None and row.role in ("PARSHAD", "WORKER")):
+    if body.purpose in ("TRACK", "ERASE") or (
+        row is not None and row.role in ("PARSHAD", "WORKER")
+    ):
         await services.sender.send(mobile, code)
     return Sent()
 
@@ -182,6 +192,23 @@ async def my_tickets(body: CodeCheck, request: Request, services: ServicesDep) -
             {"mobile": services.vault.keyed_hash("mobile", mobile)},
         )
         return [MyTicket(ticket_code=r.ticket_code, status=r.status) for r in rows]
+
+
+@router.post("/code/privacy")
+async def privacy(body: PrivacyRequest, request: Request, services: ServicesDep) -> PrivacyAnswer:
+    """A citizen leaves the contact list, or asks for their details to be deleted."""
+    mobile = await code_is_right(services, request, body, "ERASE")
+    values: dict[str, object] = {"mobile": services.vault.keyed_hash("mobile", mobile)}
+    if body.action == "LEAVE_DIRECTORY":
+        query = "SELECT jnn.privacy_leave_directory(:mobile)"
+    else:
+        query = "SELECT jnn.privacy_ask_erase(:mobile, :now)"
+        values["now"] = body.action == "ERASE_NOW"
+    async with session(services.engines.auth) as db:
+        known = (await db.execute(text(query), values)).scalar()
+    if not known:
+        return PrivacyAnswer(status="NOTHING_SAVED")
+    return PrivacyAnswer(status="DONE" if body.action == "LEAVE_DIRECTORY" else "REQUESTED")
 
 
 @router.post("/refresh")

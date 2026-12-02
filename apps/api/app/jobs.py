@@ -17,6 +17,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from app.alerts import AlertSender, LogAlertSender, send_waiting
 from app.config import Settings
 from app.database import check_account, make_engine
+from app.photos import S3Storage
+from app.privacy import clear_private_data
 from app.security import Vault
 
 log = logging.getLogger("jnn.jobs")
@@ -86,8 +88,20 @@ async def auto_close(timestamp: int) -> None:
     await _call("run_auto_close")
 
 
+@app.periodic(cron="* * * * *")
+@app.task(queueing_lock="privacy")
+async def privacy(timestamp: int) -> None:
+    """Deletion requests, and photos that must go."""
+    engine = await _open()
+    try:
+        await clear_private_data(engine, S3Storage(settings) if settings.s3_endpoint else None)
+    finally:
+        await engine.dispose()
+
+
 @app.periodic(cron="20 21 * * *")  # 02:50 in India
 @app.task(queueing_lock="clean")
 async def clean(timestamp: int) -> None:
     await _call("clean_login_data")
+    await _call("run_retention")
     await app.job_manager.delete_old_jobs(nb_hours=48, include_failed=True)

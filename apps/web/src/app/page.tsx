@@ -6,7 +6,7 @@ import { useText } from "@/lib/browser";
 
 export default function Home() {
   const { t } = useText();
-  const links = [["/complain", t.goComplain], ["/track", t.goTrack], ["/worker", t.goWorker]] as const;
+  const links = [["/complain", t.goComplain], ["/track", t.goTrack], ["/privacy", t.goPrivacy], ["/worker", t.goWorker]] as const;
   return (
     <PublicPage title={t.title}>
       {links.map(([href, text]) => (

@@ -65,6 +65,8 @@ def object_key(folder: str, owner: bytes, data: bytes) -> str:
 class Storage(Protocol):
     def save(self, key: str, data: bytes) -> None: ...
 
+    def delete(self, key: str) -> None: ...
+
 
 class S3Storage:
     def __init__(self, settings: Settings) -> None:
@@ -86,6 +88,27 @@ class S3Storage:
                 request_checksum_calculation="when_required",
             ),
         )
+
+    def keys(self) -> list[str]:
+        try:
+            pages = self._client.get_paginator("list_objects_v2").paginate(Bucket=self._bucket)
+            return [item["Key"] for page in pages for item in page.get("Contents", [])]
+        except self._client.exceptions.NoSuchBucket:
+            return []
+
+    def load(self, key: str) -> bytes | None:
+        try:
+            data: bytes = self._client.get_object(Bucket=self._bucket, Key=key)["Body"].read()
+        except self._client.exceptions.NoSuchKey:
+            return None
+        return data
+
+    def delete(self, key: str) -> None:
+        """A file that is already gone is fine."""
+        try:
+            self._client.delete_object(Bucket=self._bucket, Key=key)
+        except self._client.exceptions.NoSuchBucket:
+            return
 
     def save(self, key: str, data: bytes) -> None:
         if not self._ready:

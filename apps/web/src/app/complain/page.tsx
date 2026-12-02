@@ -190,6 +190,7 @@ export default function ComplainPage() {
             <Field label={t.mobile} help={t.mobileHelp}>
               <input className={wide} name="mobile" type="tel" inputMode="numeric" autoComplete="tel-national" required maxLength={16} />
             </Field>
+            <p className="text-sm">{t.privacyWhat} <Link className="underline" href="/privacy" target="_blank">{t.goPrivacy}</Link></p>
             <label className="flex gap-2 text-sm"><input type="checkbox" name="consent" required /> {t.consent}</label>
             <label className="flex gap-2 text-sm"><input type="checkbox" name="directory" /> {t.directory}</label>
           </div>

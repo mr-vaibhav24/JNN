@@ -10,7 +10,7 @@ from sqlalchemy.exc import DBAPIError
 from app.config import Settings
 from app.database import UnsafeAccountError, make_engines
 from app.photos import S3Storage, Storage
-from app.routes import auth, moves, public, staff
+from app.routes import auth, moves, public, retention, staff
 from app.security import Vault
 from app.services import CodeSender, LogSender, Services
 
@@ -114,6 +114,7 @@ def create_app(
     application.include_router(public.router)
     application.include_router(staff.router)
     application.include_router(moves.router)
+    application.include_router(retention.router)
 
     @application.get("/health")
     async def health() -> dict[str, str]:

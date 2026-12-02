@@ -36,7 +36,7 @@ jobs:
       - run: uv run pytest
   docker-and-postgres-18:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       COMPOSE: docker compose --env-file .env -f infra/docker-compose.yml
     steps:
@@ -91,14 +91,16 @@ jobs:
           uv run python -m app.set_passwords
           uv run python -m app.seed_jaipur
           uv run python -m procrastinate --app=app.jobs.app healthchecks
-          # Started without "uv run" and stopped at the end, so it never blocks uv's cleanup
-          .venv/bin/python -m uvicorn app.main:app --port 8000 > server.txt 2>&1 &
-          server=$!
-          code=0
-          .venv/bin/python ../../scripts/e2e.py || code=$?
-          kill "$server"; wait "$server" || true
-          if [ "$code" -ne 0 ]; then tail -30 server.txt; fi
-          exit "$code"
+          bash ../../scripts/with-server.sh
+      - name: Destroy everything, then restore it from the backup
+        run: |
+          set -a; . ./.env; set +a
+          cd apps/api
+          PYTHONPATH=. .venv/bin/python ../../scripts/restore_drill.py
+          # The restored system must work: accounts, server, photos and jobs
+          .venv/bin/python -m alembic upgrade head
+          .venv/bin/python -m app.set_passwords
+          bash ../../scripts/with-server.sh
       - name: Alerts survive a power cut, at real deadlines
         run: |
           set -a; . ./.env; set +a

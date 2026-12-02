@@ -126,5 +126,17 @@
   "mergeAsk": "This cannot be undone. Join:",
   "merged": "Joined. The citizen will be told.",
   "error_move": "A move was already requested.",
-  "error_merge": "These complaints cannot be joined."
+  "error_merge": "These complaints cannot be joined.",
+  "goPrivacy": "My personal details",
+  "privacyTitle": "My personal details",
+  "privacyWhat": "We save your name, mobile number, the address of the problem, and your photos. We use them to solve your complaint, and for the ward contact list only if you choose it.",
+  "privacyAction": "What do you want?",
+  "privacyLeave": "Remove me from my ward's contact list",
+  "privacyErase": "Delete my details after my open complaints are closed",
+  "privacyEraseNow": "Delete my details now and cancel my open complaints",
+  "privacyWarn": "Deletion cannot be undone. The complaint number and its status stay, without your details.",
+  "privacySure": "I understand that this cannot be undone.",
+  "privacy_DONE": "Done. You are no longer in the contact list.",
+  "privacy_REQUESTED": "Request saved. Deletion starts within minutes, or when your open complaints are closed. If other people's complaints are joined to yours, it waits until that work is done.",
+  "privacy_NOTHING_SAVED": "We have no details for this number."
 }

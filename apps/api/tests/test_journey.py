@@ -26,6 +26,9 @@ class FakeStorage:
     def save(self, key: str, data: bytes) -> None:
         self.files[key] = data
 
+    def delete(self, key: str) -> None:
+        self.files.pop(key, None)
+
 
 class FakeSender:
     def __init__(self) -> None:
