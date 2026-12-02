@@ -268,11 +268,14 @@ def test_new_complaints_during_deletion_are_never_lost(
     with ThreadPoolExecutor(12) as pool:
         list(pool.map(lambda n: sql(query, n % 4 == 0, phone_hash), range(12)))
     # Every ticket is either completely cleared or completely kept.
-    mixed = sql(
+    mixed = (
         "SELECT count(*) FROM jnn.tickets t JOIN jnn.citizens c ON c.id = t.citizen_id"
         " WHERE (t.erased_at IS NULL) <> (c.erased_at IS NULL)"
     )
-    assert mixed[0][0] == 0
+    assert sql(mixed)[0][0] == 0
+    clear(urls)  # a request that met a new complaint waits, then finishes here
+    assert sql("SELECT requests FROM jnn.privacy_status()")[0][0] == 0
+    assert sql(mixed)[0][0] == 0
 
 
 def test_restored_old_backup_is_cleaned_again(api: TestClient, urls: dict[str, str]) -> None:
