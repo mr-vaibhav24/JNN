@@ -83,4 +83,11 @@ jobs:
           set -a; . ./.env; set +a
           $COMPOSE exec -T postgres createdb -U postgres jnn_test
           cd apps/api
-          JNN_REQUIRE_DB=1 JNN_TEST_DATABASE_URL="${JNN_MIGRATION_DATABASE_URL}_test" uv run pytest -v
+          JNN_REQUIRE_DB=1 JNN_TEST_DATABASE_URL="${JNN_MIGRATION_DATABASE_URL}_test" uv run pytest -v --tb=short > out.txt 2>&1 || {
+            cat out.txt
+            # Shows the error in the public check result
+            echo "::error::$(tail -c 3500 out.txt | sed ':a;N;$!ba;s/%/%25/g;s/
+/%0A/g')"
+            exit 1
+          }
+          tail -40 out.txt
