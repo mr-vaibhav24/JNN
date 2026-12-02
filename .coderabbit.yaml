@@ -1,0 +1,13 @@
+language: en-US
+reviews:
+  profile: assertive
+  auto_review:
+    enabled: true
+    base_branches: [main]
+  path_instructions:
+    - path: "database/**"
+      instructions: "Every new table needs forced RLS. Ticket status changes only through functions. Privileged functions need a fixed search_path."
+    - path: "apps/api/**"
+      instructions: "Set app.user_id for one transaction only. Check for OWASP problems, personal data in logs, and missing cross-ward tests."
+    - path: "apps/web/**"
+      instructions: "No any types. Visible text must come from locales in English and Hindi. Check keyboard use and contrast."

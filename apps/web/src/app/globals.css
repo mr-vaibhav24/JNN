@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* JNN-007 adds the full design tokens. */
+:root {
+  --brand-jaipur: #c84b31;
+}
