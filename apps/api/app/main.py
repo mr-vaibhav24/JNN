@@ -1,19 +1,50 @@
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DBAPIError
 
 from app.config import Settings
 from app.database import UnsafeAccountError, make_engines
+from app.photos import S3Storage, Storage
+from app.routes import auth, public, staff
+from app.security import Vault
+from app.services import CodeSender, LogSender, Services
 
-log = logging.getLogger(__name__)
+log = logging.getLogger("uvicorn.error")
+MAX_BODY = 16 * 1024 * 1024  # three photos and the form
+
+# Messages raised by the database functions, and the answer the website gets.
+DB_ERRORS = {
+    "not allowed": (403, "not_allowed"),
+    "row-level security": (403, "not_allowed"),
+    "wrong status": (409, "wrong_status"),
+    "after photo needed": (409, "after_photo_needed"),
+    "invalid link": (404, "not_found"),
+    "link already used": (409, "link_used"),
+    "key already used": (409, "key_used"),
+    "ward is not current": (422, "bad_ward"),
+    "bad category": (422, "bad_category"),
+    "bad sub-category": (422, "bad_category"),
+    "too many photos": (422, "too_many_photos"),
+}
 
 
-def create_app(settings: Settings) -> FastAPI:
+def create_app(
+    settings: Settings, storage: Storage | None = None, sender: CodeSender | None = None
+) -> FastAPI:
     engines = make_engines(settings)
-    if engines is None and settings.environment == "production":
+    services = None
+    if engines is not None:
+        if storage is None and settings.s3_endpoint:
+            storage = S3Storage(settings)
+        if sender is None and settings.environment != "production":
+            sender = LogSender()
+        services = Services(settings, engines, Vault(settings), storage, sender)
+    elif settings.environment == "production":
         log.warning("no database is set up")
 
     @asynccontextmanager
@@ -41,6 +72,23 @@ def create_app(settings: Settings) -> FastAPI:
         openapi_url=None if is_production else "/openapi.json",
         lifespan=lifespan,
     )
+    application.state.services = services
+
+    @application.middleware("http")
+    async def limits(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        length = request.headers.get("content-length")
+        if "transfer-encoding" in request.headers and length is None:
+            return JSONResponse({"detail": "length_needed"}, 411)
+        if length and (not length.isdigit() or int(length) > MAX_BODY):
+            return JSONResponse({"detail": "too_big"}, 413)
+        response = await call_next(request)
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
@@ -48,6 +96,19 @@ def create_app(settings: Settings) -> FastAPI:
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
+
+    @application.exception_handler(DBAPIError)
+    async def database_error(_: Request, error: DBAPIError) -> JSONResponse:
+        message = str(error.orig)
+        for part, (status, answer) in DB_ERRORS.items():
+            if part in message:
+                return JSONResponse({"detail": answer}, status)
+        log.error("database error: %s", type(error.orig).__name__)  # no private data in logs
+        return JSONResponse({"detail": "server_error"}, 500)
+
+    application.include_router(auth.router)
+    application.include_router(public.router)
+    application.include_router(staff.router)
 
     @application.get("/health")
     async def health() -> dict[str, str]:

@@ -12,3 +12,14 @@ class Settings(BaseSettings):
     app_database_url: SecretStr | None = None
     public_database_url: SecretStr | None = None
     jobs_database_url: SecretStr | None = None
+    auth_database_url: SecretStr | None = None
+    # Each key is 64 hex letters (32 bytes), made by scripts/make-env.mjs
+    pii_key: SecretStr | None = None
+    hash_key: SecretStr | None = None
+    jwt_key: SecretStr | None = None
+    link_key: SecretStr | None = None
+    site_url: str = "http://localhost:3000"
+    s3_endpoint: str | None = None
+    s3_access_key: SecretStr | None = None
+    s3_secret_key: SecretStr | None = None
+    s3_bucket: str = "jnn-private"

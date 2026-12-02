@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engin
 
 from app.config import Settings
 
-Account = Literal["jnn_app", "jnn_public", "jnn_jobs"]
+Account = Literal["jnn_app", "jnn_public", "jnn_jobs", "jnn_auth"]
 
 
 class UnsafeAccountError(RuntimeError):
@@ -60,14 +60,16 @@ class Engines:
     app: AsyncEngine
     public: AsyncEngine
     jobs: AsyncEngine
+    auth: AsyncEngine
 
     async def check(self) -> None:
         await check_account(self.app, "jnn_app")
         await check_account(self.public, "jnn_public")
         await check_account(self.jobs, "jnn_jobs")
+        await check_account(self.auth, "jnn_auth")
 
     async def close(self) -> None:
-        for engine in (self.app, self.public, self.jobs):
+        for engine in (self.app, self.public, self.jobs, self.auth):
             await engine.dispose()
 
 
@@ -76,14 +78,16 @@ def make_engines(settings: Settings) -> Engines | None:
         settings.app_database_url,
         settings.public_database_url,
         settings.jobs_database_url,
+        settings.auth_database_url,
     )
     if all(url is None for url in urls):
         return None
-    app, public, jobs = urls
-    if app is None or public is None or jobs is None:
-        raise ValueError("set all three database URLs, or none")
+    app, public, jobs, auth = urls
+    if app is None or public is None or jobs is None or auth is None:
+        raise ValueError("set all four database URLs, or none")
     return Engines(
         app=make_engine(app.get_secret_value()),
         public=make_engine(public.get_secret_value()),
         jobs=make_engine(jobs.get_secret_value()),
+        auth=make_engine(auth.get_secret_value()),
     )

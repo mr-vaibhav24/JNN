@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 const root = new URL("../", import.meta.url);
 const secrets = new Map();
 const text = readFileSync(new URL(".env.example", root), "utf8").replace(/CHANGE_ME_([A-Z0-9]+)/g, (_, name) => {
-  if (!secrets.has(name)) secrets.set(name, randomBytes(24).toString("hex"));
+  if (!secrets.has(name)) secrets.set(name, randomBytes(32).toString("hex"));
   return secrets.get(name);
 });
 try {

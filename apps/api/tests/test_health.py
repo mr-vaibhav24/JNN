@@ -15,6 +15,7 @@ def client(environment: Literal["development", "production"]) -> TestClient:
         app_database_url=None,
         public_database_url=None,
         jobs_database_url=None,
+        auth_database_url=None,
     )
     return TestClient(create_app(settings))
 
@@ -52,8 +53,9 @@ def test_one_database_url_alone_is_refused() -> None:
         app_database_url=SecretStr("postgresql+asyncpg://jnn_app:x@127.0.0.1/x"),
         public_database_url=None,
         jobs_database_url=None,
+        auth_database_url=None,
     )
-    with pytest.raises(ValueError, match="all three"):
+    with pytest.raises(ValueError, match="all four"):
         create_app(settings)
 
 

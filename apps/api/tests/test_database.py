@@ -2,27 +2,21 @@
 
 import asyncio
 import os
-import subprocess
-import sys
-from collections.abc import Coroutine, Iterator
-from pathlib import Path
+from collections.abc import Coroutine
 from typing import Any
 from uuid import UUID, uuid4
 
 import psycopg
 import pytest
+from conftest import admin_url, fresh_database, make_settings, plain, run_module
 from fastapi.testclient import TestClient
-from pydantic import SecretStr
 from sqlalchemy import text
-from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.config import Settings
 from app.database import UnsafeAccountError, check_account, make_engine, session
 from app.main import create_app
 
 pytestmark = pytest.mark.database
-API = Path(__file__).resolve().parents[1]
 P44 = UUID(int=44)
 P72 = UUID(int=72)
 W1 = UUID(int=1)
@@ -54,44 +48,12 @@ SUBMIT = text(
 )
 
 
-def admin_url() -> URL:
-    raw = os.environ.get("JNN_TEST_DATABASE_URL")
-    if not raw:
-        if os.environ.get("JNN_REQUIRE_DB") == "1":
-            pytest.fail("JNN_TEST_DATABASE_URL is missing")
-        pytest.skip("no test database")
-    url = make_url(raw)
-    if not (url.database or "").endswith("_test"):
-        pytest.fail("the test database name must end in _test")
-    return url
-
-
-def plain(url: URL) -> str:
-    return url.set(drivername="postgresql").render_as_string(hide_password=False)
-
-
 @pytest.fixture(scope="module")
-def urls() -> Iterator[dict[str, str]]:
-    admin = admin_url()
-    password = uuid4().hex
-    env = dict(os.environ)
-    env["JNN_MIGRATION_DATABASE_URL"] = admin.render_as_string(hide_password=False)
-    result = {}
-    for account in ("jnn_app", "jnn_public", "jnn_jobs"):
-        url = admin.set(drivername="postgresql+asyncpg", username=account, password=password)
-        result[account] = url.render_as_string(hide_password=False)
-        env[f"{account.upper()}_DATABASE_URL"] = result[account]
-    with psycopg.connect(plain(admin), autocommit=True) as db:
-        db.execute("DROP SCHEMA IF EXISTS jnn CASCADE")
-        db.execute("DROP TABLE IF EXISTS public.alembic_version")
-    for command in (["-m", "alembic", "upgrade", "head"], ["-m", "app.set_passwords"]):
-        subprocess.run([sys.executable, *command], cwd=API, env=env, check=True)
-    with psycopg.connect(plain(admin), autocommit=True) as db:
+def urls() -> dict[str, str]:
+    result = fresh_database(with_seed=False)
+    with psycopg.connect(plain(admin_url()), autocommit=True) as db:
         db.execute(SEED.encode())
-    result["admin"] = admin.set(drivername="postgresql+asyncpg").render_as_string(
-        hide_password=False
-    )
-    yield result
+    return result
 
 
 def run(work: Coroutine[Any, Any, None]) -> None:
@@ -113,7 +75,7 @@ async def visible_wards(engine: AsyncEngine, user: UUID | None) -> set[int]:
 
 def test_server_accounts_are_limited(urls: dict[str, str]) -> None:
     async def work() -> None:
-        for name in ("jnn_app", "jnn_public", "jnn_jobs"):
+        for name in ("jnn_app", "jnn_public", "jnn_jobs", "jnn_auth"):
             engine = make_engine(urls[name])
             await check_account(engine, name)
             await engine.dispose()
@@ -165,32 +127,17 @@ def test_many_complaints_at_once(urls: dict[str, str]) -> None:
 
 
 def test_ready_uses_the_real_database(urls: dict[str, str]) -> None:
-    settings = Settings(
-        app_database_url=SecretStr(urls["jnn_app"]),
-        public_database_url=SecretStr(urls["jnn_public"]),
-        jobs_database_url=SecretStr(urls["jnn_jobs"]),
-    )
-    with TestClient(create_app(settings)) as client:
+    with TestClient(create_app(make_settings(urls))) as client:
         assert client.get("/ready").status_code == 200
 
 
 def test_server_refuses_to_start_with_a_powerful_account(urls: dict[str, str]) -> None:
-    settings = Settings(
-        app_database_url=SecretStr(urls["admin"]),
-        public_database_url=SecretStr(urls["jnn_public"]),
-        jobs_database_url=SecretStr(urls["jnn_jobs"]),
-    )
+    settings = make_settings({**urls, "jnn_app": urls["admin"]})
     with pytest.raises(UnsafeAccountError), TestClient(create_app(settings)):
         pass
 
 
 def test_running_migrations_again_changes_nothing(urls: dict[str, str]) -> None:
-    env = {
-        **os.environ,
-        "JNN_MIGRATION_DATABASE_URL": plain(admin_url()).replace(
-            "postgresql://", "postgresql+psycopg://", 1
-        ),
-    }
-    subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", "head"], cwd=API, env=env, check=True
-    )
+    address = plain(admin_url()).replace("postgresql://", "postgresql+psycopg://", 1)
+    env = {**os.environ, "JNN_MIGRATION_DATABASE_URL": address}
+    run_module("alembic", "upgrade", "head", env=env)

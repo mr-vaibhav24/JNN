@@ -38,7 +38,7 @@ const fill = (s) => s.split(/(\$\$[\s\S]*?\$\$)/).map((p, i) => i % 2 ? p : p
   .replace(/(?<!:):([a-z]\w*)/g, (_, k) => (k in vars ? vars[k] : ':' + k))).join('');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-for (const f of ['../01_schema.sql', '../02_functions.sql', '../03_security.sql', 'isolation_test.sql']) {
+for (const f of ['../01_schema.sql', '../02_functions.sql', '../03_security.sql', '../04_accounts_and_guest.sql', 'isolation_test.sql']) {
   for (const s of split(readFileSync(path.join(here, f), 'utf8'))) {
     if (s.meta) {
       const m = /^\\set (\w+)\s+(\S+)/.exec(s.meta); if (m) vars[m[1]] = m[2];

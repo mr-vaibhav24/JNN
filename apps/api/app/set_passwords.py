@@ -13,6 +13,7 @@ ACCOUNTS = {
     "jnn_app": "JNN_APP_DATABASE_URL",
     "jnn_public": "JNN_PUBLIC_DATABASE_URL",
     "jnn_jobs": "JNN_JOBS_DATABASE_URL",
+    "jnn_auth": "JNN_AUTH_DATABASE_URL",
 }
 
 
