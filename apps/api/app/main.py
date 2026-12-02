@@ -12,7 +12,7 @@ from sqlalchemy.exc import DBAPIError
 from app.config import Settings
 from app.database import UnsafeAccountError, make_engines
 from app.photos import S3Storage, Storage
-from app.routes import auth, chat, city, moves, public, retention, staff, surveys, workspace
+from app.routes import auth, chat, city, moves, neha, public, retention, staff, surveys, workspace
 from app.security import Vault
 from app.senders import SmsCodes, make_client, make_sms
 from app.services import CodeSender, LogSender, Services
@@ -138,6 +138,8 @@ def create_app(
     application.include_router(city.router)
     application.include_router(chat.router)
     application.include_router(surveys.router)
+    application.include_router(neha.router)
+    application.include_router(neha.internal)
 
     @application.get("/health")
     async def health() -> dict[str, str]:

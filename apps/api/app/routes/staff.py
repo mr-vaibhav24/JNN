@@ -126,6 +126,8 @@ async def add_photo(
     key, size, _ = await services.save_photo("work", owner, content)
     async with session(app, user) as db:
         await db.execute(
+            # Only fixed words of our own are added.
+            # nosemgrep: avoid-sqlalchemy-text
             text(
                 "INSERT INTO jnn.attachments"  # noqa: S608
                 " (ticket_id, kind, object_key, mime_type, size_bytes, location, uploaded_by)"

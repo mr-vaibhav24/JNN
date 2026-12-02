@@ -1,0 +1,164 @@
+"""Neha's calls through the core server, on a real PostgreSQL with made-up calls."""
+
+import json
+from collections.abc import Iterator
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from conftest import fresh_database, make_settings
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+from test_journey import FakeSender, FakeStorage, login, sql
+
+from app.main import create_app
+from app.routes.neha import hide_numbers
+
+N = "/internal/neha"
+KEY = {"Authorization": "Bearer " + "e" * 64}
+storage = FakeStorage()
+
+
+@pytest.fixture(scope="module")
+def urls() -> dict[str, str]:
+    return fresh_database(with_seed=True)
+
+
+@pytest.fixture
+def api(urls: dict[str, str]) -> Iterator[TestClient]:
+    sql("DELETE FROM jnn.rate_limits")
+    settings = make_settings(urls)
+    settings.neha_key = SecretStr("e" * 64)
+    with TestClient(create_app(settings, storage, FakeSender())) as client:
+        yield client
+
+
+def start(api: TestClient, recording: bool = True, training: bool = False, ip: str = "t") -> Any:
+    body = {"ip": ip, "recording": recording, "training": training}
+    answer = api.post(f"{N}/calls", headers=KEY, json=body)
+    assert answer.status_code == 200, answer.text
+    return answer.json()["id"]
+
+
+def ticket(api: TestClient, call: str, **changes: Any) -> Any:
+    ward = api.post(f"{N}/ward", headers=KEY, json={"ward_no": 72}).json()[0]["ward_id"]
+    body = {
+        "call": call, "name": "TEST Caller", "mobile": "6988888888", "ward_id": ward,
+        "category": "LIGHT", "description": "TEST light is off", "address": "TEST street",
+        "consent": True, "language": "hi", **changes,
+    }  # fmt: skip
+    return api.post(f"{N}/tickets", headers=KEY, json=body)
+
+
+def finish(api: TestClient, call: str, code: str | None, words: str = "TEST words") -> Any:
+    body = {"ticket_code": code, "transcript": words, "seconds": 30}
+    return api.post(f"{N}/calls/{call}/finish", headers=KEY, json=body)
+
+
+def whole_call(api: TestClient, training: bool = True, words: str = "TEST words") -> Any:
+    call = start(api, training=training, ip=uuid4().hex)
+    code = ticket(api, call).json()["ticket_code"]
+    assert finish(api, call, code, words).status_code == 200
+    return call, sql("SELECT id FROM jnn.tickets WHERE ticket_code = %s", code)[0][0]
+
+
+def test_numbers_are_hidden() -> None:
+    assert hide_numbers("call 98765 43210 ward 72") == "call ##### ##### ward 72"
+    assert hide_numbers("नंबर ९८७६५४३२१०") == "नंबर ##########"
+
+
+@pytest.mark.database
+def test_the_key_is_needed(api: TestClient) -> None:
+    for headers in ({}, {"Authorization": "Bearer x"}, login(api, "dev")):
+        assert api.post(f"{N}/status", headers=headers, json={}).status_code == 401
+        assert api.get(f"{N}/categories", headers=headers).status_code == 401
+
+
+@pytest.mark.database
+def test_without_a_key_setting_nobody_gets_in(urls: dict[str, str]) -> None:
+    with TestClient(create_app(make_settings(urls), storage, FakeSender())) as client:
+        for headers in ({}, KEY, {"Authorization": "Bearer "}):
+            assert client.get(f"{N}/categories", headers=headers).status_code == 401
+
+
+@pytest.mark.database
+def test_one_call_makes_one_complaint(api: TestClient) -> None:
+    call = start(api)
+    first = ticket(api, call)
+    assert first.status_code == 200, first.text
+    assert ticket(api, call).json() == first.json()
+    code = first.json()["ticket_code"]
+    state = api.post(f"{N}/status", headers=KEY, json={"ticket_code": code}).json()
+    assert state["status"] == "TODO" and set(state) == {"status", "category_en", "category_hi"}
+    assert finish(api, call, code).status_code == 200
+    assert finish(api, call, code).status_code == 409  # only once
+    for bad in ({"category": "NOPE"}, {"ward_id": 999999}, {"consent": False}, {"mobile": "12"}):
+        assert ticket(api, start(api, ip=uuid4().hex), **bad).status_code == 422, bad
+
+
+@pytest.mark.database
+def test_words_are_kept_only_with_consent_and_a_complaint(api: TestClient) -> None:
+    def saved(call: str) -> Any:
+        return sql("SELECT transcript, ticket_id FROM jnn.ai_calls WHERE id = %s", call)[0]
+
+    call = start(api, recording=False, training=True)
+    code = ticket(api, call).json()["ticket_code"]
+    finish(api, call, code)
+    assert saved(call)[0] is None and saved(call)[1] is not None
+    assert not sql("SELECT 1 FROM jnn.ai_calls WHERE id = %s AND training_consent", call)
+    call = start(api)
+    finish(api, call, None)
+    assert saved(call) == (None, None)
+    call = start(api)  # somebody else's complaint number must not be linked
+    finish(api, call, code)
+    assert saved(call) == (None, None)
+
+
+@pytest.mark.database
+def test_calls_per_address_are_limited(api: TestClient) -> None:
+    body = {"ip": "same", "recording": False, "training": False}
+    answers = [api.post(f"{N}/calls", headers=KEY, json=body).status_code for _ in range(11)]
+    assert answers[-1] == 429 and set(answers[:-1]) == {200}
+
+
+@pytest.mark.database
+def test_staff_read_calls_of_their_ward_only(api: TestClient) -> None:
+    call, number = whole_call(api)
+    url = f"/api/v1/staff/tickets/{number}/calls"
+    parshad = login(api, "parshad72")
+    assert api.get(url, headers=parshad).json()[0]["transcript"] == "TEST words"
+    assert sql("SELECT 1 FROM jnn.audit_log WHERE action = 'CALL_READ'")
+    assert api.get(url, headers=login(api, "parshad44")).json() == []
+    assert api.get(url, headers=login(api, "worker721")).status_code == 403
+    audio = f"/api/v1/staff/calls/{call}/audio"
+    assert api.get(audio, headers=parshad).status_code == 404
+    storage.files["calls/test.ogg"] = b"TEST sound"
+    sql("UPDATE jnn.ai_calls SET audio_key = 'calls/test.ogg' WHERE id = %s", call)
+    assert api.get(audio, headers=parshad).content == b"TEST sound"
+    assert sql("SELECT 1 FROM jnn.audit_log WHERE action = 'CALL_HEARD'")
+    assert api.get(audio, headers=login(api, "parshad44")).status_code == 404
+
+
+@pytest.mark.database
+def test_voice_lab(api: TestClient) -> None:
+    good, number = whole_call(api, words="TEST call 9876543210")
+    private, _ = whole_call(api, training=False)
+    dev, nigam = login(api, "dev"), login(api, "nigam")
+    for who in (nigam, login(api, "parshad72")):
+        assert api.get("/api/v1/dev/calls", headers=who).status_code == 403
+        assert api.post("/api/v1/dev/calls/export", headers=who).status_code == 403
+    calls = {c["id"]: c for c in api.get("/api/v1/dev/calls", headers=dev).json()}
+    assert calls[good]["transcript"] == "TEST call ##########" and private not in calls
+    body = {"transcript": "TEST right words 9876543210", "usable": True}
+    refused = api.post(f"/api/v1/dev/calls/{private}/review", headers=dev, json=body)
+    assert refused.status_code == 409
+    url = f"/api/v1/dev/calls/{good}/review"
+    assert api.post(url, headers=nigam, json=body).status_code == 403
+    for _ in range(2):
+        assert api.post(url, headers=dev, json=body).status_code == 200
+    lines = api.post("/api/v1/dev/calls/export", headers=dev).text.splitlines()
+    assert [json.loads(x)["correct"] for x in lines] == ["TEST right words ##########"]
+    # Deleting the citizen's details also deletes the corrected copy.
+    sql("SELECT jnn._erase_ticket(%s)", number)
+    assert sql("SELECT count(*) FROM jnn.call_reviews WHERE call_id = %s", good)[0][0] == 0
+    assert api.post("/api/v1/dev/calls/export", headers=dev).text == ""

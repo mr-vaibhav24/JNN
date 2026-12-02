@@ -13,6 +13,8 @@ The real design is the SQL in [database/](../database/). If this page and the SQ
 | `database/07_privacy.sql` | Consent, deletion and keep-times |
 | `database/08_workers.sql` | Adding, changing and removing workers |
 | `database/09_city.sql` | Parshads, ward events and public numbers |
+| `database/10_messages.sql` | Staff chat, surveys and daily Excel files |
+| `database/11_neha.sql` | Calls with Neha and corrected transcripts |
 | `database/tests/isolation_test.sql` | Tests, using made-up data that is removed afterwards |
 | `database/tests/run.mjs` | Runs the tests without Docker |
 

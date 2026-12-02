@@ -8,6 +8,7 @@ const nav = [
   { href: "/dev/style-guide", label: "Style guide" },
   { href: "/dev/dashboard", label: "Sample dashboard" },
   { href: "/dev/system", label: "Server health" },
+  { href: "/dev/voice-lab", label: "Voice lab" },
 ];
 
 // In production only a DEV_ADMIN sees these pages. On a developer's own computer no login is needed.

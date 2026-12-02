@@ -109,7 +109,7 @@
 - **Deleted people stay deleted:** restoring an older backup deletes them again.
 - **JNN-040:** server tested. The `/privacy` page was tried only with a stand-in server.
 - **Rules:** deletion waits for open complaints, unless the citizen cancels them. It also waits if other people's complaints are joined to it. The ticket number, ward, category, status and dates stay.
-- **Known limits:** an admin's written closing reason in the audit log, and staff chat, are not cleared. A photo whose complaint failed to save stays in storage. If the server and its storage are both lost, a deletion made after the last backup must be asked for again.
+- **Known limits:** an admin's written closing reason in the audit log, and staff chat, are not cleared. (Complaint chat is cleared since MoM #009.) A photo whose complaint failed to save stays in storage. If the server and its storage are both lost, a deletion made after the last backup must be asked for again.
 - **Not decided:** keep-times, consent wording, and the second place for backups.
 
 ### MoM #008 — Staff area, city page and security check (3 Dec 2026)
@@ -121,3 +121,13 @@
 - **Tried only with a stand-in server:** all new pages. A test attack in the browser was blocked.
 - **Not built:** ward map and Parshad photo, scheduled exports, Google Sheets, Neha security tests, an outside security test.
 - **Known limit:** an event photo whose record failed to save stays in storage.
+
+### MoM #009 — Chat, surveys, messages to phones, and Neha (3 Dec 2026)
+- **Decision:** Project Owner asked Claude to choose 10 more tickets: `024`, `025`, `026`, `027`, `037`, `028`, `030`, `031`, `034`, `035`.
+- **Real browser tests:** all staff and citizen pages now run on GitHub with the real server. This closed `018` to `022` and `039`.
+- **JNN-025, 026:** done. The live chat line carries only ids, never words. Survey results show counts, never who answered.
+- **JNN-037:** 500 complaints at once: none lost, no number used twice.
+- **Neha's rules:** three tools only. Our code, not the language model, reads the complaint back and saves it only after a clear yes. The words of a call are kept only with consent, and only if a complaint was filed, so they can be deleted later.
+- **Neha works without a language model:** fixed questions, in Hindi and English. A model server can be added in `.env`; callers' words must never go to a free public service.
+- **Blockers:** SMS and WhatsApp companies (`024`); speech models and a GPU (`029`); phone company (`032`).
+- **Known limits:** names that a caller says stay in training texts until a developer removes them. Long numbers are hidden, but numbers spoken as words are not.

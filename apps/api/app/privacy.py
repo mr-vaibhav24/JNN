@@ -15,12 +15,16 @@ log = logging.getLogger("jnn.privacy")
 
 async def _list(engine: AsyncEngine, function: str) -> list[str]:
     async with session(engine) as db:
+        # Only fixed words of our own are added.
+        # nosemgrep: avoid-sqlalchemy-text
         rows = await db.execute(text(f"SELECT * FROM jnn.{function}()"))  # noqa: S608 fixed names
         return [str(r[0]) for r in rows]
 
 
 async def _call(engine: AsyncEngine, function: str, value: UUID | str) -> bool:
     async with session(engine) as db:
+        # Only fixed words of our own are added.
+        # nosemgrep: avoid-sqlalchemy-text
         query = text(f"SELECT jnn.{function}(:value)")  # noqa: S608 fixed names
         return bool((await db.execute(query, {"value": value})).scalar())
 

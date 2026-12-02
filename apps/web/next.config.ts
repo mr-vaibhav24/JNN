@@ -19,6 +19,7 @@ const config: NextConfig = {
   // The browser talks to one address only; the website passes API calls on.
   rewrites: async () => [
     { source: "/api/v1/:path*", destination: `${process.env.JNN_API_URL ?? "http://127.0.0.1:8000"}/api/v1/:path*` },
+    { source: "/voice/:path*", destination: `${process.env.JNN_VOICE_URL ?? "http://127.0.0.1:8001"}/voice/:path*` },
   ],
 };
 

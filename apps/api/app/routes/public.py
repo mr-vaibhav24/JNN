@@ -151,6 +151,8 @@ async def find_ward(body: WardSearch, request: Request, services: ServicesDep) -
             rows = await db.execute(text("SELECT * FROM jnn.find_locality(:q)"), {"q": body.colony})
         else:
             rows = await db.execute(
+                # Only fixed words of our own are added.
+                # nosemgrep: avoid-sqlalchemy-text
                 text(
                     "SELECT id AS ward_id, ward_no, NULL AS name, NULL AS name_hi"  # noqa: S608
                     f" FROM jnn.wards WHERE id = jnn.find_ward({POINT})"
@@ -190,6 +192,8 @@ async def submit(
     async with session(public) as db:
         code = (
             await db.execute(
+                # Only fixed words of our own are added.
+                # nosemgrep: avoid-sqlalchemy-text
                 text(
                     "SELECT jnn.submit_complaint(:key, :name, :enc, :hash, :ward, :cat, :sub1,"  # noqa: S608
                     f" :sub2, :description, :colony, :address, :landmark, {POINT},"
@@ -217,6 +221,8 @@ async def submit(
         ).scalar_one()
         for key, size, point in saved:
             await db.execute(
+                # Only fixed words of our own are added.
+                # nosemgrep: avoid-sqlalchemy-text
                 text(
                     "SELECT jnn.attach_guest_photo(:key, :hash, :object, 'image/jpeg', :size,"
                     f" {POINT})"

@@ -6,7 +6,7 @@ A complaint system planned for Jaipur. **It is at an early stage and is not an o
 | :--- | :--- |
 | `apps/web` | Website (Next.js) |
 | `apps/api` | Main server (FastAPI) |
-| `apps/voice-ai` | Neha voice service (placeholder) |
+| `apps/voice-ai` | Neha voice service (port 8001; typed calls for now) |
 | `database` | Database design and tests |
 | `docs` | Project documents: start with `MEMORY.md` and `ROADMAP.md` |
 | `archive` | First version of the documents |

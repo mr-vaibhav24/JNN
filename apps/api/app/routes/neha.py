@@ -1,0 +1,320 @@
+"""Neha's calls.
+
+/internal/neha is only for the voice service: it needs a shared key, and the public web server
+does not pass it on. It offers exactly what Neha's three tools need, and nothing more.
+"""
+
+import hmac
+import json
+import re
+from datetime import datetime
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import PlainTextResponse, Response
+from pydantic import BaseModel, Field
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import session
+from app.routes.auth import mobile_or_422
+from app.routes.public import Code, Receipt, Status, WardMatch, words
+from app.routes.workspace import audit, manager
+from app.services import ServicesDep, UserDep
+
+
+def voice_service(request: Request, services: ServicesDep) -> None:
+    key = services.settings.neha_key
+    given = request.headers.get("authorization", "").removeprefix("Bearer ")
+    if key is None or not hmac.compare_digest(given.encode(), key.get_secret_value().encode()):
+        raise HTTPException(401, "login_needed")
+
+
+internal = APIRouter(prefix="/internal/neha", dependencies=[Depends(voice_service)])
+router = APIRouter(prefix="/api/v1", tags=["calls"])
+
+
+class CallStart(BaseModel):
+    ip: str = Field(max_length=64)
+    recording: bool
+    training: bool
+
+
+class CallId(BaseModel):
+    id: UUID
+
+
+class Place(BaseModel):
+    locality: Annotated[str, words(1, 100)] | None = None
+    ward_no: int | None = Field(default=None, gt=0, lt=1000)
+
+
+class NehaTicket(BaseModel):
+    call: UUID
+    name: Annotated[str, words(2, 100)]
+    mobile: Annotated[str, words(10, 20)]
+    ward_id: int = Field(gt=0, lt=2**31)
+    category: str = Field(pattern=r"^[A-Z_]{2,30}$")
+    description: Annotated[str, words(5, 2000)]
+    address: Annotated[str, words(3, 300)]
+    consent: Literal[True]
+    language: Literal["en", "hi"]
+
+
+class CallEnd(BaseModel):
+    ticket_code: str | None = Field(default=None, max_length=20)
+    transcript: str = Field(max_length=40_000)
+    seconds: int = Field(ge=0, le=7200)
+
+
+class Category(BaseModel):
+    code: str
+    name_en: str
+    name_hi: str
+
+
+class TicketState(BaseModel):
+    status: str
+    category_en: str
+    category_hi: str
+
+
+@internal.post("/calls")
+async def start(body: CallStart, services: ServicesDep) -> CallId:
+    public = services.engines.public
+    await services.limit(public, "call-ip", body.ip, 10, 3600)
+    async with session(public) as db:
+        found = await db.execute(
+            text("SELECT jnn.call_start(:recording, :training)"),
+            {"recording": body.recording, "training": body.training},
+        )
+        return CallId(id=found.scalar_one())
+
+
+@internal.get("/categories")
+async def categories(services: ServicesDep) -> list[Category]:
+    async with session(services.engines.public) as db:
+        rows = await db.execute(
+            text(
+                "SELECT code, name_en, name_hi FROM jnn.categories"
+                " WHERE level = 1 AND is_active ORDER BY id"
+            )
+        )
+        return [Category(**r._mapping) for r in rows]
+
+
+@internal.post("/ward")
+async def lookup_ward_by_locality(body: Place, services: ServicesDep) -> list[WardMatch]:
+    async with session(services.engines.public) as db:
+        if body.ward_no is not None:
+            rows = await db.execute(
+                text(
+                    "SELECT w.id AS ward_id, w.ward_no, w.name FROM jnn.wards w"
+                    " JOIN jnn.delimitations d ON d.id = w.delimitation_id"
+                    " WHERE d.valid_during @> jnn.today_ist() AND w.ward_no = :no"
+                ),
+                {"no": body.ward_no},
+            )
+        else:
+            rows = await db.execute(
+                text("SELECT * FROM jnn.find_locality(:q)"), {"q": body.locality or ""}
+            )
+        return [WardMatch(**r._mapping) for r in rows]
+
+
+@internal.post("/tickets")
+async def create_guest_ticket(body: NehaTicket, services: ServicesDep) -> Receipt:
+    public = services.engines.public
+    mobile = mobile_or_422(body.mobile)
+    await services.limit(public, "file-mobile", mobile, 10, 3600)
+    async with session(public) as db:
+        found = await db.execute(
+            text(
+                # The call is also the key, so one call makes one complaint, even after a retry.
+                "SELECT jnn.submit_complaint(:call, :name, :enc, :hash, :ward,"
+                " (SELECT id FROM jnn.categories WHERE code = :category AND level = 1),"
+                " NULL, NULL, :description, NULL, :address, NULL, NULL,"
+                " 'VOICE_AI_WEB', 'MEDIUM', false, 'test-v1', :language)"
+            ),
+            {
+                **body.model_dump(include={"call", "name", "category", "description", "address"}),
+                "enc": services.vault.encrypt(mobile),
+                "hash": services.vault.keyed_hash("mobile", mobile),
+                "ward": body.ward_id,
+                "language": body.language,
+            },
+        )
+        return Receipt(ticket_code=found.scalar_one())
+
+
+@internal.post("/status")
+async def check_ticket_status(body: Code, services: ServicesDep) -> TicketState:
+    """No name, worker, address or phone: anybody could say a complaint number."""
+    async with session(services.engines.public) as db:
+        row = (
+            await db.execute(
+                text("SELECT status, category_en, category_hi FROM jnn.track_details(:code)"),
+                {"code": body.ticket_code},
+            )
+        ).first()
+    if row is None:
+        raise HTTPException(404, "not_found")
+    return TicketState(**row._mapping)
+
+
+@internal.post("/calls/{call}/finish")
+async def finish(call: UUID, body: CallEnd, services: ServicesDep) -> Status:
+    async with session(services.engines.public) as db:
+        await db.execute(
+            text("SELECT jnn.call_finish(:call, :code, :transcript, :seconds)"),
+            {
+                "call": call,
+                "code": body.ticket_code,
+                "transcript": body.transcript,
+                "seconds": body.seconds,
+            },
+        )
+    return Status(status="OK")
+
+
+# ---------- staff: calls of one complaint (JNN-034) ----------
+class Call(BaseModel):
+    id: UUID
+    at: datetime
+    seconds: int | None
+    transcript: str | None
+    has_audio: bool
+
+
+@router.get("/staff/tickets/{ticket}/calls")
+async def ticket_calls(ticket: UUID, user: UserDep, services: ServicesDep) -> list[Call]:
+    """The database shows a Parshad only the own ward. Every reading is recorded."""
+    async with session(services.engines.app, user) as db:
+        await manager(db)
+        rows = await db.execute(
+            text(
+                "SELECT id, created_at AS at, duration_sec AS seconds, transcript,"
+                " audio_key IS NOT NULL AS has_audio FROM jnn.ai_calls"
+                " WHERE ticket_id = :ticket ORDER BY created_at"
+            ),
+            {"ticket": ticket},
+        )
+        calls = [Call(**r._mapping) for r in rows]
+        if any(c.transcript for c in calls):
+            await audit(db, "CALL_READ", "ticket", str(ticket))
+    return calls
+
+
+@router.get("/staff/calls/{call}/audio")
+async def call_audio(call: UUID, user: UserDep, services: ServicesDep) -> Response:
+    async with session(services.engines.app, user) as db:
+        await manager(db)
+        key = (
+            await db.execute(
+                text("SELECT audio_key FROM jnn.ai_calls WHERE id = :call"), {"call": call}
+            )
+        ).scalar()
+        if key is None:
+            raise HTTPException(404, "not_found")
+        await audit(db, "CALL_HEARD", "call", str(call))
+    if services.storage is None:
+        raise HTTPException(503, "photos_not_available")
+    data = await run_in_threadpool(services.storage.load, str(key))
+    if data is None:
+        raise HTTPException(404, "not_found")
+    return Response(data, media_type="audio/ogg")
+
+
+# ---------- developers: training data (JNN-035) ----------
+class LabCall(BaseModel):
+    id: UUID
+    at: datetime
+    transcript: str
+    corrected: str | None
+    usable: bool | None
+
+
+class Review(BaseModel):
+    transcript: Annotated[str, words(1, 40_000)]
+    usable: bool
+
+
+LONG_NUMBER = re.compile(r"\d(?:[\s.-]?\d){4,}")  # also matches Hindi digits
+
+
+def hide_numbers(words: str) -> str:
+    """Phone and complaint numbers are not needed for training."""
+    return LONG_NUMBER.sub(lambda m: re.sub(r"\d", "#", m.group()), words)
+
+
+async def developer(db: AsyncSession) -> None:
+    role = (await db.execute(text("SELECT jnn.ctx_role()::text"))).scalar()
+    if role != "DEV_ADMIN":
+        raise HTTPException(403, "not_allowed")
+
+
+async def lab_rows(db: AsyncSession) -> list[Any]:
+    """Only calls whose caller said yes to training."""
+    rows = await db.execute(
+        text(
+            "SELECT c.id, c.created_at AS at, c.transcript, r.transcript AS corrected, r.usable"
+            " FROM jnn.ai_calls c LEFT JOIN jnn.call_reviews r ON r.call_id = c.id"
+            " WHERE c.training_consent AND c.transcript IS NOT NULL"
+            " ORDER BY r.call_id IS NOT NULL, c.created_at LIMIT 200"
+        )
+    )
+    return list(rows)
+
+
+@router.get("/dev/calls")
+async def lab(user: UserDep, services: ServicesDep) -> list[LabCall]:
+    async with session(services.engines.app, user) as db:
+        await developer(db)
+        rows = await lab_rows(db)
+        await audit(db, "LAB_OPENED", "calls", str(len(rows)))
+    return [
+        LabCall(
+            id=r.id,
+            at=r.at,
+            transcript=hide_numbers(r.transcript),
+            corrected=r.corrected,
+            usable=r.usable,
+        )
+        for r in rows
+    ]
+
+
+@router.post("/dev/calls/{call}/review")
+async def review(call: UUID, body: Review, user: UserDep, services: ServicesDep) -> Status:
+    async with session(services.engines.app, user) as db:
+        await developer(db)
+        await db.execute(
+            text("SELECT jnn.lab_review(:call, :words, :usable)"),
+            {"call": call, "words": hide_numbers(body.transcript), "usable": body.usable},
+        )
+    return Status(status="OK")
+
+
+@router.post("/dev/calls/export")
+async def lab_export(user: UserDep, services: ServicesDep) -> PlainTextResponse:
+    """Corrected calls, one JSON object on each line. No names of citizens are added."""
+    async with session(services.engines.app, user) as db:
+        await developer(db)
+        rows = await db.execute(
+            text(
+                "SELECT c.transcript, r.transcript AS corrected FROM jnn.call_reviews r"
+                " JOIN jnn.ai_calls c ON c.id = r.call_id"
+                " WHERE r.usable AND c.training_consent AND c.transcript IS NOT NULL"
+                " ORDER BY r.reviewed_at LIMIT 10000"
+            )
+        )
+        lines = [
+            json.dumps(
+                {"heard": hide_numbers(r.transcript), "correct": r.corrected}, ensure_ascii=False
+            )
+            for r in rows
+        ]
+        await audit(db, "LAB_EXPORTED", "calls", str(len(lines)))
+    return PlainTextResponse("\n".join(lines) + ("\n" if lines else ""))

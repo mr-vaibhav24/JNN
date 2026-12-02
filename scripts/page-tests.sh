@@ -7,9 +7,11 @@ trap 'kill "${pids[@]}" 2>/dev/null; wait' EXIT
 cd apps/api
 PYTHONUNBUFFERED=1 .venv/bin/python -m uvicorn app.main:app --port 8000 > server.txt 2>&1 & pids+=($!)
 .venv/bin/python -m procrastinate --app=app.jobs.app worker > worker.txt 2>&1 & pids+=($!)
+cd ../voice-ai
+.venv/bin/python -m uvicorn agent.main:app --port 8001 > voice.txt 2>&1 & pids+=($!)
 cd ../web
 node_modules/.bin/next start -H localhost -p 3000 > web.txt 2>&1 & pids+=($!)
-for address in http://127.0.0.1:8000/ready http://localhost:3000/login; do
+for address in http://127.0.0.1:8000/ready http://127.0.0.1:8001/health http://localhost:3000/login; do
   for _ in $(seq 60); do curl -sf -o /dev/null "$address" && continue 2; sleep 1; done
   echo "::error::not ready: $address"; tail -30 ../api/server.txt web.txt; exit 1
 done
@@ -19,6 +21,6 @@ pnpm exec playwright test || code=$?
 (cd ../api && .venv/bin/python ../../scripts/load_test.py 500) || code=$?
 if [ "$code" -ne 0 ]; then
   # The log holds only made-up test numbers.
-  for f in ../api/server.txt ../api/worker.txt web.txt; do echo "== $f"; tail -25 "$f"; done
+  for f in ../api/server.txt ../api/worker.txt ../voice-ai/voice.txt web.txt; do echo "== $f"; tail -25 "$f"; done
 fi
 exit "$code"

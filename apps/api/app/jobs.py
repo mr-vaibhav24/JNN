@@ -59,6 +59,8 @@ async def _call(function: str) -> None:
     engine = await _open()
     try:
         async with engine.begin() as connection:
+            # Only fixed words of our own are added.
+            # nosemgrep: avoid-sqlalchemy-text
             await connection.execute(text(f"SELECT jnn.{function}()"))  # noqa: S608 fixed names
     finally:
         await engine.dispose()

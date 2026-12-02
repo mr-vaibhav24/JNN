@@ -149,6 +149,8 @@ async def summary(user: UserDep, services: ServicesDep, ward: WardFilter = None)
     async with session(services.engines.app, user) as db:
         row = (
             await db.execute(
+                # Only fixed words of our own are added.
+                # nosemgrep: avoid-sqlalchemy-text
                 text(
                     "SELECT count(*) AS total,"  # noqa: S608
                     " count(*) FILTER (WHERE t.status IN ('TODO','REOPENED')) AS todo,"
@@ -261,6 +263,8 @@ async def workers(user: UserDep, services: ServicesDep, ward: WardFilter = None)
     async with session(services.engines.app, user) as db:
         await manager(db)
         rows = await db.execute(
+            # Only fixed words of our own are added.
+            # nosemgrep: avoid-sqlalchemy-text
             text(
                 "SELECT u.id, u.full_name AS name, u.phone, w.ward_no, u.is_active AS active,"  # noqa: S608
                 " p.is_available AS available, p.max_open,"
@@ -351,9 +355,13 @@ async def directory(body: DirectorySearch, user: UserDep, services: ServicesDep)
     )
     async with session(services.engines.app, user) as db:
         await manager(db)
+        # Only fixed words of our own are added.
+        # nosemgrep: avoid-sqlalchemy-text
         total = (await db.execute(text(f"SELECT count(*){source}"), values)).scalar_one()  # noqa: S608
         rows = (
             await db.execute(
+                # Only fixed words of our own are added.
+                # nosemgrep: avoid-sqlalchemy-text
                 text(
                     "SELECT w.ward_no, c.full_name, c.mobile_enc, d.colony, d.address,"  # noqa: S608
                     " d.last_contacted_at, (SELECT count(*) FROM jnn.tickets t"

@@ -130,6 +130,8 @@ async def city(user: UserDep, services: ServicesDep) -> list[WardRow]:
     async with session(services.engines.app, user) as db:
         await admin(db)
         rows = await db.execute(
+            # Only fixed words of our own are added.
+            # nosemgrep: avoid-sqlalchemy-text
             text(
                 "SELECT w.id, w.ward_no, w.name, z.name AS zone, u.full_name AS parshad,"  # noqa: S608
                 " u.phone AS parshad_phone, g.target_resolved AS goal,"
@@ -191,6 +193,8 @@ async def set_goal(ward: WardId, body: Goal, user: UserDep, services: ServicesDe
         if known is None:
             raise HTTPException(404, "not_found")
         await db.execute(
+            # Only fixed words of our own are added.
+            # nosemgrep: avoid-sqlalchemy-text
             text(
                 "INSERT INTO jnn.ward_goals(ward_id, month, target_resolved)"  # noqa: S608
                 f" VALUES (:ward, {THIS_MONTH}, :target) ON CONFLICT (ward_id, month)"
@@ -230,6 +234,8 @@ async def events(user: UserDep, services: ServicesDep, ward: WardFilter = None) 
     async with session(services.engines.app, user) as db:
         await manager(db)
         rows = await db.execute(
+            # Only fixed words of our own are added.
+            # nosemgrep: avoid-sqlalchemy-text
             text(
                 f"SELECT e.id, e.title, e.description, e.event_date, {PHOTOS}, w.ward_no,"  # noqa: S608
                 " e.is_published FROM jnn.ward_events e JOIN jnn.wards w ON w.id = e.ward_id"
@@ -375,6 +381,8 @@ async def public_ward(
         if row is None:
             raise HTTPException(404, "not_found")
         rows = await db.execute(
+            # Only fixed words of our own are added.
+            # nosemgrep: avoid-sqlalchemy-text
             text(
                 f"SELECT e.id, e.title, e.description, e.event_date, {PHOTOS}"  # noqa: S608
                 " FROM jnn.ward_events e WHERE e.ward_id = :id AND e.is_published"

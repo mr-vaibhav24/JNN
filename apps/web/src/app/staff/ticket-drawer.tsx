@@ -8,6 +8,7 @@ import { ErrorNote, label, showTime, StatusBadge } from "@/components/public-pag
 import { api, errorText, loadFile } from "@/lib/api";
 import { useText } from "@/lib/browser";
 import { isOpen } from "@/lib/board";
+import { Calls } from "./calls";
 import { useStaff } from "./context";
 import type { Ticket } from "./page";
 
@@ -183,6 +184,7 @@ export function TicketDrawer({ ticket, start, canMove, close, changed }: Props) 
             {detail.photos.map((p) => <PhotoView key={p.id} id={p.id} name={label(t, "photo", p.kind)} />)}
           </div>
         ) : null}
+        <Calls ticket={ticket.id} />
         <h3 className="font-semibold">{t.timeline}</h3>
         <ol className="flex flex-col gap-2 border-l-2 border-line pl-4">
           {detail?.events.map((e, i) => (

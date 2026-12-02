@@ -4,6 +4,9 @@ http:
     api:
       rule: PathPrefix(`/api`)
       service: api
+    voice:
+      rule: PathPrefix(`/voice`)
+      service: voice
     web:
       rule: PathPrefix(`/`)
       service: web
@@ -11,6 +14,9 @@ http:
     api:
       loadBalancer:
         servers: [{ url: "http://host.docker.internal:8000" }]
+    voice:
+      loadBalancer:
+        servers: [{ url: "http://host.docker.internal:8001" }]
     web:
       loadBalancer:
         servers: [{ url: "http://host.docker.internal:3000" }]

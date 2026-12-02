@@ -80,6 +80,7 @@ jobs:
           uv run alembic upgrade head
           uv run python -m app.set_passwords
           uv run python -m app.seed_jaipur
+          (cd ../voice-ai; uv sync --locked)
           cd ../..
           bash scripts/page-tests.sh
   docker-and-postgres-18:

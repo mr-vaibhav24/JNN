@@ -32,6 +32,7 @@ export default function Home() {
         <h2 className="text-2xl font-semibold">{t.heroTitle}</h2>
         <p>{t.heroText}</p>
         <Link href="/complain" className="self-start rounded-lg bg-white px-5 py-3 font-semibold text-[#303030]">{t.goComplain}</Link>
+        <Link href="/talk-to-neha" className="self-start py-2 underline">{t.nehaTitle}</Link>
       </section>
       {stats ? (
         <section aria-label={t.cityNumbers} className="grid grid-cols-2 gap-3">

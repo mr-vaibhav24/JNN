@@ -5,6 +5,7 @@ export function pageRules(nonce: string, dev: boolean): string {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'", // React style attributes need this; they cannot run code
     "img-src 'self' blob: data:",
+    "media-src 'self' blob:",
     `connect-src 'self'${dev ? " ws:" : ""}`,
     "object-src 'none'",
     "base-uri 'none'",
