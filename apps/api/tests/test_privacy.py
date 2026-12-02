@@ -285,7 +285,12 @@ def test_restored_old_backup_is_cleaned_again(api: TestClient, urls: dict[str, s
     assert sql("SELECT jnn.erase_again(%s)", uuid4())[0][0] is False
     assert clear(urls) == [1]
     assert sql("SELECT jnn.erase_again(%s)", citizen)[0][0] is False
-    assert "PRIVATE STREET" not in everything()
+    saved = sql(
+        "SELECT t.address, c.full_name FROM jnn.tickets t"
+        " JOIN jnn.citizens c ON c.id = t.citizen_id WHERE c.id = %s",
+        citizen,
+    )
+    assert saved == [("[removed]", "[removed]")]
 
 
 # ---------- keep-times ----------
