@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
+import { SampleTable } from "../dashboard/sample-table";
 import { Overlay } from "@/components/polaris/overlay";
-import { Badge, Button, Card, control, Field, IndexTable, Kpi, Progress, type Tone } from "@/components/polaris/ui";
+import { Badge, Button, Card, control, Field, Kpi, Progress, type Tone } from "@/components/polaris/ui";
 
 const colours = ["canvas", "card", "subdued", "sidebar", "line", "ink", "ink-2", "brand", "brand-jaipur"];
 const tones: [Tone, string][] = [
@@ -9,7 +10,7 @@ const tones: [Tone, string][] = [
 ];
 const parts = [
   ["colours", "Colours"], ["type", "Text"], ["buttons", "Buttons"], ["badges", "Status badges"], ["forms", "Forms"],
-  ["cards", "Cards and progress"], ["table", "Table"], ["overlays", "Pop-up and side panel"], ["rules", "Rules"],
+  ["cards", "Cards and progress"], ["table", "Table and message"], ["overlays", "Pop-up and side panel"], ["rules", "Rules"],
 ];
 
 function Part({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -78,13 +79,12 @@ export default function StyleGuide() {
           <Card title="Progress (sample)"><Progress value={60} label="Sample progress" /></Card>
         </div>
       </Part>
-      <Part id="table" title="Table">
-        <IndexTable
-          label="Sample table"
-          head={["Ticket", "Status"]}
+      <Part id="table" title="Table and message">
+        <p className="text-sm text-ink-2">Click a heading to sort. Tick a row, then hide it to see a message with Undo.</p>
+        <SampleTable
           rows={[
-            { key: "1", cells: ["TEST-001", <Badge key="b" tone="progress">In progress</Badge>] },
-            { key: "2", cells: ["TEST-002", <Badge key="b" tone="closed">Closed</Badge>] },
+            { id: "TEST-002", values: { id: "TEST-002", problem: "Road", status: "Closed", worker: "Test worker A" } },
+            { id: "TEST-001", values: { id: "TEST-001", problem: "Drain", status: "To do", worker: "Needs worker" } },
           ]}
         />
       </Part>

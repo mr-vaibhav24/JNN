@@ -46,8 +46,8 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 | `JNN-004` | Turn `database/*.sql` into Alembic migrations | **Antigravity** | P0 | `JNN-002` | `BACKLOG` | Migrations run cleanly; PostGIS spatial index on `wards.boundary_polygon`; PII encryption helper ready. |
 | `JNN-005` | PostgreSQL Row-Level Security (RLS) Policies & Cross-Ward Isolation Pytest Suite | **Antigravity** | P0 | `JNN-004` | `BACKLOG` | Automated tests prove Parshad W72 gets `0 rows` when querying W44 tickets/directory; Nigam Admin sees all 150. |
 | `JNN-006` | Jaipur Seed Script (13 Zones, 150 Wards, Locality Map, Civic Categories, Demo Accounts) | **Antigravity** | P1 | `JNN-004` | `BACKLOG` | `seed_jaipur.py` seeds clearly marked test zones and wards (official data comes from `JNN-041`), 10+ civic categories & subcategories, demo roles. |
-| `JNN-007` | Shopify Polaris-Inspired Design System Tokens & Core UI Primitives (`apps/web`) | **Claude** | P0 | `JNN-001` | `IN_PROGRESS` | Polaris palette, typography, Sidebar Shell, IndexTable, StatusPill, Drawer, Modal ready in `components/polaris/`. **Left to do:** row selection and sorting in tables; toast messages. |
-| `JNN-008` | Built-in Developer Portal (`/dev`: Live Roadmap Board, Design Guide & System Health) | **Claude** | P1 | `JNN-007` | `IN_PROGRESS` | `DEV_ADMIN` can view/filter all phases & tickets, preview Polaris UI components, and inspect API health. **Left to do:** DEV_ADMIN login (`JNN-009`) and server health. Until then, local only. |
+| `JNN-007` | Shopify Polaris-Inspired Design System Tokens & Core UI Primitives (`apps/web`) | **Claude** | P0 | `JNN-001` | `READY_FOR_QC` | Polaris palette, typography, Sidebar Shell, IndexTable, StatusPill, Drawer, Modal ready in `components/polaris/`. |
+| `JNN-008` | Built-in Developer Portal (`/dev`: Live Roadmap Board, Design Guide & System Health) | **Claude** | P1 | `JNN-007` | `IN_PROGRESS` | `DEV_ADMIN` can view/filter all phases & tickets, preview Polaris UI components, and inspect API health. **Left to do:** DEV_ADMIN login (`JNN-009`); database and queue health. Until then, local only. |
 
 ---
 

@@ -112,3 +112,25 @@ To conserve Claude credits while running `/goal` nonstop:
 | `JNN-002` | Antigravity | `feat/ag-JNN-002-docker` | Waiting on `JNN-001` merge | `BACKLOG` |
 | `JNN-004` | Antigravity | `feat/ag-JNN-004-schema` | Turn `database/*.sql` into Alembic; keep all tests passing | `BACKLOG` |
 | `JNN-007` | Claude | `feat/claude-JNN-007-polaris` | Build Shopify Polaris Tailwind tokens & shell | `BACKLOG` |
+
+---
+
+## 6. Handoff to Antigravity (2 Dec 2026)
+
+Work on a `feat/ag-*` branch. Open a pull request. Do not push to `main`. Use test data only.
+
+### JNN-002: Docker services
+- **Make:** `infra/docker-compose.yml` with PostgreSQL 18 + PostGIS 3.6, Redis 7, SeaweedFS and Traefik.
+- **Watch out:** the PostgreSQL 18 image keeps its data under `/var/lib/postgresql`, not `/var/lib/postgresql/data`.
+- **Rules:** exact image versions; passwords only from `.env`; add their names to `.env.example`; on a developer PC, open ports on `127.0.0.1` only.
+- **Done when:** every service is healthy, and data is still there after `docker compose down` and `up`.
+
+### JNN-004 and JNN-005: database in the API
+- **Make:** Alembic migrations in `apps/api/migrations` from `database/01`, `02` and `03`, in that order. Keep the meaning the same.
+- **Accounts:** a setup account runs migrations. The API logs in as `jnn_app`, guest requests as `jnn_public`, jobs as `jnn_jobs`. None of these three may be a superuser or skip RLS.
+- **Each request:** set `app.user_id` with `set_config(..., true)` inside one transaction.
+- **Done when:** `database/tests/isolation_test.sql` passes on PostgreSQL 18, and a test proves a reused connection does not keep the last user.
+
+### JNN-045: many users at once
+- **Done when:** 50 complaints sent together get unique numbers, nobody goes over `max_open`, and the same `idempotency_key` sent 20 times makes one ticket.
+

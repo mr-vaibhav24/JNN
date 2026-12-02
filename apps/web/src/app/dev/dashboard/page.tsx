@@ -1,16 +1,17 @@
-import { Badge, Card, IndexTable, Kpi, Progress, type Tone } from "@/components/polaris/ui";
+import { Badge, Card, Kpi, Progress, type Tone } from "@/components/polaris/ui";
+import { SampleTable } from "./sample-table";
 
 // Made-up rows. Real data comes with JNN-017 and JNN-018.
-const rows: [string, string, Tone, string, string][] = [
-  ["TEST-001", "Street light", "todo", "To do", "Needs worker"],
-  ["TEST-002", "Cleaning", "progress", "In progress", "Test worker A"],
-  ["TEST-003", "Drain", "approval", "Waiting for citizen", "Test worker B"],
-  ["TEST-004", "Road", "delayed", "Delayed", "Test worker A"],
-  ["TEST-005", "Street light", "closed", "Closed", "Test worker B"],
+const rows: { id: string; problem: string; tone: Tone; status: string; worker: string }[] = [
+  { id: "TEST-001", problem: "Street light", tone: "todo", status: "To do", worker: "Needs worker" },
+  { id: "TEST-002", problem: "Cleaning", tone: "progress", status: "In progress", worker: "Test worker A" },
+  { id: "TEST-003", problem: "Drain", tone: "approval", status: "Waiting for citizen", worker: "Test worker B" },
+  { id: "TEST-004", problem: "Road", tone: "delayed", status: "Delayed", worker: "Test worker A" },
+  { id: "TEST-005", problem: "Street light", tone: "closed", status: "Closed", worker: "Test worker B" },
 ];
 
 export default function SampleDashboard() {
-  const count = (tone: Tone) => rows.filter((r) => r[2] === tone).length;
+  const count = (tone: Tone) => rows.filter((r) => r.tone === tone).length;
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-semibold">Ward dashboard</h1>
@@ -25,12 +26,11 @@ export default function SampleDashboard() {
       <Card title="Closed complaints">
         <Progress value={Math.round((count("closed") / rows.length) * 100)} label="Closed complaints" />
       </Card>
-      <IndexTable
-        label="Sample complaints"
-        head={["Ticket", "Problem", "Status", "Worker"]}
-        rows={rows.map(([id, problem, tone, label, worker]) => ({
-          key: id,
-          cells: [<span key="i" className="font-mono">{id}</span>, problem, <Badge key="b" tone={tone}>{label}</Badge>, worker],
+      <SampleTable
+        rows={rows.map((r) => ({
+          id: r.id,
+          values: { id: r.id, problem: r.problem, status: r.status, worker: r.worker },
+          show: { status: <Badge tone={r.tone}>{r.status}</Badge> },
         }))}
       />
     </div>

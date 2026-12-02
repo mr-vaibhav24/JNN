@@ -77,3 +77,9 @@
 - **Decision:** Project Owner asked to reuse the ideas from their old project, Waims-2: dashboard, design system, Shopify-like style guide page and dev roadmap. Applies to `JNN-007` and `JNN-008`.
 - **Waims-2 licence:** WAIMS owns that code and does not allow copying without written permission. JNN reuses ideas only; all JNN code is new.
 - **Built:** shared page parts, `/dev/style-guide`, `/dev/roadmap` (reads `ROADMAP.md`) and a sample `/dev/dashboard`. Dev pages return 404 in production.
+
+### MoM #004 — Goal run (2 Dec 2026)
+- **JNN-007:** finished; waiting for GitHub's check. Added table sorting, row ticking, and messages with Undo.
+- **JNN-008:** added a server health page. Login waits for `JNN-009`.
+- **Handoff:** instructions for `JNN-002`, `JNN-004`, `JNN-005` and `JNN-045` are in `AGENT_BRIDGE.md`, section 6.
+- **Pilot step:** blocked until those backend tickets are done.

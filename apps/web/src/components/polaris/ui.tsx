@@ -82,23 +82,3 @@ export function Field({ label, help, error, children }: FieldProps) {
     </label>
   );
 }
-
-type TableProps = { label: string; head: string[]; rows: { key: string; cells: ReactNode[] }[] };
-export function IndexTable({ label, head, rows }: TableProps) {
-  return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-card" tabIndex={0} role="region" aria-label={label}>
-      <table className="w-full text-left text-sm">
-        <thead className="bg-subdued text-ink-2">
-          <tr>{head.map((h) => <th key={h} scope="col" className="px-4 py-2 font-medium">{h}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key} className="border-t border-line">
-              {r.cells.map((c, i) => <td key={i} className="px-4 py-3">{c}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
