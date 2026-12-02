@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import text
 
@@ -33,10 +33,25 @@ class Ticket(BaseModel):
     escalation_level: int
     created_at: datetime
     has_after_photo: bool
+    worker_id: UUID | None
+    worker: str | None
+    late: bool
+    reminder_count: int
+    closed_at: datetime | None
 
 
 @router.get("/tickets")
-async def tickets(user: UserDep, services: ServicesDep) -> list[Ticket]:
+async def tickets(
+    user: UserDep,
+    services: ServicesDep,
+    ward: Annotated[int | None, Query(gt=0, lt=2**31)] = None,
+    status: Annotated[str | None, Query(pattern="^[A-Z_]{1,20}$")] = None,
+    category: Annotated[int | None, Query(gt=0, lt=2**31)] = None,
+    worker: UUID | None = None,
+    late: bool = False,
+    code: Annotated[str | None, Query(pattern="^[0-9]{1,12}$")] = None,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+) -> list[Ticket]:
     """The database returns only what this person may see. Open work comes first."""
     async with session(services.engines.app, user) as db:
         rows = await db.execute(
@@ -49,11 +64,32 @@ async def tickets(user: UserDep, services: ServicesDep) -> list[Ticket]:
                 "   AND a.kind = 'AFTER' AND a.uploaded_by = jnn.ctx_user()"
                 "   AND a.created_at > coalesce((SELECT max(r.decided_at)"
                 "     FROM jnn.approval_requests r WHERE r.ticket_id = t.id), '-infinity'))"
-                "   AS has_after_photo"
+                "   AS has_after_photo, t.worker_id, u.full_name AS worker,"
+                " t.status IN ('TODO','IN_PROGRESS','REOPENED') AND t.escalate_at < now() AS late,"
+                " t.reminder_count, t.closed_at"
                 " FROM jnn.tickets t JOIN jnn.wards w ON w.id = t.ward_id"
                 " JOIN jnn.categories c ON c.id = t.category_id"
-                " ORDER BY t.closed_at IS NOT NULL, t.escalate_at, t.created_at DESC LIMIT 100"
-            )
+                " LEFT JOIN jnn.users u ON u.id = t.worker_id"
+                " WHERE (CAST(:ward AS int) IS NULL OR t.ward_id = :ward)"
+                " AND (CAST(:status AS text) IS NULL OR t.status::text = :status)"
+                " AND (CAST(:category AS int) IS NULL OR t.category_id = :category)"
+                " AND (CAST(:worker AS uuid) IS NULL OR t.worker_id = :worker)"
+                " AND (CAST(:code AS text) IS NULL OR t.ticket_code LIKE '%' || CAST(:code AS text))"
+                " AND (NOT CAST(:late AS boolean) OR (t.escalate_at < now()"
+                "   AND t.status IN ('TODO','IN_PROGRESS','REOPENED')))"
+                " ORDER BY t.closed_at IS NOT NULL,"
+                "  CASE WHEN t.closed_at IS NULL THEN t.escalate_at END, t.created_at DESC, t.id"
+                " LIMIT 100 OFFSET :offset"
+            ),
+            {
+                "ward": ward,
+                "status": status,
+                "category": category,
+                "worker": worker,
+                "late": late,
+                "code": code,
+                "offset": offset,
+            },
         )
         return [Ticket(**r._mapping) for r in rows]
 

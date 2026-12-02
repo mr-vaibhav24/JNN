@@ -19,6 +19,7 @@ dependencies = [
   "python-multipart>=0.0.20,<1",
   "procrastinate==3.12.0",
   "pyrage>=1.4,<2",
+  "xlsxwriter>=3.2,<4",
 ]
 
 [dependency-groups]

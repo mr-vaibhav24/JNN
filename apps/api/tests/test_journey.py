@@ -26,6 +26,9 @@ class FakeStorage:
     def save(self, key: str, data: bytes) -> None:
         self.files[key] = data
 
+    def load(self, key: str) -> bytes | None:
+        return self.files.get(key)
+
     def delete(self, key: str) -> None:
         self.files.pop(key, None)
 
