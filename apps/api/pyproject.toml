@@ -45,7 +45,7 @@ select = ["E", "F", "I", "UP", "B", "S", "ASYNC"]
 "app/seed_jaipur.py" = ["E501", "RUF001"]
 
 [[tool.mypy.overrides]]
-module = ["boto3.*", "botocore.*", "pyrage.*"]
+module = ["boto3.*", "botocore.*", "pyrage.*", "xlsxwriter.*"]
 ignore_missing_imports = true
 
 [tool.mypy]

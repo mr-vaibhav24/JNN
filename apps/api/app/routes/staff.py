@@ -74,7 +74,7 @@ async def tickets(
                 " AND (CAST(:status AS text) IS NULL OR t.status::text = :status)"
                 " AND (CAST(:category AS int) IS NULL OR t.category_id = :category)"
                 " AND (CAST(:worker AS uuid) IS NULL OR t.worker_id = :worker)"
-                " AND (CAST(:code AS text) IS NULL OR t.ticket_code LIKE '%' || CAST(:code AS text))"
+                " AND (CAST(:code AS text) IS NULL OR t.ticket_code LIKE '%' || :code)"
                 " AND (NOT CAST(:late AS boolean) OR (t.escalate_at < now()"
                 "   AND t.status IN ('TODO','IN_PROGRESS','REOPENED')))"
                 " ORDER BY t.closed_at IS NOT NULL,"
