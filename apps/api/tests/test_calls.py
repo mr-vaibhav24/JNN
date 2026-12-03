@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from test_journey import FakeSender, FakeStorage, login, sql
 
+from app.config import Settings
 from app.database import make_engine
 from app.main import create_app
 from app.phone import HttpPhone, LogPhone, make_phone, make_reminder_calls, reminder, spoken
@@ -66,7 +67,7 @@ def test_phone_company_request() -> None:
 
 
 def test_phone_settings() -> None:
-    settings = make_settings({})
+    settings = Settings(environment="test")
     client = httpx.AsyncClient()
     assert isinstance(make_phone(settings, client), LogPhone)
     settings.environment = "production"
