@@ -15,6 +15,15 @@ test("home: numbers, ward search, ward page and Hindi", async ({ page }) => {
   await expect(page.getByText("नहीं मिला", { exact: false })).toBeVisible();
 });
 
+test("a page opens at once in the chosen language", async ({ page }) => {
+  await page.goto("/help");
+  await page.getByRole("button", { name: "हिन्दी" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "मदद" })).toBeVisible();
+  const sent = await (await page.request.get("/help")).text(); // what the server sends, before any script runs
+  expect(sent).toContain('<html lang="hi" data-theme="light"');
+  expect(sent).toMatch(/<h1[^>]*>मदद</);
+});
+
 test("public pages: services, wards, news, help and a wrong address", async ({ page }) => {
   await page.goto("/services");
   await page.getByRole("link", { name: "Report this: Tree" }).click();

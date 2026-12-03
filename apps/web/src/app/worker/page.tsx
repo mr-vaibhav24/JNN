@@ -131,7 +131,7 @@ export default function WorkerPage() {
                 {task.lat !== null && task.lon !== null ? (
                   <a className="flex min-h-13 flex-1 items-center justify-center gap-2 rounded-xl border border-line px-3 font-medium hover:border-rose hover:bg-subdued" href={mapLink(task.lat, task.lon, navigator.userAgent)}><Icon name="map" />{t.map}</a>
                 ) : null}
-                <Button className="!min-h-13 flex-1" disabled={busy !== ""} onClick={() => openChat(task)}><span className="flex items-center justify-center gap-2 text-left"><Icon name="chat" />{t.chatAbout}</span></Button>
+                <Button aria-label={t.chatAbout} className="!min-h-13 flex-1" disabled={busy !== ""} onClick={() => openChat(task)}><span className="flex items-center justify-center gap-2 text-left"><Icon name="chat" />{t.message}</span></Button>
               </div>
             )}
             {["TODO", "REOPENED"].includes(task.status) ? (

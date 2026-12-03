@@ -108,7 +108,10 @@ function ComplainForm({ again }: { again: () => void }) {
       if (isReady(step)) go(checked ? LAST : step + 1);
       return;
     }
-    if (!spot || busy) return;
+    if (busy) return;
+    const missing = [0, 1, 2].find((n) => !isReady(n)); // a box may have been emptied after it was checked
+    if (missing !== undefined) return go(missing);
+    if (!spot) return;
     setBusy(true);
     key.current ||= crypto.randomUUID();
     try {
