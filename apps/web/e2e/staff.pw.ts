@@ -176,8 +176,8 @@ test("a ward event with a photo becomes public, and can be deleted", async ({ pa
 });
 
 test("Parshad: first page, reports, dark mode and account", async ({ page }) => {
-  const filed = await file(page);
-  await login(page, "parshad72");
+  const filed = await file(page, { ward: 44 });
+  await login(page, "parshad44"); // one account may log in only 10 times in 15 minutes
   await menu(page, "Overview");
   await expect(page.getByRole("heading", { name: "Needs you now" })).toBeVisible();
   await expect(page.getByText(filed.code).first()).toBeVisible();
@@ -194,7 +194,7 @@ test("Parshad: first page, reports, dark mode and account", async ({ page }) => 
   await expect(page.getByText("You are not allowed to do this.")).toBeVisible();
   await menu(page, "Overview");
   await page.getByRole("link", { name: "My account" }).click();
-  await expect(page.getByText("Parshad · Ward 72")).toBeVisible();
+  await expect(page.getByText("Parshad · Ward 44")).toBeVisible();
   await page.getByRole("group", { name: "Look" }).getByRole("button", { name: "Dark mode" }).click();
   await expect(page.locator("[data-theme=dark]")).toBeVisible();
   await page.reload();

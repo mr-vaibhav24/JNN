@@ -25,7 +25,7 @@ test("staff chat: news arrives without reloading the page", async ({ page, brows
 
 test("a survey is made, answered and closed", async ({ page, browser }) => {
   page.on("dialog", (d) => void d.accept());
-  await login(page, "parshad72");
+  await login(page, "parshad44");
   await menu(page, "Surveys");
   await page.getByRole("button", { name: "New survey" }).click();
   await page.getByLabel("Survey name").fill("TEST Water survey");
