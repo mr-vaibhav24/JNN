@@ -1,0 +1,58 @@
+# Connecting MSG91, WhatsApp and Exotel
+
+Chosen on 3 December 2026. The code is ready. Only the owner can open the accounts, because they need the owner's documents and payment. Never put a real key in Git: keys go only in the `.env` file on the server.
+
+## 1. MSG91 (SMS)
+
+1. Open a business account at MSG91.
+2. Register the sender name and **every text below** on DLT (a rule in India), then add them in MSG91.
+3. Use the words **exactly** as below. In MSG91, name the blank marked (1) `VAR1` and the blank marked (2) `VAR2`.
+4. Put the MSG91 key in `JNN_SMS_KEY`.
+5. Put the MSG91 template number of each text in `JNN_SMS_TEMPLATES`, like `{"REMINDER_1": "number", "CODE": "number"}`.
+
+(1) is the complaint number, or the login code in `CODE`. (2) is a link on our own website, so the website address must be allowed in DLT too. Do not turn on the MSG91 link shortener: these links are secret.
+
+| Name | Words |
+|---|---|
+| `TICKET_CREATED` | JNN: शिकायत (1) दर्ज हो गई है। |
+| `TASK_ASSIGNED` | JNN: आपको नया काम मिला है: (1)। |
+| `TASK_CANCELLED` | JNN: काम (1) अब आपके पास नहीं है। |
+| `REMINDER_1` | JNN: याद दिलाना: काम (1) पूरा करें। |
+| `REMINDER_2` | JNN: दूसरी बार याद दिलाना: काम (1) तुरंत पूरा करें। |
+| `ESCALATED` | JNN: शिकायत (1) समय पर पूरी नहीं हुई। कृपया कर्मचारी बदलें। |
+| `SLA_BREACHED` | JNN: शिकायत (1) नगर निगम को भेजी गई है। |
+| `NO_WORKER_AVAILABLE` | JNN: शिकायत (1) के लिए कोई कर्मचारी खाली नहीं है। |
+| `APPROVAL_REQUEST` | JNN: शिकायत (1) का काम पूरा बताया गया है। देखें: (2) |
+| `APPROVAL_REMINDER` | JNN: कृपया बताएँ, शिकायत (1) ठीक हुई? (2) |
+| `TICKET_MERGED` | JNN: शिकायत (1) एक मिलती शिकायत से जोड़ दी गई है। |
+| `OTHER` | JNN: शिकायत (1) में नई जानकारी है। |
+| `CODE` | JNN: आपका कोड (1) है। इसे किसी को न बताएँ। |
+
+## 2. Meta (WhatsApp)
+
+1. Open a WhatsApp Business account with Meta and add a phone number.
+2. Make one template in Hindi (`hi`) for each text above, except `CODE`. Use the same words and blanks.
+3. Name them: `jnn_ticket_created`, `jnn_task_assigned`, `jnn_task_cancelled`, `jnn_reminder_1`, `jnn_reminder_2`, `jnn_escalated`, `jnn_sla_breached`, `jnn_no_worker_available`, `jnn_approval_request`, `jnn_approval_reminder`, `jnn_ticket_merged`, `jnn_other`.
+4. Put the phone number's id in `JNN_WHATSAPP_PHONE_ID` and the key in `JNN_WHATSAPP_KEY`.
+
+WhatsApp is tried first. If it fails, the SMS is sent. Login codes always go by SMS.
+
+## 3. Exotel (reminder calls)
+
+1. Open an account at Exotel and get a phone number.
+2. Make a call flow with one Greeting. Record or type these words:
+
+   > नमस्ते, मैं नेहा, जे एन एन की कंप्यूटर आवाज़ हूँ। आपकी कुछ शिकायतें देर से चल रही हैं। कृपया जे एन एन खोलकर उन्हें जल्दी पूरा करवाएँ। धन्यवाद।
+
+3. Fill in: `JNN_PHONE_ACCOUNT` (account SID), `JNN_PHONE_KEY` (API key), `JNN_PHONE_TOKEN` (API token), `JNN_PHONE_NUMBER` (the Exotel number) and `JNN_PHONE_FLOW` (the number of the call flow).
+4. If your account is in Mumbai, set `JNN_PHONE_HOST=api.in.exotel.com`.
+
+Calls go only to workers and Parshads, only from 8 in the morning to 9 in the evening. The words never change, so a call can never say anything about a citizen.
+
+**Not built yet:** citizens calling a phone number and talking to Neha (JNN-032). It needs real speech first (JNN-029).
+
+## 4. Try it
+
+Send one message and one call to your own phone before turning them on for everyone. Nothing here has been tried with a real company yet: the tests use made-up ones.
+
+Where the formats come from (read on 3 December 2026): MSG91 "Send SMS" (`docs.msg91.com/sms/send-sms`) and Exotel "Connect to flow" (`developer.exotel.com/docs/voice-v1/api-reference/connect-to-flow`).

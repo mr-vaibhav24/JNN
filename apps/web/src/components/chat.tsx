@@ -48,7 +48,7 @@ function useNews(look: () => void): void {
 export function Chat({ role }: { role: string }) {
   const { t, locale } = useText();
   const [threads, setThreads] = useState<Thread[] | null>(null);
-  const [open, setOpen] = useState(() => window.location.hash.slice(1));
+  const [open, setOpen] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [more, setMore] = useState(false);
   const [people, setPeople] = useState<Person[] | null>(null);
@@ -85,6 +85,17 @@ export function Chat({ role }: { role: string }) {
     return () => clearTimeout(timer);
   }, [open, look]);
   useNews(look);
+
+  // Read after the page has opened: while it is being drawn, the address is still the old page's.
+  useEffect(() => {
+    const read = () => setOpen(window.location.hash.slice(1));
+    const timer = setTimeout(read, 0);
+    window.addEventListener("hashchange", read);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("hashchange", read);
+    };
+  }, []);
 
   const newest = messages.at(-1)?.id;
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [newest]);

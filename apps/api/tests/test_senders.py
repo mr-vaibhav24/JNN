@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -10,7 +11,17 @@ from pydantic import SecretStr
 
 from app.alerts import Alert, AlertSender, LogAlertSender
 from app.config import Settings
-from app.senders import TEXTS, Both, SendError, Sms, SmsCodes, WhatsApp, make_alert_sender
+from app.senders import (
+    CODE_TEXT,
+    OTHER,
+    TEXTS,
+    Both,
+    SendError,
+    Sms,
+    SmsCodes,
+    WhatsApp,
+    make_alert_sender,
+)
 
 LINK = "https://example.com/approve/TEST"
 
@@ -21,21 +32,24 @@ def alert(template: str = "REMINDER_1", link: str | None = None) -> Alert:
 
 class Company:
     def __init__(self, whatsapp: int = 200, sms: int = 200) -> None:
-        self.status = {"graph.facebook.com": whatsapp, "sms.example.com": sms}
+        self.status = {"graph.facebook.com": whatsapp, "control.msg91.com": sms}
+        self.sms_answer = '{"type": "success"}'
         self.got: list[tuple[str, dict[str, Any], str]] = []
         self.client = httpx.AsyncClient(transport=httpx.MockTransport(self.answer))
 
     def answer(self, request: httpx.Request) -> httpx.Response:
         host = request.url.host
-        self.got.append((host, json.loads(request.content), request.headers["Authorization"]))
+        key = request.headers.get("Authorization") or request.headers["authkey"]
+        self.got.append((host, json.loads(request.content), key))
         if self.status[host] == 0:
             raise httpx.ConnectError("+916999999999 cannot be reached")
-        return httpx.Response(self.status[host], text="+916999999999 refused")
+        ok = host == "control.msg91.com" and self.status[host] == 200
+        words = self.sms_answer if ok else "+916999999999 refused"
+        return httpx.Response(self.status[host], text=words)
 
     def sms(self, templates: dict[str, str] | None = None) -> Sms:
         names = {name: f"T-{name}" for name in (*TEXTS, "OTHER", "CODE")}
-        url = "https://sms.example.com/send"
-        return Sms(self.client, url, "test", "TESTJN", names if templates is None else templates)
+        return Sms(self.client, "test", names if templates is None else templates)
 
     def both(self) -> Both:
         return Both(WhatsApp(self.client, "123", "test"), self.sms())
@@ -62,9 +76,9 @@ def test_whatsapp_first() -> None:
 def test_sms_when_whatsapp_fails(failure: int) -> None:
     company = Company(whatsapp=failure)
     run(company.both(), alert())
-    body = company.got[1][1]
-    assert body["template_id"] == "T-REMINDER_1" and body["reference"] == "key-1"
-    assert "JNN-0000001" in body["text"]
+    _, body, key = company.got[1]
+    assert body["template_id"] == "T-REMINDER_1" and body["short_url"] == "0" and key == "test"
+    assert body["recipients"] == [{"mobiles": "916999999999", "VAR1": "JNN-0000001"}]
 
 
 @pytest.mark.parametrize("failure", [0, 302, 400, 500])
@@ -80,7 +94,10 @@ def test_every_text_can_be_made() -> None:
     for name in (*TEXTS, "SOMETHING_NEW"):
         run(company.sms(), alert(name, LINK))
     assert len(company.got) == len(TEXTS) + 1
-    assert not any("{" in body["text"] for _, body, _ in company.got)
+    for _, body, _ in company.got:
+        name = body["template_id"].removeprefix("T-")
+        found = len(body["recipients"][0]) - 1
+        assert found == TEXTS.get(name, OTHER).count("{")
 
 
 def test_unregistered_or_incomplete_texts_are_not_sent() -> None:
@@ -97,7 +114,7 @@ def test_login_codes_go_by_sms_and_failures_stay_quiet() -> None:
     for status in (200, 500):
         company = Company(sms=status)
         asyncio.run(SmsCodes(company.sms()).send("+916999999999", "123456"))
-        assert "123456" in company.got[0][1]["text"]
+        assert company.got[0][1]["recipients"][0]["VAR1"] == "123456"
 
 
 def settings(**values: Any) -> Settings:
@@ -106,12 +123,27 @@ def settings(**values: Any) -> Settings:
 
 def test_choosing_the_sender() -> None:
     client = Company().client
-    sms = {"sms_url": "https://x.example", "sms_key": SecretStr("k"), "sms_header": "TESTJN"}
+    sms = {"sms_key": SecretStr("k")}
     whatsapp = {"whatsapp_phone_id": "1", "whatsapp_key": SecretStr("k")}
     assert isinstance(make_alert_sender(settings(environment="test"), client), LogAlertSender)
     assert isinstance(make_alert_sender(settings(**sms), client), Sms)
     assert isinstance(make_alert_sender(settings(**whatsapp), client), WhatsApp)
     assert isinstance(make_alert_sender(settings(**sms, **whatsapp), client), Both)
-    for url in ("http://x.example", "https://a@x.example", "ftp://x"):
-        with pytest.raises(ValueError, match="https"):
-            make_alert_sender(settings(**{**sms, "sms_url": url}), client)
+    with pytest.raises(ValueError, match="JSON"):
+        make_alert_sender(settings(**sms, sms_templates="[]"), client)
+
+
+@pytest.mark.parametrize("answer", ['{"type": "error", "message": "x"}', "[]", "not json", ""])
+def test_msg91_says_no_with_a_good_status(answer: str) -> None:
+    company = Company()
+    company.sms_answer = answer
+    with pytest.raises(SendError, match="refused"):
+        run(company.sms(), alert())
+
+
+def test_the_texts_to_register_are_listed() -> None:
+    """DLT needs the exact same words, so the list for the owner must never differ."""
+    listed = (Path(__file__).parents[3] / "docs" / "COMPANIES.md").read_text(encoding="utf-8")
+    for name, words in (*TEXTS.items(), ("OTHER", OTHER), ("CODE", CODE_TEXT)):
+        shown = words.replace("{code}", "(1)").replace("{link}", "(2)")
+        assert f"| `{name}` | {shown} |" in listed

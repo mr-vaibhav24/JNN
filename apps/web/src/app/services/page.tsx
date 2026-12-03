@@ -37,7 +37,7 @@ export default function ServicesPage() {
                 <h2 className="font-semibold">{nameOf(c)}</h2>
                 <p className="text-sm text-ink-2">{data.categories.filter((x) => x.parent_id === c.id).map(nameOf).join(", ")}</p>
                 {time ? <p className="flex items-center gap-2 text-sm"><Icon name="clock" size={18} />{t.plannedTime}: {Math.round(time.hours * 10) / 10} {time.round_the_clock ? t.hoursDayNight : t.hoursWork}</p> : null}
-                <Link href={`/complain#type-${c.id}`} className="mt-auto flex min-h-11 items-center gap-2 font-medium text-[var(--brand-jaipur)] underline">{t.reportThis}<span className="sr-only">: {nameOf(c)}</span><Icon name="arrow" size={18} /></Link>
+                <Link href={`/complain#type-${c.id}`} aria-label={`${t.reportThis}: ${nameOf(c)}`} className="mt-auto flex min-h-11 items-center gap-2 font-medium text-[var(--brand-jaipur)] underline">{t.reportThis}<Icon name="arrow" size={18} /></Link>
               </li>
             );
           })}

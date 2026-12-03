@@ -208,7 +208,7 @@ test("Nagar Nigam: Parshads, time limits, holidays, data keeping and activity", 
   await page.getByLabel("Ward number, name or Parshad").fill("72");
   await expect(page.getByRole("listitem").filter({ hasText: "TEST Parshad 72" })).toBeVisible();
   await menu(page, "Time limits");
-  const row = page.getByRole("row").filter({ hasText: "Tree" });
+  const row = page.getByRole("row").filter({ hasText: /^Tree/ }); // "Street light" holds "tree" too
   await row.getByRole("button", { name: "Change" }).click();
   await page.getByLabel("Sent up to Parshad (hours)").fill("1"); // shorter than the reminders
   await page.getByRole("button", { name: "Save", exact: true }).click();

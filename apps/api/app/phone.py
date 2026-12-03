@@ -1,13 +1,14 @@
-"""Reminder calls to workers and Parshads (JNN-033). Off until a phone company is chosen.
+"""Reminder calls to workers and Parshads, by Exotel (JNN-033). Off until its keys are set.
 
-The call says only the number of late complaints and one complaint number: never anything about a
-citizen. The database allows calls only from 8 in the morning to 9 in the evening in India.
+The call always says the same words (GREETING), so it can never say anything about a citizen.
+The words are kept in a call flow at Exotel (docs/COMPANIES.md). The database allows calls only
+from 8 in the morning to 9 in the evening in India.
 """
 
 import asyncio
 import logging
+import re
 from typing import Any, Protocol
-from urllib.parse import urlsplit
 
 import httpx
 from sqlalchemy import Row, text
@@ -20,56 +21,56 @@ from app.senders import post
 log = logging.getLogger("jnn.phone")
 PEOPLE = 20  # in one minute
 CALL_SECONDS = 20
+GREETING = (
+    "नमस्ते, मैं नेहा, जे एन एन की कंप्यूटर आवाज़ हूँ। आपकी कुछ शिकायतें देर से चल रही हैं।"
+    " कृपया जे एन एन खोलकर उन्हें जल्दी पूरा करवाएँ। धन्यवाद।"
+)
 
 
 class Phone(Protocol):
-    async def call(self, number: str, words: str, key: str) -> None: ...
+    async def call(self, number: str, key: str) -> None: ...
 
 
 class LogPhone:
     """Developer PC only."""
 
-    async def call(self, number: str, words: str, key: str) -> None:
-        log.warning("TEST CALL %s", words)
+    async def call(self, number: str, key: str) -> None:
+        log.warning("TEST CALL %s", GREETING)
 
 
-class HttpPhone:
-    """A plain JSON request. The chosen company's exact format may need a small change here."""
+class Exotel:
+    """Rings the number, then plays the call flow. The key lets us find the call at Exotel."""
 
-    def __init__(self, client: httpx.AsyncClient, url: str, key: str, from_number: str) -> None:
-        self._client, self._url, self._key, self._from = client, url, key, from_number
+    def __init__(
+        self, client: httpx.AsyncClient, host: str, account: str, login: tuple[str, str],
+        from_number: str, flow: str,
+    ) -> None:  # fmt: skip
+        self._client, self._login, self._from = client, login, from_number
+        self._url = f"https://{host}/v1/Accounts/{account}/Calls/connect"
+        # Exotel's own name for a call flow. Nothing is ever opened at this address.
+        self._flow = f"http://my.exotel.com/{account}/exoml/start_voice/{flow}"
 
-    async def call(self, number: str, words: str, key: str) -> None:
-        body = {
-            "to": number,
-            "from": self._from,
-            "say": words,
-            "language": "hi-IN",
-            "reference": key,  # the same on every try, so repeats can be dropped
+    async def call(self, number: str, key: str) -> None:
+        form = {
+            "From": number,
+            "CallerId": self._from,
+            "Url": self._flow,
+            "CallType": "trans",
+            "TimeLimit": "60",
+            "TimeOut": "30",
+            "CustomField": key,
         }
-        await post(self._client, self._url, self._key, body)
-
-
-def spoken(code: str) -> str:
-    """JNN-0012130 is read digit by digit, without the zeros in front."""
-    return " ".join(code.removeprefix("JNN-").lstrip("0") or "0")
-
-
-def reminder(count: int, code: str) -> str:
-    return (
-        "नमस्ते, मैं नेहा, जे एन एन की कंप्यूटर आवाज़ हूँ।"
-        f" आपकी {count} शिकायतें देर से चल रही हैं। पहली शिकायत का नंबर है {spoken(code)}।"
-        " कृपया इसे जल्दी पूरा करवाएँ। धन्यवाद।"
-    )
+        await post(self._client, self._url, data=form, auth=self._login)
 
 
 def make_phone(settings: Settings, client: httpx.AsyncClient) -> Phone | None:
-    if settings.phone_url and settings.phone_key and settings.phone_number:
-        address = urlsplit(settings.phone_url)
-        if address.scheme != "https" or not address.hostname or address.username:
-            raise ValueError("JNN_PHONE_URL must be a plain https address")
-        key = settings.phone_key.get_secret_value()
-        return HttpPhone(client, settings.phone_url, key, settings.phone_number)
+    account, key, token = settings.phone_account, settings.phone_key, settings.phone_token
+    number, flow = settings.phone_number, settings.phone_flow
+    if account and key and token and number and flow:
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", account) or not re.fullmatch(r"[0-9]+", flow):
+            raise ValueError("JNN_PHONE_ACCOUNT or JNN_PHONE_FLOW is not right")
+        login = (key, token.get_secret_value())
+        return Exotel(client, settings.phone_host, account, login, number, flow)
     return LogPhone() if settings.environment != "production" else None
 
 
@@ -77,8 +78,7 @@ async def _call_one(engine: AsyncEngine, phone: Phone, row: Row[Any]) -> bool:
     ok = False
     try:
         key = f"reminder:{row.calls[0]}"
-        words = reminder(row.complaints, row.first_code)
-        await asyncio.wait_for(phone.call(row.phone, words, key), CALL_SECONDS)
+        await asyncio.wait_for(phone.call(row.phone, key), CALL_SECONDS)
         ok = True
     except Exception as error:
         # Only the kind of error: the message could hold a phone number.

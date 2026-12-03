@@ -1,14 +1,14 @@
-"""Real SMS and WhatsApp. Off until a company is chosen and its keys are set (JNN-024).
+"""Real SMS (MSG91) and WhatsApp (Meta). Off until their keys are set (JNN-024).
 
 India needs every SMS text registered (DLT) before it can be sent. So each message has a fixed
-text here, and the registered number of that text comes from the settings.
+text here, and the registered number of that text comes from the settings. Only the changing
+parts are sent. docs/COMPANIES.md lists every text, and a test keeps the two the same.
 WhatsApp is tried first. If it fails, the same news goes by SMS.
 """
 
 import json
 import logging
 from typing import Any
-from urllib.parse import urlsplit
 
 import httpx
 
@@ -17,6 +17,7 @@ from app.config import Settings
 
 log = logging.getLogger("jnn.senders")
 WHATSAPP = "https://graph.facebook.com/v23.0"
+MSG91 = "https://control.msg91.com/api/v5/flow"
 WAIT = httpx.Timeout(8, connect=4)  # both tries together stay below the 20 seconds an alert gets
 
 # {code} is the complaint number and {link} is the citizen's secret link.
@@ -41,20 +42,24 @@ class SendError(Exception):
     """Holds only a short reason: never a phone number or a message."""
 
 
-def message(alert: Alert) -> str:
-    text = TEXTS.get(alert.template, OTHER)
-    if "{link}" in text and not alert.link:
-        raise SendError("no link")
-    return text.format(code=alert.ticket_code or "", link=alert.link or "")
+def values(alert: Alert) -> list[str]:
+    """The changing parts of a text, in order: the complaint number, then the link if it has one."""
+    found = [alert.ticket_code or ""]
+    if "{link}" in TEXTS.get(alert.template, OTHER):
+        if not alert.link:
+            raise SendError("no link")
+        found.append(alert.link)
+    return found
 
 
-async def post(client: httpx.AsyncClient, url: str, key: str, body: dict[str, Any]) -> None:
+async def post(client: httpx.AsyncClient, url: str, **request: Any) -> httpx.Response:
     try:
-        answer = await client.post(url, json=body, headers={"Authorization": f"Bearer {key}"})
+        answer = await client.post(url, **request)
     except httpx.HTTPError as error:
         raise SendError(type(error).__name__) from None
     if not answer.is_success:
         raise SendError(f"status {answer.status_code}")
+    return answer
 
 
 class WhatsApp:
@@ -63,12 +68,8 @@ class WhatsApp:
 
     async def send(self, alert: Alert) -> None:
         """Uses a template approved by WhatsApp, named like jnn_reminder_1."""
-        message(alert)  # refuses a missing link before anything is sent
-        values = [alert.ticket_code or ""]
-        if "{link}" in TEXTS.get(alert.template, OTHER):
-            values.append(alert.link or "")
         name = alert.template.lower() if alert.template in TEXTS else "other"
-        parts = [{"type": "text", "text": v} for v in values]
+        parts = [{"type": "text", "text": v} for v in values(alert)]
         body = {
             "messaging_product": "whatsapp",
             "to": alert.phone.lstrip("+"),
@@ -79,38 +80,39 @@ class WhatsApp:
                 "components": [{"type": "body", "parameters": parts}],
             },
         }
-        await post(self._client, self._url, self._key, body)
+        await post(
+            self._client, self._url, json=body, headers={"Authorization": f"Bearer {self._key}"}
+        )
 
 
 class Sms:
-    """A plain JSON request. The chosen company's exact format may need a small change here."""
+    """MSG91. It has no way to drop a repeat, so a text may very rarely arrive twice."""
 
-    def __init__(
-        self, client: httpx.AsyncClient, url: str, key: str, header: str, templates: dict[str, str]
-    ) -> None:
-        self._client, self._url, self._key = client, url, key
-        self._header, self._templates = header, templates
+    def __init__(self, client: httpx.AsyncClient, key: str, templates: dict[str, str]) -> None:
+        self._client, self._key, self._templates = client, key, templates
 
-    async def _text(self, phone: str, template: str, text: str, key: str) -> None:
-        registered = self._templates.get(template)
+    async def _send(self, phone: str, name: str, parts: list[str]) -> None:
+        registered = self._templates.get(name)
         if not registered:
             raise SendError("text is not registered")
-        body = {
-            "to": phone,
-            "from": self._header,
-            "template_id": registered,
-            "text": text,
-            "unicode": True,
-            "reference": key,  # the same on every try, so repeats can be dropped
-        }
-        await post(self._client, self._url, self._key, body)
+        person = {"mobiles": phone.lstrip("+")}
+        person.update({f"VAR{n}": part for n, part in enumerate(parts, 1)})
+        # Their link shortener stays off: our links are secret.
+        body = {"template_id": registered, "short_url": "0", "recipients": [person]}
+        answer = await post(self._client, MSG91, json=body, headers={"authkey": self._key})
+        try:
+            accepted = answer.json().get("type") == "success"
+        except (ValueError, AttributeError):
+            accepted = False
+        if not accepted:
+            raise SendError("refused")
 
     async def send(self, alert: Alert) -> None:
         name = alert.template if alert.template in TEXTS else "OTHER"
-        await self._text(alert.phone, name, message(alert), alert.key)
+        await self._send(alert.phone, name, values(alert))
 
     async def send_code(self, mobile: str, code: str) -> None:
-        await self._text(mobile, "CODE", CODE_TEXT.format(code=code), "")
+        await self._send(mobile, "CODE", [code])
 
 
 class Both:
@@ -140,16 +142,12 @@ class SmsCodes:
 
 
 def make_sms(settings: Settings, client: httpx.AsyncClient) -> Sms | None:
-    if not (settings.sms_url and settings.sms_key and settings.sms_header):
+    if not settings.sms_key:
         return None
-    address = urlsplit(settings.sms_url)
-    if address.scheme != "https" or not address.hostname or address.username:
-        raise ValueError("JNN_SMS_URL must be a plain https address")
     templates = json.loads(settings.sms_templates or "{}")
     if not isinstance(templates, dict):
         raise ValueError("JNN_SMS_TEMPLATES must be a JSON object")
-    key = settings.sms_key.get_secret_value()
-    return Sms(client, settings.sms_url, key, settings.sms_header, templates)
+    return Sms(client, settings.sms_key.get_secret_value(), templates)
 
 
 def make_client() -> httpx.AsyncClient:

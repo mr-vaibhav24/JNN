@@ -2,7 +2,9 @@
 
 import asyncio
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs
 
 import httpx
 import pytest
@@ -14,7 +16,7 @@ from test_journey import FakeSender, FakeStorage, login, sql
 from app.config import Settings
 from app.database import make_engine
 from app.main import create_app
-from app.phone import HttpPhone, LogPhone, make_phone, make_reminder_calls, reminder, spoken
+from app.phone import GREETING, Exotel, LogPhone, make_phone, make_reminder_calls
 
 P, S = "/api/v1/public/callbacks", "/api/v1/staff/callbacks"
 
@@ -45,10 +47,9 @@ def ask(api: TestClient, **changes: Any) -> Any:
 
 
 # ---------- no database ----------
-def test_words_of_a_reminder() -> None:
-    assert spoken("JNN-0012130") == "1 2 1 3 0"
-    words = reminder(3, "JNN-0000007")
-    assert "3" in words and "7" in words and "+91" not in words
+def test_the_greeting_is_listed() -> None:
+    listed = (Path(__file__).parents[3] / "docs" / "COMPANIES.md").read_text(encoding="utf-8")
+    assert GREETING in listed
 
 
 def test_phone_company_request() -> None:
@@ -60,10 +61,15 @@ def test_phone_company_request() -> None:
 
     async def run() -> None:
         async with httpx.AsyncClient(transport=httpx.MockTransport(company)) as client:
-            await HttpPhone(client, "https://x.test/call", "k", "+911").call("+916", "hi", "r")
+            phone = Exotel(client, "api.exotel.com", "test1", ("k", "t"), "+911", "7")
+            await phone.call("+916", "reminder:1")
 
     asyncio.run(run())
-    assert seen[0].headers["authorization"] == "Bearer k" and b"+916" in seen[0].content
+    assert str(seen[0].url) == "https://api.exotel.com/v1/Accounts/test1/Calls/connect"
+    assert seen[0].headers["authorization"].startswith("Basic ")
+    form = parse_qs(seen[0].content.decode())
+    assert form["From"] == ["+916"] and form["CustomField"] == ["reminder:1"]
+    assert form["Url"] == ["http://my.exotel.com/test1/exoml/start_voice/7"]
 
 
 def test_phone_settings() -> None:
@@ -72,8 +78,12 @@ def test_phone_settings() -> None:
     assert isinstance(make_phone(settings, client), LogPhone)
     settings.environment = "production"
     assert make_phone(settings, client) is None
-    settings.phone_url, settings.phone_number = "http://x.test", "+911"
-    settings.phone_key = SecretStr("k")
+    settings.phone_account, settings.phone_number = "test1", "+911"
+    settings.phone_key, settings.phone_token = "k", SecretStr("t")
+    assert make_phone(settings, client) is None  # no call flow yet
+    settings.phone_flow = "7"
+    assert isinstance(make_phone(settings, client), Exotel)
+    settings.phone_account = "../test1"
     with pytest.raises(ValueError):
         make_phone(settings, client)
 
@@ -144,11 +154,11 @@ def test_quiet_hours(urls: dict[str, str], at: str, allowed: bool) -> None:
 
 class FakePhone:
     def __init__(self, broken: bool = False) -> None:
-        self.calls: list[tuple[str, str]] = []
+        self.calls: list[tuple[str, str]] = []  # number and key
         self.broken = broken
 
-    async def call(self, number: str, words: str, key: str) -> None:
-        self.calls.append((number, words))
+    async def call(self, number: str, key: str) -> None:
+        self.calls.append((number, key))
         if self.broken:
             raise RuntimeError("TEST broken")
 
@@ -200,7 +210,7 @@ def test_one_call_about_all_late_complaints(
     assert run(phone) == 0  # waits 15 minutes before the next try
     sql("UPDATE jnn.reminder_calls SET call_after = now()")
     assert run(phone) == 1
-    assert len(phone.calls) == 1 and " 2 " in phone.calls[0][1]  # both complaints in one call
+    assert len(phone.calls) == 1  # both complaints in one call
     sql("UPDATE jnn.reminder_calls SET done_at = NULL, call_after = now() WHERE attempts > 0")
     kinds = sql("SELECT DISTINCT direction FROM jnn.ai_calls")
     assert kinds == [("OUTBOUND_REMINDER",)]
