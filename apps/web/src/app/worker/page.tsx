@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card } from "@/components/polaris/ui";
-import { ErrorNote, PublicPage, showTime, StatusBadge } from "@/components/public-page";
-import { api, ApiError, errorText, logout } from "@/lib/api";
+import { Icon } from "@/components/icon";
+import { Badge, Button, Card, Empty, Loading } from "@/components/polaris/ui";
+import { ErrorNote, showTime, StatusBadge } from "@/components/public-page";
+import { api, ApiError, errorText } from "@/lib/api";
+import { hoursLeft, isOpen, workerTab, type WorkerTab } from "@/lib/board";
 import { getPlace, shrinkPhoto, useText } from "@/lib/browser";
 
 type Task = {
@@ -13,23 +14,20 @@ type Task = {
   colony: string | null; address: string; landmark: string | null; lat: number | null; lon: number | null;
   escalate_at: string | null; escalation_level: number; has_after_photo: boolean;
 };
-type Me = { role: string; full_name: string };
 
 export default function WorkerPage() {
   const { t, locale } = useText();
   const router = useRouter();
-  const [me, setMe] = useState<Me | null>(null);
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const [data, setData] = useState<{ tasks: Task[]; at: number } | null>(null);
+  const [tab, setTab] = useState<WorkerTab>("todo");
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const person = await api<Me>("/auth/me", { login: true });
-      const list = person.role === "WORKER" ? await api<Task[]>("/staff/tickets", { login: true }) : [];
-      setMe(person);
-      setTasks(list);
+      const tasks = await api<Task[]>("/staff/tickets", { login: true });
+      setData({ tasks, at: Date.now() });
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) router.replace("/login");
       else setError(errorText(e, t));
@@ -78,7 +76,7 @@ export default function WorkerPage() {
     });
 
   const photoButton = (task: Task, kind: "BEFORE" | "AFTER") => (
-    <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line px-4 text-sm font-medium focus-within:outline-2">
+    <label className="flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-lg border border-line px-4 text-center text-sm font-medium focus-within:outline-2">
       {kind === "AFTER" ? t.addAfter : t.addBefore}
       <input
         type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy !== ""}
@@ -91,42 +89,57 @@ export default function WorkerPage() {
     </label>
   );
 
+  function due(task: Task) {
+    if (!task.escalate_at || !isOpen(task.status)) return null;
+    const hours = hoursLeft(task.escalate_at, data?.at ?? 0);
+    return <Badge tone={hours < 0 ? "delayed" : hours < 6 ? "progress" : "neutral"}>{Math.abs(hours)} {hours < 0 ? t.overHours : t.leftHours}</Badge>;
+  }
+
+  const tasks = data?.tasks ?? [];
+  const shown = tasks.filter((x) => workerTab(x.status) === tab);
+  const tabs = [["todo", t.tabTodo], ["wait", t.tabWait], ["done", t.tabDone]] as const;
   return (
-    <PublicPage title={t.tasks}>
-      {me ? (
-        <div className="flex items-center justify-between">
-          <span>{me.full_name}</span>
-          <Button onClick={async () => { await logout().catch(() => undefined); router.replace("/login"); }}>{t.logout}</Button>
-        </div>
-      ) : <p>{error ? "" : t.wait}</p>}
-      {me?.role === "WORKER" ? <Link className="py-2 underline" href="/worker/messages">{t.messages}</Link> : null}
+    <>
+      <h1 className="text-2xl font-semibold">{t.tasks}</h1>
       <ErrorNote text={error} />
       <p aria-live="polite" className="text-sm text-[var(--closed)]">{note}</p>
-      {me && me.role !== "WORKER" ? <p>{t.notWorker}</p> : null}
-      {me?.role === "WORKER" && tasks.length === 0 ? <p>{t.noTasks}</p> : null}
-      {tasks.map((task) => (
+      {!data ? (error ? null : <Loading text={t.wait} />) : tasks.length === 0 ? <Empty icon="check" text={t.noTasks} /> : (
+        <>
+          <div role="group" aria-label={t.view} className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--neutral-bg)] p-1">
+            {tabs.map(([key, name]) => (
+              <Button key={key} aria-pressed={tab === key} kind={tab === key ? "primary" : "secondary"} className="!min-h-12 !px-2" onClick={() => setTab(key)}>{name} · {tasks.filter((x) => workerTab(x.status) === key).length}</Button>
+            ))}
+          </div>
+          {shown.length === 0 ? <Empty icon="check" text={t.noTasksTab} /> : null}
+        </>
+      )}
+      {shown.map((task) => (
         <Card key={task.id} title={`${task.ticket_code} · ${locale === "hi" ? task.category_hi : task.category_en}`}>
           <div className="flex flex-col gap-3 text-sm">
-            <p className="flex gap-2">
+            <p className="flex flex-wrap gap-2">
               <StatusBadge status={task.status} />
-              {task.escalation_level > 0 && ["TODO", "IN_PROGRESS", "REOPENED"].includes(task.status) ? <Badge tone="delayed">{t.late}</Badge> : null}
+              {due(task)}
+              {task.escalation_level > 0 && isOpen(task.status) ? <Badge tone="delayed">{t.late}</Badge> : null}
             </p>
-            <p>{task.description}</p>
-            <p>{[task.address, task.colony, task.landmark].filter(Boolean).join(", ")}</p>
-            {task.escalate_at ? <p className="text-ink-2">{t.deadline}: {showTime(task.escalate_at, locale)}</p> : null}
-            {task.lat !== null && task.lon !== null ? (
-              <a className="underline" href={`geo:${task.lat},${task.lon}?q=${task.lat},${task.lon}`}>{t.map}</a>
-            ) : null}
-            <Button disabled={busy !== ""} onClick={() => openChat(task)}>{t.chatAbout}</Button>
+            <p className="text-base">{task.description}</p>
+            <p className="flex items-start gap-2"><Icon name="pin" size={18} />{[task.address, task.colony, task.landmark].filter(Boolean).join(", ")}</p>
+            {task.escalate_at && isOpen(task.status) ? <p className="flex items-center gap-2 text-ink-2"><Icon name="clock" size={18} />{t.deadline}: {showTime(task.escalate_at, locale)}</p> : null}
+            {tab === "done" ? null : (
+              <div className="flex gap-2">
+                {task.lat !== null && task.lon !== null ? (
+                  <a className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-line px-3 font-medium hover:bg-subdued" href={`geo:${task.lat},${task.lon}?q=${task.lat},${task.lon}`}><Icon name="map" />{t.map}</a>
+                ) : null}
+                <Button className="!min-h-12 flex-1" disabled={busy !== ""} onClick={() => openChat(task)}>{t.chatAbout}</Button>
+              </div>
+            )}
             {["TODO", "REOPENED"].includes(task.status) ? (
-              <Button kind="primary" loading={busy === task.id} loadingLabel={t.wait} onClick={() => step(task, "start")}>{t.start}</Button>
+              <Button kind="primary" className="!min-h-12" loading={busy === task.id} loadingLabel={t.wait} onClick={() => step(task, "start")}>{t.start}</Button>
             ) : null}
             {task.status === "IN_PROGRESS" ? (
               <>
-                {photoButton(task, "BEFORE")}
-                {photoButton(task, "AFTER")}
-                {task.has_after_photo ? <p className="text-[var(--closed)]">{t.afterReady}</p> : null}
-                <Button kind="primary" loading={busy === task.id} loadingLabel={t.wait} disabled={!task.has_after_photo} onClick={() => step(task, "finish")}>
+                <div className="flex gap-2">{photoButton(task, "BEFORE")}{photoButton(task, "AFTER")}</div>
+                {task.has_after_photo ? <p className="flex items-center gap-2 text-[var(--closed)]"><Icon name="check" size={18} />{t.afterReady}</p> : null}
+                <Button kind="primary" className="!min-h-12" loading={busy === task.id} loadingLabel={t.wait} disabled={!task.has_after_photo} onClick={() => step(task, "finish")}>
                   {t.finish}
                 </Button>
               </>
@@ -134,6 +147,6 @@ export default function WorkerPage() {
           </div>
         </Card>
       ))}
-    </PublicPage>
+    </>
   );
 }

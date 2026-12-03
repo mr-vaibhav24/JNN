@@ -36,6 +36,8 @@ const errorTexts: Record<string, keyof Messages> = {
   phone_used: "error_phone",
   bad_worker: "error_worker",
   bad_answers: "error_fields",
+  bad_time: "error_time",
+  bad_day: "error_day",
 };
 
 export function errorText(error: unknown, t: Messages): string {
@@ -115,4 +117,14 @@ export async function liveToken(): Promise<string> {
 /** A private photo or download. */
 export function loadFile(path: string): Promise<Blob> {
   return api<Blob>(path, { login: true, file: true });
+}
+
+/** Saves a private file on the person's device. */
+export async function saveFile(path: string, name: string): Promise<void> {
+  const url = URL.createObjectURL(await loadFile(path));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

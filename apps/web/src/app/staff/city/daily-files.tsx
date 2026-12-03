@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button, Card } from "@/components/polaris/ui";
 import { ErrorNote } from "@/components/public-page";
-import { api, errorText, loadFile } from "@/lib/api";
+import { api, errorText, saveFile } from "@/lib/api";
 import { useText } from "@/lib/browser";
 
 type File = { day: string; kind: "tickets" | "workers" | "calls"; rows: number };
@@ -24,12 +24,7 @@ export function DailyFiles() {
   async function save({ day, kind }: File) {
     setError(null);
     try {
-      const url = URL.createObjectURL(await loadFile(`/staff/exports/${day}/${kind}`));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `jnn-${kind}-${day}.xlsx`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      await saveFile(`/staff/exports/${day}/${kind}`, `jnn-${kind}-${day}.xlsx`);
     } catch (e) {
       setError(errorText(e, t));
     }

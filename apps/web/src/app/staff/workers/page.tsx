@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Badge, Button, Card, control, Field } from "@/components/polaris/ui";
+import { Badge, Button, Card, control, Empty, Field, Loading, PageHead, Progress } from "@/components/polaris/ui";
 import { useToast } from "@/components/polaris/toast";
 import { ErrorNote } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
@@ -64,7 +64,9 @@ export default function WorkersPage() {
   const now = editing && editing !== "new" ? editing : null;
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t.workers}</h1>
+      <PageHead title={t.workers}>
+        {!editing && !(admin && !ward) ? <Button kind="primary" onClick={() => setEditing("new")}>{t.addWorker}</Button> : null}
+      </PageHead>
       <ErrorNote text={error} />
       {editing ? (
         <Card title={now ? now.name : t.addWorker}>
@@ -88,19 +90,19 @@ export default function WorkersPage() {
             <Button onClick={() => setEditing(null)}>{t.back}</Button>
           </form>
         </Card>
-      ) : admin && !ward ? <p className="text-sm">{t.openWardFirst}</p> : <div><Button kind="primary" onClick={() => setEditing("new")}>{t.addWorker}</Button></div>}
-      {list === null && !error ? <p>{t.wait}</p> : null}
-      {list?.length === 0 ? <p>{t.noWorkers}</p> : null}
-      <ul className="grid gap-3 md:grid-cols-2">
+      ) : admin && !ward ? <p className="text-sm">{t.openWardFirst}</p> : null}
+      {list === null && !error ? <Loading text={t.wait} /> : null}
+      {list?.length === 0 ? <Empty icon="tools" text={t.noWorkers} /> : null}
+      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {list?.map((w) => (
-          <li key={w.id} className="flex flex-col gap-2 rounded-xl border border-line bg-card p-4 text-sm">
+          <li key={w.id} className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4 text-sm shadow-xs">
             <div className="flex items-start justify-between gap-2">
-              <strong>{w.name}</strong>
+              <span className="flex items-center gap-3"><span aria-hidden="true" className="grid size-10 place-items-center rounded-full bg-[var(--todo-bg)] font-semibold text-[var(--todo)]">{w.name.replace("TEST ", "").charAt(0)}</span><strong>{w.name}</strong></span>
               <Badge tone={!w.active ? "delayed" : w.available ? "closed" : "neutral"}>{!w.active ? t.removed : w.available ? t.available : t.away}</Badge>
             </div>
             <span className="text-ink-2">{t.ward} {w.ward_no} · {w.phone}</span>
             <span>{w.skills.map(nameOf).join(", ")}</span>
-            <span>{t.openWork}: {w.open}/{w.max_open} · {t.late}: {w.late} · {t.status_CLOSED}: {w.closed}</span>
+            <span className="flex flex-col gap-1"><span>{t.openWork}: {w.open}/{w.max_open} · {t.late}: {w.late} · {t.status_CLOSED}: {w.closed}</span><Progress value={Math.min(100, Math.round((w.open / w.max_open) * 100))} label={`${w.name}: ${t.openWork}`} /></span>
             <span>{t.avgHours}: {w.avg_hours ?? "–"} · {t.ratingShort}: {w.avg_rating ?? "–"}</span>
             <div><Button onClick={() => { setEditing(w); window.scrollTo(0, 0); }}>{t.edit}</Button></div>
           </li>

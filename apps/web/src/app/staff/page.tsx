@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icon";
-import { Badge, Button, Card, control, Kpi } from "@/components/polaris/ui";
+import { Badge, Button, Card, control, Empty, Kpi, Loading, PageHead, Table } from "@/components/polaris/ui";
 import { useToast } from "@/components/polaris/toast";
 import { ErrorNote, label, showTime, StatusBadge } from "@/components/public-page";
-import { api, errorText, loadFile } from "@/lib/api";
+import { api, errorText, saveFile } from "@/lib/api";
 import { columnOf, columns, dropResult, hoursLeft, type ColumnName } from "@/lib/board";
 import { useText } from "@/lib/browser";
 import { useStaff } from "./context";
@@ -48,7 +48,7 @@ export default function StaffPage() {
   const [status, setStatus] = useState("");
   const [category, setCategory] = useState("");
   const [code, setCode] = useState("");
-  const [late, setLate] = useState(false);
+  const [late, setLate] = useState(() => new URLSearchParams(window.location.search).get("show") === "late");
   const [offset, setOffset] = useState(0);
   const [again, setAgain] = useState(0);
   const [shown, setShown] = useState<{ ticket: Ticket; panel: Panel } | null>(null);
@@ -100,12 +100,7 @@ export default function StaffPage() {
   async function download(file: string) {
     setBusy(true);
     try {
-      const url = URL.createObjectURL(await loadFile(`/staff/export/${file}?${query}`));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `jnn-${file}`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      await saveFile(`/staff/export/${file}?${query}`, `jnn-${file}`);
     } catch (e) {
       setError(errorText(e, t));
     }
@@ -143,15 +138,18 @@ export default function StaffPage() {
   const first = (change: () => void) => { setOffset(0); change(); };
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t.staffTitle}</h1>
+      <PageHead title={t.staffTitle}>
+        <Button disabled={busy} onClick={() => download("tickets.xlsx")}>Excel</Button>
+        <Button disabled={busy} onClick={() => download("tickets.csv")}>CSV</Button>
+      </PageHead>
       <ErrorNote text={error} />
       {s ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <Kpi label={t.kpiTotal} value={s.total} />
-          <Kpi label={t.status_IN_PROGRESS} value={s.in_progress} />
-          <Kpi label={t.status_PENDING_APPROVAL} value={s.waiting} />
-          <Kpi label={t.late} value={s.delayed} />
-          <Kpi label={t.status_CLOSED} value={s.closed} />
+          <Kpi label={t.kpiTotal} icon="list" value={s.total} />
+          <Kpi label={t.status_IN_PROGRESS} icon="tools" tone="progress" value={s.in_progress} />
+          <Kpi label={t.status_PENDING_APPROVAL} icon="user" tone="approval" value={s.waiting} />
+          <Kpi label={t.late} icon="clock" tone="delayed" value={s.delayed} />
+          <Kpi label={t.status_CLOSED} icon="check" tone="closed" value={s.closed} />
         </div>
       ) : null}
       {s && s.total > 0 ? <Share parts={[[t.status_TODO, s.todo, "todo"], [t.status_IN_PROGRESS, s.in_progress, "progress"], [t.status_PENDING_APPROVAL, s.waiting, "approval"], [t.status_CLOSED, s.closed, "closed"]]} /> : null}
@@ -197,10 +195,8 @@ export default function StaffPage() {
           <Button aria-pressed={!board} kind={board ? "secondary" : "primary"} onClick={() => setBoard(false)}>{t.list}</Button>
           <Button aria-pressed={board} kind={board ? "primary" : "secondary"} onClick={() => setBoard(true)}>{t.board}</Button>
         </div>
-        <Button disabled={busy} onClick={() => download("tickets.xlsx")}>Excel</Button>
-        <Button disabled={busy} onClick={() => download("tickets.csv")}>CSV</Button>
       </div>
-      {!data ? <p>{t.wait}</p> : tickets.length === 0 ? <p>{t.noTickets}</p> : null}
+      {!data ? (error ? null : <Loading text={t.wait} />) : tickets.length === 0 ? <Empty icon="list" text={t.noTickets} /> : null}
       {board ? (
         <div className="grid gap-3 md:grid-cols-4">
           {columns.map((column) => (
@@ -224,12 +220,7 @@ export default function StaffPage() {
           ))}
         </div>
       ) : tickets.length > 0 ? (
-        <div className="overflow-x-auto rounded-xl border border-line bg-card" tabIndex={0} role="region" aria-label={t.staffTitle}>
-          <table className="w-full text-left text-sm">
-            <thead className="bg-subdued text-ink-2">
-              <tr>{[t.ticketCode, t.category, t.ward, t.statusWord, t.workerName, t.deadline].map((h) => <th key={h} scope="col" className="whitespace-nowrap px-4 py-3 font-medium">{h}</th>)}</tr>
-            </thead>
-            <tbody>
+        <Table label={t.staffTitle} head={[t.ticketCode, t.category, t.ward, t.statusWord, t.workerName, t.deadline]}>
               {tickets.map((x) => (
                 <tr key={x.id} className="border-t border-line hover:bg-subdued">
                   <td className="px-4 py-2"><button type="button" className="min-h-10 whitespace-nowrap font-medium underline" onClick={() => setShown({ ticket: x, panel: "" })}>{x.ticket_code}</button></td>
@@ -240,9 +231,7 @@ export default function StaffPage() {
                   <td className="whitespace-nowrap px-4 py-2">{x.escalate_at && columnOf(x.status) !== "CLOSED" ? <span className="flex items-center gap-2">{showTime(x.escalate_at, locale)} {due(x)}</span> : ""}</td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+        </Table>
       ) : null}
       {offset > 0 || tickets.length === PAGE ? (
         <div className="flex gap-2">

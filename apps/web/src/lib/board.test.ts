@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { columnOf, columns, dropResult } from "./board";
+import { columnOf, columns, dropResult, workerTab } from "./board";
 
 const all = ["TODO", "IN_PROGRESS", "REOPENED", "PENDING_APPROVAL", "CLOSED", "AUTO_CLOSED"];
 
@@ -21,4 +21,9 @@ test("the only drag that works asks for a worker", () => {
   expect(dropResult("IN_PROGRESS", "TODO")).toBe("assign");
   expect(dropResult("TODO", "IN_PROGRESS")).toBe("onlyWorker");
   expect(dropResult("CLOSED", "TODO")).toBe("onlyCitizen");
+});
+
+test("a worker's tasks are in three groups", () => {
+  expect(["TODO", "REOPENED", "IN_PROGRESS"].map(workerTab)).toEqual(["todo", "todo", "todo"]);
+  expect(["PENDING_APPROVAL", "CLOSED", "DUPLICATE"].map(workerTab)).toEqual(["wait", "done", "done"]);
 });

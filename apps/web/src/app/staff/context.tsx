@@ -4,15 +4,17 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { ToastProvider } from "@/components/polaris/toast";
-import { Button, control } from "@/components/polaris/ui";
+import { Icon } from "@/components/icon";
+import { Button, control, Loading } from "@/components/polaris/ui";
 import { ErrorNote } from "@/components/public-page";
 import { api, ApiError, errorText, logout } from "@/lib/api";
-import { setLocale, useText } from "@/lib/browser";
+import { setLocale, setTheme, useText, useTheme } from "@/lib/browser";
+import { staffMenu } from "@/lib/menu";
 
 export type Me = { role: string; full_name: string; ward_no: number | null };
 export type Ward = { id: number; ward_no: number; name: string };
 export type Category = { id: number; parent_id: number | null; name_en: string; name_hi: string };
-type Staff = { me: Me; admin: boolean; wards: Ward[]; categories: Category[]; ward: number | null; query: string; openWard: (id: number | null) => Promise<void> };
+type Staff = { me: Me; admin: boolean; wards: Ward[]; categories: Category[]; ward: number | null; query: string; openWard: (id: number | null) => Promise<void>; leave: () => Promise<void> };
 
 const StaffContext = createContext<Staff | null>(null);
 
@@ -29,6 +31,8 @@ export function StaffArea({ children }: { children: ReactNode }) {
   const { t, locale } = useText();
   const router = useRouter();
   const path = usePathname();
+  const theme = useTheme();
+  const [menu, setMenu] = useState(false);
   const [data, setData] = useState<Loaded | null>(null);
   const [ward, setWard] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +56,6 @@ export function StaffArea({ children }: { children: ReactNode }) {
   }, [router, t]);
 
   const admin = data?.me.role === "NIGAM_ADMIN" || data?.me.role === "DEV_ADMIN";
-  const nav = [...(admin ? [["/staff/city", t.city]] : []), ["/staff", t.staffTitle], ["/staff/workers", t.workers], ["/staff/directory", t.people], ["/staff/callbacks", t.callbacks], ["/staff/events", t.events], ["/staff/messages", t.messages], ["/staff/surveys", t.surveys]] as [string, string][];
   const opened = data?.wards.find((w) => w.id === ward);
 
   async function openWard(id: number | null) {
@@ -61,43 +64,57 @@ export function StaffArea({ children }: { children: ReactNode }) {
       // The server keeps a record before anything is shown.
       if (id) await api(`/staff/wards/${id}/open`, { login: true, method: "POST" });
       setWard(id);
-      if (id && path === "/staff/city") router.push("/staff");
+      if (id && ["/staff/city", "/staff/parshads"].includes(path)) router.push("/staff");
     } catch (e) {
       setError(errorText(e, t));
     }
   }
 
+  async function leave() {
+    await logout().catch(() => undefined);
+    router.replace("/login");
+  }
+
+  const groups = staffMenu(t, admin);
+  const item = "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm hover:bg-[var(--sidebar-hover)] aria-[current=page]:bg-[var(--sidebar-hover)] aria-[current=page]:font-semibold";
   return (
     <ToastProvider>
-      <div lang={locale} className="min-h-dvh bg-canvas md:flex">
-        <aside className="bg-[var(--sidebar)] p-4 text-[var(--on-dark)] md:sticky md:top-0 md:h-dvh md:w-56 md:shrink-0">
-          <p className="mb-3 flex items-center gap-2 px-3 font-semibold"><span aria-hidden="true" className="grid size-8 place-items-center rounded-lg bg-[#c84b31] text-sm">J</span>{t.title}</p>
-          <nav aria-label={t.menu} className="flex gap-1 overflow-x-auto md:flex-col">
-            {nav.map(([href, text]) => (
-              <Link key={href} href={href} aria-current={path === href ? "page" : undefined}
-                className="whitespace-nowrap rounded-lg px-3 py-3 text-sm hover:bg-[var(--sidebar-hover)] aria-[current=page]:bg-[var(--sidebar-hover)] aria-[current=page]:font-semibold">
-                {text}
-              </Link>
-            ))}
-          </nav>
-          <div className="mt-3 flex flex-wrap gap-1 md:flex-col">
-            <button type="button" className="rounded-lg px-3 py-3 text-left text-sm underline" onClick={() => setLocale(locale === "en" ? "hi" : "en")}>{t.language}</button>
-            <button type="button" className="rounded-lg px-3 py-3 text-left text-sm underline"
-              onClick={async () => { await logout().catch(() => undefined); router.replace("/login"); }}>
-              {t.logout}
-            </button>
+      <div lang={locale} data-theme={theme} className="min-h-dvh bg-canvas text-ink md:flex">
+        <a href="#page" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-card focus:p-3">{t.skip}</a>
+        <aside className="sticky top-0 z-30 bg-[var(--sidebar)] text-[var(--on-dark)] md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col">
+          <div className="flex items-center gap-2 px-4 py-2 md:px-5 md:py-4">
+            <span aria-hidden="true" className="grid size-8 place-items-center rounded-lg bg-[#c84b31] text-sm">J</span>
+            <span className="font-semibold">{t.title}</span>
+            <button type="button" aria-expanded={menu} aria-controls="menu" aria-label={menu ? t.closeMenu : t.openMenu} onClick={() => setMenu(!menu)}
+              className="ml-auto grid size-11 place-items-center rounded-lg hover:bg-[var(--sidebar-hover)] md:hidden"><Icon name={menu ? "close" : "menu"} size={24} /></button>
+          </div>
+          <div id="menu" className={`${menu ? "flex" : "hidden"} max-h-[calc(100dvh-3.75rem)] flex-col gap-3 overflow-y-auto px-3 pb-4 md:flex md:max-h-none md:min-h-0 md:flex-1`}>
+            <nav aria-label={t.menu} className="flex flex-1 flex-col gap-4">
+              {groups.map((g) => (
+                <div key={g.name}>
+                  <p className="px-3 pb-1 text-xs text-[#a3a3a3]">{g.name}</p>
+                  {g.items.map((x) => <Link key={x.href} href={x.href} aria-current={path === x.href ? "page" : undefined} onClick={() => setMenu(false)} className={item}><Icon name={x.icon} />{x.text}</Link>)}
+                </div>
+              ))}
+            </nav>
+            <div className="border-t border-[#3a3a3a] pt-2">
+              <Link href="/staff/account" aria-current={path === "/staff/account" ? "page" : undefined} onClick={() => setMenu(false)} className={item}><Icon name="user" />{t.account}</Link>
+              <button type="button" className={`${item} w-full`} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><Icon name={theme === "dark" ? "sun" : "moon"} />{theme === "dark" ? t.lightMode : t.darkMode}</button>
+              <button type="button" lang={locale === "en" ? "hi" : "en"} className={`${item} w-full`} onClick={() => setLocale(locale === "en" ? "hi" : "en")}><Icon name="language" />{t.language}</button>
+              <button type="button" className={`${item} w-full`} onClick={() => void leave()}><Icon name="out" />{t.logout}</button>
+            </div>
           </div>
         </aside>
-        <main className="min-w-0 flex-1 p-4 md:p-8">
+        <main id="page" className="min-w-0 flex-1 p-4 md:p-8">
           <div className="mx-auto flex max-w-6xl flex-col gap-4">
-            <p className="rounded-lg bg-[var(--progress-bg)] px-3 py-2 text-sm text-[var(--progress)]">{t.notice}</p>
+            <p className="no-print rounded-lg bg-[var(--progress-bg)] px-3 py-2 text-sm text-[var(--progress)]">{t.notice}</p>
             <ErrorNote text={error} />
             {data ? (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-                  <span>{data.me.full_name}{data.me.ward_no ? ` · ${t.ward} ${data.me.ward_no}` : ""}</span>
+                  <span className="flex items-center gap-2"><span aria-hidden="true" className="grid size-8 place-items-center rounded-full bg-[var(--neutral-bg)]"><Icon name="user" size={18} /></span><span>{data.me.full_name}{data.me.ward_no ? ` · ${t.ward} ${data.me.ward_no}` : ""}</span></span>
                   {admin ? (
-                    <select aria-label={t.openWard} className={control} value={ward ?? ""} onChange={(e) => void openWard(Number(e.target.value) || null)}>
+                    <select aria-label={t.openWard} className={`${control} no-print max-w-full`} value={ward ?? ""} onChange={(e) => void openWard(Number(e.target.value) || null)}>
                       <option value="">{t.allWards}</option>
                       {data.wards.map((w) => <option key={w.id} value={w.id}>{w.ward_no} · {w.name}</option>)}
                     </select>
@@ -109,12 +126,12 @@ export function StaffArea({ children }: { children: ReactNode }) {
                     <Button onClick={() => void openWard(null)}>{t.allWards}</Button>
                   </div>
                 ) : null}
-                <StaffContext.Provider value={{ ...data, admin, ward, query: ward ? `ward=${ward}` : "", openWard }}>
+                <StaffContext.Provider value={{ ...data, admin, ward, query: ward ? `ward=${ward}` : "", openWard, leave }}>
                   {/* A new ward starts every page again, so old data is never mixed in. */}
-                  <div key={ward ?? "all"} className="flex flex-col gap-4">{children}</div>
+                  <div key={ward ?? "all"} className="rise flex flex-col gap-4">{children}</div>
                 </StaffContext.Provider>
               </>
-            ) : error ? <Link className="underline" href="/login">{t.login}</Link> : <p>{t.wait}</p>}
+            ) : error ? <Link className="underline" href="/login">{t.login}</Link> : <Loading text={t.wait} />}
           </div>
         </main>
       </div>

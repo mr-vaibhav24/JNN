@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { Badge, Button, Card, control, Field } from "@/components/polaris/ui";
+import { Badge, Button, Card, control, Empty, Field, Loading, PageHead } from "@/components/polaris/ui";
 import { useToast } from "@/components/polaris/toast";
 import { ErrorNote } from "@/components/public-page";
 import { api, errorText, loadFile } from "@/lib/api";
@@ -77,7 +77,9 @@ export default function EventsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t.events}</h1>
+      <PageHead title={t.events}>
+        {!editing && !(admin && !ward) ? <Button kind="primary" onClick={() => setEditing("new")}>{t.addEvent}</Button> : null}
+      </PageHead>
       <ErrorNote text={error} />
       {about !== null ? (
         <Card title={t.aboutMe}>
@@ -100,8 +102,8 @@ export default function EventsPage() {
             <Button onClick={() => setEditing(null)}>{t.back}</Button>
           </form>
         </Card>
-      ) : admin && !ward ? <p className="text-sm">{t.openWardForEvent}</p> : <div><Button kind="primary" onClick={() => setEditing("new")}>{t.addEvent}</Button></div>}
-      {list === null ? (error ? null : <p>{t.wait}</p>) : list.length === 0 ? <p>{t.noEvents}</p> : null}
+      ) : admin && !ward ? <p className="text-sm">{t.openWardForEvent}</p> : null}
+      {list === null ? (error ? null : <Loading text={t.wait} />) : list.length === 0 ? <Empty icon="news" text={t.noEvents} /> : null}
       {list?.map((e) => (
         <Card key={e.id} title={e.title}>
           <div className="flex flex-col gap-3 text-sm">

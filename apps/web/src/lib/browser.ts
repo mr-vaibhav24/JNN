@@ -33,6 +33,30 @@ export function useText(): { t: Messages; locale: Locale } {
   return { t: getMessages(locale), locale };
 }
 
+const THEME = "jnn-theme";
+export type Theme = "light" | "dark";
+
+function currentTheme(): Theme {
+  try {
+    return localStorage.getItem(THEME) === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
+
+export function setTheme(theme: Theme): void {
+  try {
+    localStorage.setItem(THEME, theme);
+  } catch {
+    // Private browsing may block this. The page stays light.
+  }
+  listeners.forEach((listener) => listener());
+}
+
+export function useTheme(): Theme {
+  return useSyncExternalStore(subscribe, currentTheme, () => "light" as const);
+}
+
 export type Place = { lat: number; lon: number };
 
 export function getPlace(): Promise<Place> {

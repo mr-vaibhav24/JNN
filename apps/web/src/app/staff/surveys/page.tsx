@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Badge, Button, Card, control, Field, Progress } from "@/components/polaris/ui";
+import { Badge, Button, Card, control, Empty, Field, Loading, PageHead, Progress } from "@/components/polaris/ui";
 import { useToast } from "@/components/polaris/toast";
 import { ErrorNote, showTime } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
@@ -61,7 +61,9 @@ export default function SurveysPage() {
   const open = (s: Survey) => !s.closed_at && Date.parse(s.closes_at) > now;
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t.surveys}</h1>
+      <PageHead title={t.surveys}>
+        {making ? null : <Button kind="primary" onClick={() => setMaking([])}>{t.newSurvey}</Button>}
+      </PageHead>
       <ErrorNote text={error} />
       {making ? (
         <Card title={t.newSurvey}>
@@ -87,8 +89,8 @@ export default function SurveysPage() {
             <Button onClick={() => setMaking(null)}>{t.back}</Button>
           </form>
         </Card>
-      ) : <div><Button kind="primary" onClick={() => setMaking([])}>{t.newSurvey}</Button></div>}
-      {list === null ? (error ? null : <p>{t.wait}</p>) : list.length === 0 ? <p>{t.noSurveys}</p> : null}
+      ) : null}
+      {list === null ? (error ? null : <Loading text={t.wait} />) : list.length === 0 ? <Empty icon="form" text={t.noSurveys} /> : null}
       {list?.map((s) => (
         <Card key={s.id} title={s.title}>
           <div className="flex flex-col gap-3 text-sm">

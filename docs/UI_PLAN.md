@@ -1,0 +1,64 @@
+# Screen plan — Jaipur Nagar Nigam
+
+Every screen of the website, and the order in which the missing ones are built.
+Rule for all of them: works on a phone, in Hindi and English, with the keyboard, and with test data only.
+
+## Order of work
+
+| Step | What | Ticket |
+| :---: | :--- | :--- |
+| 1 | One shared look: side menu with groups and drawings, dark mode, loading and empty boxes, charts | `JNN-046` |
+| 2 | Public pages | `JNN-047` |
+| 3 | Parshad pages | `JNN-048` |
+| 4 | Admin pages | `JNN-049` |
+| 5 | Worker pages | `JNN-050` |
+
+## Public (no login)
+
+| Address | Screen | State |
+| :--- | :--- | :--- |
+| `/` | Home | Improved in `JNN-047` |
+| `/complain`, `/track`, `/approve/…` | Complaint, tracking, citizen's answer | Built |
+| `/talk-to-neha`, `/call-back` | Neha, ask for a call | Built |
+| `/services` | All problem types with the planned time | New |
+| `/wards`, `/ward/[no]` | All wards by zone, one ward | New list; ward page improved |
+| `/events` | News from all wards | New |
+| `/help` | Common questions | New |
+| `/about` | How the service works, languages and access | New |
+| `/survey/…`, `/privacy` | Survey, my data | Built |
+| Not found, error, loading | Help when something goes wrong | New |
+
+## Parshad (ward corporator)
+
+| Address | Screen | State |
+| :--- | :--- | :--- |
+| `/staff/overview` | First page: numbers, 30-day chart, problem types, latest activity | New |
+| `/staff` | Complaints: list, board, details | Built |
+| `/staff/workers` | Team | Built |
+| `/staff/reports` | Charts, team results, downloads | New |
+| `/staff/directory`, `/staff/callbacks` | People, call-backs | Built |
+| `/staff/events`, `/staff/surveys`, `/staff/messages` | Public news, surveys, chat | Built |
+| `/staff/account` | My account, language, dark mode, log out | New |
+
+## Nagar Nigam admin (all of the above, for every ward, and)
+
+| Address | Screen | State |
+| :--- | :--- | :--- |
+| `/staff/city` | Zones, wards, goals | Built |
+| `/staff/parshads` | All Parshads and empty wards | New |
+| `/staff/limits` | Deadlines for each problem type, working hours, holidays | New |
+| `/staff/keeping` | How long data is kept | New |
+| `/staff/activity` | Who did what, and when | New |
+
+## Worker
+
+| Address | Screen | State |
+| :--- | :--- | :--- |
+| `/worker` | Tasks in three groups: to do, waiting, finished | Improved |
+| `/worker/messages` | Chat | Built |
+| `/worker/me` | My account | New |
+
+## Not planned without the project owner
+
+Ward map (official borders), terms and consent wording, real phone numbers and office addresses,
+official logo, and anything that says this is an official website.

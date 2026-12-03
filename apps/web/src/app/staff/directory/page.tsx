@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Button, control } from "@/components/polaris/ui";
+import { Button, control, Loading, PageHead, Table } from "@/components/polaris/ui";
 import { ErrorNote } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
 import { useText } from "@/lib/browser";
@@ -33,21 +33,15 @@ export default function DirectoryPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t.people}</h1>
-      <p className="text-sm text-ink-2">{t.peopleHelp} {t.viewRecorded}</p>
+      <PageHead title={t.people} help={`${t.peopleHelp} ${t.viewRecorded}`} />
       <form className="flex flex-wrap gap-2" onSubmit={submit}>
         <input aria-label={t.searchPeople} placeholder={t.searchPeople} className={`${control} min-w-64`} name="query" maxLength={100} />
         <Button kind="primary" type="submit">{t.search}</Button>
       </form>
       <ErrorNote text={error} />
-      {found ? <p role="status" className="text-sm">{t.peopleFound}: {found.total}</p> : error ? null : <p>{t.wait}</p>}
+      {found ? <p role="status" className="text-sm">{t.peopleFound}: {found.total}</p> : error ? null : <Loading text={t.wait} />}
       {found && found.people.length > 0 ? (
-        <div className="overflow-x-auto rounded-xl border border-line bg-card" tabIndex={0} role="region" aria-label={t.people}>
-          <table className="w-full text-left text-sm">
-            <thead className="bg-subdued text-ink-2">
-              <tr>{[t.ward, t.nameShort, t.mobile, t.colony, t.address, t.staffTitle].map((h) => <th key={h} scope="col" className="whitespace-nowrap px-4 py-3 font-medium">{h}</th>)}</tr>
-            </thead>
-            <tbody>
+        <Table label={t.people} head={[t.ward, t.nameShort, t.mobile, t.colony, t.address, t.staffTitle]}>
               {found.people.map((p) => (
                 <tr key={`${p.ward_no}-${p.mobile}`} className="border-t border-line">
                   <td className="px-4 py-3">{p.ward_no}</td><td className="px-4 py-3">{p.name}</td>
@@ -55,9 +49,7 @@ export default function DirectoryPage() {
                   <td className="px-4 py-3">{p.colony}</td><td className="px-4 py-3">{p.address}</td><td className="px-4 py-3">{p.complaints}</td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+        </Table>
       ) : null}
       {found && found.total > PAGE ? (
         <div className="flex gap-2">

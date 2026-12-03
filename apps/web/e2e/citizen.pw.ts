@@ -15,6 +15,27 @@ test("home: numbers, ward search, ward page and Hindi", async ({ page }) => {
   await expect(page.getByText("नहीं मिला", { exact: false })).toBeVisible();
 });
 
+test("public pages: services, wards, news, help and a wrong address", async ({ page }) => {
+  await page.goto("/services");
+  await page.getByRole("link", { name: "Report this: Tree" }).click();
+  await expect(page.getByLabel("Type of problem").locator("option:checked")).toHaveText("Tree");
+  await page.goto("/wards");
+  await page.getByLabel("Ward number or name").fill("44");
+  await expect(page.getByText("Wards: 1", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /Ward 44/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ward 44" })).toBeVisible();
+  await page.goto("/events");
+  await expect(page.getByRole("heading", { level: 1, name: "News from the wards" })).toBeVisible();
+  await page.getByLabel("Open menu").click();
+  await page.getByRole("navigation", { name: "Menu" }).getByRole("link", { name: "Help" }).click();
+  await page.getByText("Do I need an account?").click();
+  await expect(page.getByText("Your complaint number is enough", { exact: false })).toBeVisible();
+  await page.goto("/about");
+  await expect(page.getByRole("heading", { name: "Who does what" })).toBeVisible();
+  await page.goto("/no-such-page");
+  await expect(page.getByRole("heading", { name: "This page does not exist" })).toBeVisible();
+});
+
 test("a complaint is filed, worked on, and closed by the citizen", async ({ page, browser }) => {
   const filed = await file(page, { photo: true });
   await expect(page.getByText("Worker chosen")).toBeVisible();

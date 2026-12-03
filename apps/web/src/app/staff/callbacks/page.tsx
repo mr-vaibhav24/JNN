@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Card } from "@/components/polaris/ui";
+import { Button, Card, Empty, Loading, PageHead } from "@/components/polaris/ui";
 import { ErrorNote, showTime } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
 import { useText } from "@/lib/browser";
@@ -46,10 +46,9 @@ export default function CallBacksPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t.callbacks}</h1>
-      <p className="text-sm text-ink-2">{t.callbacksHelp} {t.viewRecorded}</p>
+      <PageHead title={t.callbacks} help={`${t.callbacksHelp} ${t.viewRecorded}`} />
       <ErrorNote text={error} />
-      {items === null ? error ? null : <p>{t.wait}</p> : items.length === 0 ? <p>{t.noCallbacks}</p> : null}
+      {items === null ? error ? null : <Loading text={t.wait} /> : items.length === 0 ? <Empty icon="phone" text={t.noCallbacks} /> : null}
       <ul className="grid gap-3 md:grid-cols-2">
         {items?.map((x) => (
           <li key={x.id}>

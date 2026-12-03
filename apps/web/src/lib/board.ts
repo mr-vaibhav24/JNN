@@ -3,6 +3,14 @@ export type ColumnName = (typeof columns)[number];
 
 export const isOpen = (status: string) => ["TODO", "IN_PROGRESS", "REOPENED"].includes(status);
 
+export type WorkerTab = "todo" | "wait" | "done";
+
+/** The three groups on a worker's phone. */
+export function workerTab(status: string): WorkerTab {
+  if (isOpen(status)) return "todo";
+  return status === "PENDING_APPROVAL" ? "wait" : "done";
+}
+
 /** Joined duplicates are not on the board. */
 export function columnOf(status: string): ColumnName | null {
   if (status === "REOPENED") return "TODO";

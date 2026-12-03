@@ -175,6 +175,65 @@ test("a ward event with a photo becomes public, and can be deleted", async ({ pa
   await expect(visitor.getByText("Nothing here yet.")).toBeVisible();
 });
 
+test("Parshad: first page, reports, dark mode and account", async ({ page }) => {
+  const filed = await file(page);
+  await login(page, "parshad72");
+  await menu(page, "Overview");
+  await expect(page.getByRole("heading", { name: "Needs you now" })).toBeVisible();
+  await expect(page.getByText(filed.code).first()).toBeVisible();
+  await menu(page, "Reports");
+  await page.getByRole("button", { name: "7 days" }).click();
+  await expect(page.getByRole("button", { name: "7 days" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByText("Show the numbers as a table").click();
+  await expect(page.getByRole("region", { name: "Show the numbers as a table" }).getByRole("row")).toHaveCount(8);
+  const waiting = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Workers · CSV" }).click();
+  expect((await waiting).suggestedFilename()).toBe("jnn-workers.csv");
+  await expect(page.getByRole("link", { name: "Activity" })).toHaveCount(0);
+  await page.goto("/staff/activity"); // not in the menu, and refused
+  await expect(page.getByText("You are not allowed to do this.")).toBeVisible();
+  await menu(page, "Overview");
+  await page.getByRole("link", { name: "My account" }).click();
+  await expect(page.getByText("Parshad · Ward 72")).toBeVisible();
+  await page.getByRole("group", { name: "Look" }).getByRole("button", { name: "Dark mode" }).click();
+  await expect(page.locator("[data-theme=dark]")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("[data-theme=dark]")).toBeVisible();
+});
+
+test("Nagar Nigam: Parshads, time limits, holidays, data keeping and activity", async ({ page }) => {
+  page.on("dialog", (d) => void d.accept());
+  await login(page, "nigam");
+  await menu(page, "Parshads");
+  await page.getByLabel("Ward number, name or Parshad").fill("72");
+  await expect(page.getByRole("listitem").filter({ hasText: "TEST Parshad 72" })).toBeVisible();
+  await menu(page, "Time limits");
+  const row = page.getByRole("row").filter({ hasText: "Tree" });
+  await row.getByRole("button", { name: "Change" }).click();
+  await page.getByLabel("Sent up to Parshad (hours)").fill("1"); // shorter than the reminders
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Each time must be longer", { exact: false })).toBeVisible();
+  await page.getByLabel("Sent up to Parshad (hours)").fill("30");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(row.getByRole("cell", { name: "30", exact: true })).toBeVisible();
+  await page.getByLabel("Day", { exact: true }).fill(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10));
+  await page.getByLabel("Name of the holiday").fill("TEST Holiday");
+  await page.getByRole("button", { name: "Add holiday" }).click();
+  const holiday = page.getByRole("listitem").filter({ hasText: "TEST Holiday" });
+  await holiday.getByRole("button", { name: "Remove" }).click();
+  await expect(holiday).toHaveCount(0);
+  await menu(page, "Data keeping");
+  const card = page.locator("section").filter({ hasText: "Sent messages" });
+  await expect(card.getByText("Not set: nothing is cleared")).toBeVisible();
+  await card.getByRole("button", { name: "Save" }).click();
+  await expect(card.getByText("365", { exact: true })).toBeVisible();
+  await menu(page, "Activity");
+  await expect(page.getByRole("cell", { name: "Set a data-keeping time" }).first()).toBeVisible();
+  await page.getByLabel("What").selectOption({ label: "Added a holiday" });
+  await expect(page.getByRole("cell", { name: "Set a data-keeping time" })).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: "Added a holiday" }).first()).toBeVisible();
+});
+
 test("developer pages are for developers only", async ({ page, browser }) => {
   await page.goto("/dev/system");
   await expect(page.getByText("Only a developer admin can open this page.")).toBeVisible();

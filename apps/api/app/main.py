@@ -19,6 +19,7 @@ from app.routes import (
     city,
     moves,
     neha,
+    office,
     public,
     retention,
     staff,
@@ -52,6 +53,9 @@ DB_ERRORS = {
     "bad sub-category": (422, "bad_category"),
     "conflicting key value violates exclusion": (409, "wrong_status"),
     "survey is closed": (404, "not_found"),
+    "bad time limit": (422, "bad_time"),
+    "bad day": (422, "bad_day"),
+    "too many holidays": (422, "bad_day"),
     "too many photos": (422, "too_many_photos"),
 }
 
@@ -148,6 +152,7 @@ def create_app(
     application.include_router(retention.router)
     application.include_router(workspace.router)
     application.include_router(city.router)
+    application.include_router(office.router)
     application.include_router(chat.router)
     application.include_router(surveys.router)
     application.include_router(callbacks.router)

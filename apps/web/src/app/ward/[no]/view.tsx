@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Card, Kpi } from "@/components/polaris/ui";
-import { ErrorNote, PublicPage } from "@/components/public-page";
+import { Icon } from "@/components/icon";
+import { Card, Empty, Kpi, Loading } from "@/components/polaris/ui";
+import { ErrorNote, PublicPage, showDay } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
 import { useText } from "@/lib/browser";
 
@@ -29,24 +30,32 @@ export function WardView({ number }: { number: string }) {
 
   const hindi = locale === "hi";
   return (
-    <PublicPage title={ward ? `${t.ward} ${ward.ward_no}` : t.ward}>
+    <PublicPage title={ward ? `${t.ward} ${ward.ward_no}` : t.ward} help={ward ? `${(hindi && ward.name_hi) || ward.name} · ${(hindi && ward.zone_hi) || ward.zone}` : undefined} wide>
       <ErrorNote text={error} />
-      {!ward ? (error ? null : <p>{t.wait}</p>) : (
+      {!ward ? (error ? null : <Loading text={t.wait} />) : (
         <>
-          <p>{(hindi && ward.name_hi) || ward.name} · {(hindi && ward.zone_hi) || ward.zone}</p>
-          <Card title={t.parshadWord}>
-            <p className="font-medium">{ward.parshad ?? t.noParshad}</p>
-            {ward.about ? <p className="mt-2 whitespace-pre-wrap text-sm">{ward.about}</p> : null}
-          </Card>
-          <div className="grid grid-cols-2 gap-3">
-            <Kpi label={t.kpiTotal} value={ward.total} />
-            <Kpi label={t.openWork} value={ward.open} />
-            <Kpi label={t.status_CLOSED} value={ward.closed} />
-            <Kpi label={t.avgHours} value={ward.avg_hours ?? "–"} />
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card title={t.parshadWord}>
+              <div className="flex items-center gap-3">
+                <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--todo-bg)] text-[var(--todo)]"><Icon name="user" size={28} /></span>
+                <p className="text-lg font-medium">{ward.parshad ?? t.noParshad}</p>
+              </div>
+              {ward.about ? <p className="mt-3 whitespace-pre-wrap text-sm">{ward.about}</p> : null}
+              <div className="mt-4 flex flex-wrap gap-3 text-sm">
+                <Link href="/complain" className="flex min-h-11 items-center gap-2 rounded-lg bg-brand px-4 font-medium text-on-brand"><Icon name="plus" />{t.goComplain}</Link>
+                <Link href="/call-back" className="flex min-h-11 items-center gap-2 rounded-lg border border-line px-4 font-medium hover:bg-subdued"><Icon name="phone" />{t.callTitle}</Link>
+              </div>
+            </Card>
+            <div className="grid grid-cols-2 gap-3">
+              <Kpi label={t.kpiTotal} value={ward.total} icon="list" />
+              <Kpi label={t.openWork} value={ward.open} icon="tools" tone="progress" />
+              <Kpi label={t.status_CLOSED} value={ward.closed} icon="check" tone="closed" />
+              <Kpi label={t.avgHours} value={ward.avg_hours ?? "–"} icon="clock" tone="approval" />
+            </div>
           </div>
-          <Link href="/complain" className="rounded-lg bg-brand px-4 py-3 text-center font-medium text-on-brand">{t.goComplain}</Link>
           <h2 className="text-xl font-semibold">{t.events}</h2>
-          {ward.events.length === 0 ? <p>{t.noEvents}</p> : null}
+          {ward.events.length === 0 ? <Empty icon="news" text={t.noEvents} /> : null}
+          <div className="grid items-start gap-4 md:grid-cols-2">
           {ward.events.map((e) => (
             <Card key={e.id} title={e.title}>
               <p className="text-sm text-ink-2">{showDay(e.event_date, locale)}</p>
@@ -61,12 +70,9 @@ export function WardView({ number }: { number: string }) {
               ) : null}
             </Card>
           ))}
+          </div>
         </>
       )}
     </PublicPage>
   );
-}
-
-function showDay(value: string, locale: "en" | "hi"): string {
-  return new Date(`${value}T00:00:00Z`).toLocaleDateString(locale === "hi" ? "hi-IN" : "en-IN", { timeZone: "UTC", dateStyle: "long" });
 }

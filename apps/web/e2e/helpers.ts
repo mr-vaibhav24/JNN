@@ -28,12 +28,16 @@ export async function login(page: Page, name: string): Promise<void> {
   await page.getByLabel("Mobile or email").fill(`${name}@example.com`);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
-  await page.getByRole("button", { name: "Log out" }).waitFor();
+  // On a phone the staff menu is closed, so its button is looked for instead.
+  await page.getByRole("button", { name: /^(Log out|Open menu)$/ }).first().waitFor();
   await page.getByText(/^TEST /).first().waitFor(); // the page knows who this is
+  if (page.url().endsWith("/staff/overview")) await menu(page, "Complaints");
 }
 
 /** Opens a staff page through the menu, as a person would. */
 export async function menu(page: Page, name: string): Promise<void> {
+  const open = page.getByRole("button", { name: "Open menu" });
+  if (await open.isVisible()) await open.click();
   await page.getByRole("navigation", { name: "Menu" }).getByRole("link", { name, exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
 }

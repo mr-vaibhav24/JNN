@@ -1,7 +1,7 @@
 export type Ward = { id: number; ward_no: number; name: string };
 
 /** A number finds wards that start with it. Words are looked for in the name. */
-export function findWards(wards: Ward[], search: string): Ward[] {
+export function findWards<T extends { ward_no: number; name: string }>(wards: T[], search: string): T[] {
   const text = search.trim().toLowerCase();
   if (/^\d+$/.test(text)) return wards.filter((w) => String(w.ward_no).startsWith(String(Number(text))));
   return wards.filter((w) => w.name.toLowerCase().includes(text));

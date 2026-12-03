@@ -34,7 +34,13 @@ export default function ComplainPage() {
   useEffect(() => {
     let active = true;
     api<Catalog>("/public/catalog").then(
-      (c) => { if (active) setCatalog(c); },
+      (c) => {
+        if (!active) return;
+        setCatalog(c);
+        // The address may name the kind of problem: /complain#type-3
+        const asked = Number(/^#type-(\d+)$/.exec(window.location.hash)?.[1]);
+        if (c.categories.some((x) => x.id === asked && x.parent_id === null)) setChosen((old) => (old.length ? old : [asked]));
+      },
       (e: unknown) => { if (active) setError(errorText(e, t)); },
     );
     return () => { active = false; };
