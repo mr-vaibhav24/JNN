@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Icon } from "@/components/icon";
 import { Button, Card, control, Field } from "@/components/polaris/ui";
 import { ErrorNote, label, PublicPage, showTime, StatusBadge } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
@@ -12,6 +13,31 @@ type Tracking = {
 };
 type Mine = { ticket_code: string; status: string };
 const wide = `${control} w-full`;
+
+const reached: Record<string, number> = { TODO: 0, REOPENED: 0, IN_PROGRESS: 1, PENDING_APPROVAL: 2, CLOSED: 4, AUTO_CLOSED: 4 };
+
+/** Four steps from filing to the end. A joined complaint follows its main complaint, so it has none. */
+function Steps({ status }: { status: string }) {
+  const { t } = useText();
+  const at = reached[status];
+  if (at === undefined) return null;
+  return (
+    <ol aria-label={t.stepsName} className="my-2 grid grid-cols-4 text-center text-xs">
+      {[t.stepFiled, t.stepWork, t.stepYou, t.stepDone].map((name, n) => {
+        const done = n < at || n === 0;
+        return (
+          <li key={name} aria-current={n === at || (at === 0 && n === 0) ? "step" : undefined} className="relative flex flex-col items-center gap-1">
+            {n ? <span aria-hidden="true" className="absolute right-1/2 top-3.5 h-1 w-full" style={{ background: n <= at ? "var(--brand)" : "var(--line)" }} /> : null}
+            <span aria-hidden="true" className={`relative z-10 grid size-8 place-items-center rounded-full border-2 ${done ? "border-brand bg-brand text-on-brand" : n === at ? "border-brand bg-card text-brand" : "border-line bg-card"}`}>
+              {done ? <Icon name="check" size={16} /> : n + 1}
+            </span>
+            {name}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 export default function TrackPage() {
   const { t, locale } = useText();
@@ -71,6 +97,7 @@ export default function TrackPage() {
         <Card title={code}>
           <div className="flex flex-col gap-2 text-sm">
             <p><StatusBadge status={found.status} /></p>
+            <Steps status={found.status} />
             <p>{locale === "hi" ? found.category_hi : found.category_en} · {t.ward} {found.ward_no}</p>
             <p>{t.filedOn}: {showTime(found.created_at, locale)}</p>
             {found.worker ? <p>{t.workerName}: {found.worker}</p> : null}

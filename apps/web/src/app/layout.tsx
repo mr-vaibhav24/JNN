@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { connection } from "next/server";
 import { getMessages } from "@/lib/messages";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/noto-sans-devanagari";
 import "./globals.css";
 
 const t = getMessages("en");

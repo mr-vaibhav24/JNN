@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Icon } from "@/components/icon";
 import { Button, control, Field } from "@/components/polaris/ui";
 import { useToast } from "@/components/polaris/toast";
 import { ErrorNote, label, showTime, StatusBadge } from "@/components/public-page";
@@ -23,7 +24,8 @@ export type Panel = "" | "assign" | "move" | "merge";
 type Props = { ticket: Ticket; start: Panel; canMove: boolean; close: () => void; changed: () => void };
 const wide = `${control} w-full`;
 
-function PhotoView({ id, name }: { id: string; name: string }) {
+/** A private photo: it needs the login, so a normal image address cannot be used. */
+function usePhoto(id: string): string {
   const [url, setUrl] = useState("");
   useEffect(() => {
     let made = "";
@@ -38,9 +40,36 @@ function PhotoView({ id, name }: { id: string; name: string }) {
       if (made) URL.revokeObjectURL(made);
     };
   }, [id]);
-  // A private photo: it needs the login, so a normal image address cannot be used.
+  return url;
+}
+
+function PhotoView({ id, name }: { id: string; name: string }) {
+  const url = usePhoto(id);
   // eslint-disable-next-line @next/next/no-img-element
   return <figure className="text-xs text-ink-2">{url ? <img src={url} alt={name} className="h-36 w-full rounded-lg object-cover" /> : <div className="h-36 rounded-lg bg-subdued" />}{name}</figure>;
+}
+
+/** Drag the line to see the place before and after the work. */
+function Compare({ before, after }: { before: string; after: string }) {
+  const { t } = useText();
+  const [at, setAt] = useState(50);
+  const old = usePhoto(before);
+  const fresh = usePhoto(after);
+  if (!old || !fresh) return <div className="h-56 rounded-lg bg-subdued" />;
+  return (
+    <div>
+      <div className="relative h-56 overflow-hidden rounded-lg">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={fresh} alt={t.photo_AFTER} className="absolute inset-0 size-full object-cover" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={old} alt={t.photo_BEFORE} className="absolute inset-0 size-full object-cover" style={{ clipPath: `inset(0 ${100 - at}% 0 0)` }} />
+        <span aria-hidden="true" className="absolute inset-y-0 w-1 bg-white shadow" style={{ left: `calc(${at}% - 2px)` }} />
+        <span aria-hidden="true" className="absolute bottom-2 left-2 rounded bg-black/70 px-2 py-0.5 text-xs text-white">{t.photo_BEFORE}</span>
+        <span aria-hidden="true" className="absolute bottom-2 right-2 rounded bg-black/70 px-2 py-0.5 text-xs text-white">{t.photo_AFTER}</span>
+      </div>
+      <input type="range" min={0} max={100} value={at} aria-label={t.compare} className="mt-2 w-full accent-[var(--brand)]" onChange={(e) => setAt(Number(e.target.value))} />
+    </div>
+  );
 }
 
 export function TicketDrawer({ ticket, start, canMove, close, changed }: Props) {
@@ -119,19 +148,40 @@ export function TicketDrawer({ ticket, start, canMove, close, changed }: Props) 
   }
 
   const name = locale === "hi" ? ticket.category_hi : ticket.category_en;
+  const before = detail?.photos.find((p) => p.kind === "BEFORE");
+  const after = detail?.photos.findLast((p) => p.kind === "AFTER");
+  const others = detail?.photos.filter((p) => !before || !after || (p !== before && p !== after)) ?? [];
   const back = <Button onClick={() => { setPanel(""); setMain(null); }}>{t.back}</Button>;
   return (
-    <dialog ref={box} onClose={close} aria-label={ticket.ticket_code} className="!my-0 !mr-0 h-dvh !max-h-none w-full max-w-lg overflow-y-auto bg-card p-6 text-ink">
+    <dialog ref={box} onClose={close} aria-label={ticket.ticket_code} className="drawer !my-0 !mr-0 h-dvh !max-h-none w-full max-w-3xl overflow-y-auto bg-card p-6 text-ink">
       <div className="flex flex-col gap-4 text-sm">
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-lg font-semibold">{ticket.ticket_code} · {name}</h2>
           <Button onClick={() => box.current?.close()}>{t.close}</Button>
         </div>
         <ErrorNote text={error} />
+        <div className="grid gap-5 md:grid-cols-[1fr_16rem]">
+        <div className="order-2 flex min-w-0 flex-col gap-4 md:order-1">
+        <p className="text-base">{ticket.description}</p>
+        {before && after ? <Compare before={before.id} after={after.id} /> : null}
+        {others.length ? (
+          <div className="grid grid-cols-2 gap-3">
+            {others.map((p) => <PhotoView key={p.id} id={p.id} name={label(t, "photo", p.kind)} />)}
+          </div>
+        ) : null}
+        <Calls ticket={ticket.id} />
+        <h3 className="font-semibold">{t.timeline}</h3>
+        <ol className="flex flex-col gap-2 border-l-2 border-line pl-4">
+          {detail?.events.map((e, i) => (
+            <li key={i}>{label(t, "event", e.kind)}{e.actor ? ` · ${e.actor}` : ""}<br /><span className="text-ink-2">{showTime(e.at, locale)} {e.note}</span></li>
+          ))}
+        </ol>
+        </div>
+        <div className="order-1 flex h-fit flex-col gap-4 rounded-xl bg-subdued p-4 md:sticky md:top-0 md:order-2">
         <p><StatusBadge status={ticket.status} /> {t.ward} {ticket.ward_no}</p>
-        <p>{ticket.description}</p>
-        <p>{[ticket.address, ticket.colony, ticket.landmark].filter(Boolean).join(" · ")}</p>
-        <p>{t.workerName}: {detail?.worker ?? t.noWorker}</p>
+        <p className="flex gap-2"><Icon name="pin" size={18} /><span>{[ticket.address, ticket.colony, ticket.landmark].filter(Boolean).join(" · ")}</span></p>
+        <p className="flex gap-2"><Icon name="user" size={18} /><span>{t.workerName}: {detail?.worker ?? t.noWorker}</span></p>
+        {ticket.escalate_at && isOpen(ticket.status) ? <p className="flex gap-2"><Icon name="clock" size={18} /><span>{t.deadline}: {showTime(ticket.escalate_at, locale)}</span></p> : null}
         {detail?.rating ? <p>{t.ratingShort}: {detail.rating}/5 {detail.feedback}</p> : null}
         {contact ? <p>{contact.name} · <a className="underline" href={`tel:${contact.mobile}`}>{contact.mobile}</a></p> : (
           <div><Button onClick={showContact}>{t.showContact}</Button> <span className="text-ink-2">{t.viewRecorded}</span></div>
@@ -179,18 +229,8 @@ export function TicketDrawer({ ticket, start, canMove, close, changed }: Props) 
             {back}
           </div>
         ) : null}
-        {detail?.photos.length ? (
-          <div className="grid grid-cols-2 gap-3">
-            {detail.photos.map((p) => <PhotoView key={p.id} id={p.id} name={label(t, "photo", p.kind)} />)}
-          </div>
-        ) : null}
-        <Calls ticket={ticket.id} />
-        <h3 className="font-semibold">{t.timeline}</h3>
-        <ol className="flex flex-col gap-2 border-l-2 border-line pl-4">
-          {detail?.events.map((e, i) => (
-            <li key={i}>{label(t, "event", e.kind)}{e.actor ? ` · ${e.actor}` : ""}<br /><span className="text-ink-2">{showTime(e.at, locale)} {e.note}</span></li>
-          ))}
-        </ol>
+        </div>
+        </div>
       </div>
     </dialog>
   );

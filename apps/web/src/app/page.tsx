@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Card, control, Kpi } from "@/components/polaris/ui";
+import { Icon } from "@/components/icon";
+import { Card, control } from "@/components/polaris/ui";
 import { PublicPage } from "@/components/public-page";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/browser";
@@ -25,42 +26,54 @@ export default function Home() {
   }, []);
 
   const found = wards ? findWards(wards, search) : [];
-  const links = [["/track", t.goTrack], ["/privacy", t.goPrivacy], ["/worker", t.goWorker], ["/staff", t.goStaff]] as const;
+  const steps = [[t.how1, t.how1Text], [t.how2, t.how2Text], [t.how3, t.how3Text]] as const;
   return (
-    <PublicPage title={t.title}>
-      <section className="flex flex-col gap-3 rounded-2xl bg-[var(--brand-jaipur)] p-6 text-white">
-        <h2 className="text-2xl font-semibold">{t.heroTitle}</h2>
-        <p>{t.heroText}</p>
-        <Link href="/complain" className="self-start rounded-lg bg-white px-5 py-3 font-semibold text-[#303030]">{t.goComplain}</Link>
-        <Link href="/talk-to-neha" className="self-start py-2 underline">{t.nehaTitle}</Link>
+    <PublicPage title={t.heroTitle} wide>
+      <section className="grid gap-6 rounded-2xl bg-[var(--brand-jaipur)] p-6 text-white md:grid-cols-[3fr_2fr] md:p-10">
+        <div className="rise flex flex-col justify-center gap-5">
+          <p className="max-w-md text-xl leading-relaxed">{t.heroText}</p>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/complain" className="flex min-h-12 items-center gap-2 rounded-lg bg-white px-5 font-semibold text-[#303030] hover:shadow-lg"><Icon name="plus" />{t.goComplain}</Link>
+            <Link href="/talk-to-neha" className="flex min-h-12 items-center gap-2 rounded-lg border border-white px-5 font-semibold hover:bg-white/10"><Icon name="mic" />{t.nehaTitle}</Link>
+            <Link href="/track" className="flex min-h-12 items-center gap-2 px-2 underline"><Icon name="search" />{t.goTrack}</Link>
+          </div>
+        </div>
+        {stats ? (
+          <section aria-label={t.cityNumbers} className="grid grid-cols-2 gap-3">
+            {([[t.kpiTotal, stats.total], [t.openWork, stats.open], [t.status_CLOSED, stats.closed], [t.avgHours, stats.avg_hours ?? "–"]] as const).map(([name, value]) => (
+              <div key={name} className="rise flex flex-col justify-between gap-2 rounded-xl bg-black/20 p-4">
+                <p className="text-sm">{name}</p>
+                <p className="text-3xl font-semibold tabular-nums">{value}</p>
+              </div>
+            ))}
+          </section>
+        ) : null}
       </section>
-      {stats ? (
-        <section aria-label={t.cityNumbers} className="grid grid-cols-2 gap-3">
-          <Kpi label={t.kpiTotal} value={stats.total} />
-          <Kpi label={t.openWork} value={stats.open} />
-          <Kpi label={t.status_CLOSED} value={stats.closed} />
-          <Kpi label={t.avgHours} value={stats.avg_hours ?? "–"} />
-        </section>
-      ) : null}
+      <section aria-labelledby="how" className="flex flex-col gap-3">
+        <h2 id="how" className="text-lg font-semibold">{t.howTitle}</h2>
+        <ol className="grid gap-3 md:grid-cols-3">
+          {steps.map(([name, words], n) => (
+            <li key={name} className="flex gap-4 rounded-xl border border-line bg-card p-5">
+              <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--todo-bg)] font-semibold text-[var(--todo)]">{n + 1}</span>
+              <span><strong className="block">{name}</strong><span className="text-sm text-ink-2">{words}</span></span>
+            </li>
+          ))}
+        </ol>
+      </section>
       <Card title={t.findWard}>
-        <input aria-label={t.wardSearch} placeholder={t.wardSearch} className={`${control} w-full`} value={search} maxLength={60} onChange={(e) => setSearch(e.target.value)} />
+        <input aria-label={t.wardSearch} placeholder={t.wardSearch} className={`${control} min-h-12 w-full`} value={search} maxLength={60} onChange={(e) => setSearch(e.target.value)} />
         <p role="status" className="sr-only">{wards ? `${t.ward}: ${found.length}` : ""}</p>
-        <ul className="mt-3 grid max-h-72 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+        <ul className="mt-2 grid max-h-96 grid-cols-2 gap-2 overflow-y-auto p-1 sm:grid-cols-3 md:grid-cols-5">
           {found.map((w) => (
             <li key={w.id}>
-              <Link href={`/ward/${w.ward_no}`} className="flex min-h-12 flex-col rounded-lg border border-line px-3 py-2 text-sm transition-colors hover:bg-subdued">
-                <strong>{t.ward} {w.ward_no}</strong>
-                <span className="text-ink-2">{w.name}</span>
+              <Link href={`/ward/${w.ward_no}`} className="flex min-h-16 flex-col justify-center rounded-lg border border-line px-3 py-2 text-sm hover:-translate-y-0.5 hover:border-[var(--brand-jaipur)] hover:shadow-md">
+                <strong className="tabular-nums">{t.ward} {w.ward_no}</strong>
+                <span className="truncate text-ink-2">{w.name}</span>
               </Link>
             </li>
           ))}
         </ul>
       </Card>
-      <nav aria-label={t.menu} className="grid grid-cols-2 gap-3">
-        {links.map(([href, text]) => (
-          <Link key={href} href={href} className="rounded-xl border border-line bg-card p-4 text-sm font-medium">{text}</Link>
-        ))}
-      </nav>
     </PublicPage>
   );
 }

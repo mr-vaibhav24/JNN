@@ -1,5 +1,7 @@
 import { expect, file, login, menu, test } from "./helpers";
 
+test.use({ permissions: ["microphone"], launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } });
+
 test("staff chat: news arrives without reloading the page", async ({ page, browser }) => {
   const filed = await file(page);
   const context = await browser.newContext();
@@ -82,4 +84,37 @@ test("Neha files a complaint, and the Parshad reads the call", async ({ page }) 
   const box = page.getByRole("dialog");
   await box.getByRole("button", { name: "Show calls with Neha" }).click();
   await expect(box.getByText("CALLER: ward bahetar")).toBeVisible();
+});
+
+test("the microphone's sound reaches Neha, and mute stops it", async ({ page }) => {
+  let pieces = 0;
+  let sound = 0;
+  // A stand-in for the voice service with speech, which does not exist yet.
+  await page.routeWebSocket(/\/voice\/call/, (line) => {
+    line.onMessage((message) => {
+      if (typeof message !== "string") {
+        pieces += 1;
+        sound = message.length;
+        return;
+      }
+      if ((JSON.parse(message) as { type: string }).type === "start") {
+        line.send(JSON.stringify({ type: "ready", sound: true }));
+        line.send(JSON.stringify({ type: "say", words: "TEST hello" }));
+        line.send(Buffer.alloc(3200));
+      } else void line.close({ code: 1000 });
+    });
+  });
+  await page.goto("/talk-to-neha");
+  await page.locator("[name=consent]").check();
+  await page.getByRole("button", { name: "Start the call" }).click();
+  await expect(page.getByText("TEST hello")).toBeVisible();
+  await expect.poll(() => pieces).toBeGreaterThan(20);
+  expect(sound).toBe(1280); // 40 ms
+  await page.getByRole("button", { name: "Mute microphone" }).click();
+  await page.waitForTimeout(500);
+  const before = pieces;
+  await page.waitForTimeout(1_000);
+  expect(pieces).toBe(before);
+  await page.getByRole("button", { name: "End the call" }).click();
+  await expect(page.getByText("The call has ended.", { exact: false })).toBeVisible();
 });

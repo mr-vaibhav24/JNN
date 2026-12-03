@@ -71,11 +71,11 @@ export function StaffArea({ children }: { children: ReactNode }) {
     <ToastProvider>
       <div lang={locale} className="min-h-dvh bg-canvas md:flex">
         <aside className="bg-[var(--sidebar)] p-4 text-[var(--on-dark)] md:sticky md:top-0 md:h-dvh md:w-56 md:shrink-0">
-          <p className="mb-3 px-3 font-semibold">{t.title}</p>
-          <nav aria-label={t.menu} className="flex flex-wrap gap-1 md:flex-col">
+          <p className="mb-3 flex items-center gap-2 px-3 font-semibold"><span aria-hidden="true" className="grid size-8 place-items-center rounded-lg bg-[#c84b31] text-sm">J</span>{t.title}</p>
+          <nav aria-label={t.menu} className="flex gap-1 overflow-x-auto md:flex-col">
             {nav.map(([href, text]) => (
               <Link key={href} href={href} aria-current={path === href ? "page" : undefined}
-                className="rounded-lg px-3 py-3 text-sm hover:bg-[var(--sidebar-hover)] aria-[current=page]:bg-[var(--sidebar-hover)] aria-[current=page]:font-semibold">
+                className="whitespace-nowrap rounded-lg px-3 py-3 text-sm hover:bg-[var(--sidebar-hover)] aria-[current=page]:bg-[var(--sidebar-hover)] aria-[current=page]:font-semibold">
                 {text}
               </Link>
             ))}

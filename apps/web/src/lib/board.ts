@@ -20,3 +20,9 @@ export function dropResult(status: string, target: ColumnName): "nothing" | "ass
   if (target === "TODO") return isOpen(status) ? "assign" : "onlyCitizen";
   return status === "PENDING_APPROVAL" ? "onlyCitizen" : "onlyWorker";
 }
+
+/** Whole hours until the deadline; below zero after it. */
+export function hoursLeft(deadline: string, now: number): number {
+  const hours = (new Date(deadline).getTime() - now) / 3_600_000;
+  return hours < 0 ? Math.floor(hours) : Math.ceil(hours);
+}

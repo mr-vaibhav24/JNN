@@ -2,16 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Icon } from "@/components/icon";
 import { Button, Card, control } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage } from "@/components/public-page";
 import { useText } from "@/lib/browser";
+import { CallSound, loudness } from "@/lib/sound";
 
 type Line = { who: "NEHA" | "YOU"; words: string };
 type Filled = { category: string | null; description: string | null; ward_no: number | null; address: string | null; name: string | null; mobile: string | null; code: string | null };
 type News = { type: "ready"; sound: boolean } | { type: "say" | "heard"; words: string } | ({ type: "card" } & Filled) | { type: "stop" | "end" };
 type State = "before" | "connecting" | "talking" | "ended";
 
-/** A call with Neha. Until the speech models arrive, the caller types and Neha answers in text. */
+const BARS = 24;
+
+/** A call with Neha. The microphone is used only when the server has speech; typing always works. */
 export default function TalkPage() {
   const { t, locale } = useText();
   const [state, setState] = useState<State>("before");
@@ -19,9 +23,49 @@ export default function TalkPage() {
   const [card, setCard] = useState<Filled | null>(null);
   const [error, setError] = useState<string | null>(null);
   const socket = useRef<WebSocket | null>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLLIElement>(null);
+  const sound = useRef<CallSound | null>(null);
+  const bars = useRef<HTMLDivElement>(null);
+  const [hasMic, setHasMic] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [mood, setMood] = useState<"listening" | "thinking" | "speaking">("listening");
+  const [note, setNote] = useState("");
 
-  useEffect(() => () => socket.current?.close(), []);
+  function hangUp() {
+    sound.current?.close();
+    sound.current = null;
+    setHasMic(false);
+  }
+  useEffect(() => () => {
+    const line = socket.current;
+    socket.current = null;
+    line?.close();
+    sound.current?.close();
+  }, []);
+
+  /** Moves the wave one step. It is drawn directly, because it changes 25 times each second. */
+  function wave(level: number) {
+    const all = bars.current?.children;
+    if (!all) return;
+    for (let n = 0; n < all.length; n += 1) {
+      const bar = all[n] as HTMLElement;
+      bar.style.height = n + 1 < all.length ? (all[n + 1] as HTMLElement).style.height : `${8 + level * 92}%`;
+    }
+  }
+
+  async function connectMic(line: WebSocket) {
+    const mine = sound.current;
+    if (!mine) return;
+    try {
+      await mine.start((piece) => {
+        wave(loudness(piece));
+        if (line.readyState === WebSocket.OPEN) line.send(piece);
+      });
+      if (sound.current === mine) setHasMic(true);
+    } catch {
+      setNote(t.micOff);
+    }
+  }
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [lines]);
 
   function start(event: FormEvent<HTMLFormElement>) {
@@ -33,21 +77,40 @@ export default function TalkPage() {
     const line = new WebSocket(address);
     socket.current?.close();
     socket.current = line;
+    hangUp();
+    const mine = new CallSound(); // here, because the browser allows sound only after a press
+    sound.current = mine;
+    line.binaryType = "arraybuffer";
+    setMuted(false);
+    setMood("listening");
+    setNote("");
     setState("connecting");
     setError(null);
     setLines([]);
     setCard(null);
     line.onopen = () => line.send(JSON.stringify({ type: "start", consent: form.get("consent") === "on", recording, training: recording && form.get("training") === "on", language: locale }));
     line.onmessage = (message) => {
-      if (typeof message.data !== "string") return;
+      if (typeof message.data !== "string") {
+        mine.play(message.data as ArrayBuffer, (now) => setMood(now ? "speaking" : "listening"));
+        return;
+      }
       const news = JSON.parse(message.data) as News;
-      if (news.type === "ready") setState("talking");
-      else if (news.type === "say") setLines((old) => [...old, { who: "NEHA", words: news.words }]);
-      else if (news.type === "heard") setLines((old) => [...old, { who: "YOU", words: news.words }]);
+      if (news.type === "ready") {
+        setState("talking");
+        if (news.sound) void connectMic(line);
+        else setNote(t.nehaSoon);
+      } else if (news.type === "say") {
+        setLines((old) => [...old, { who: "NEHA", words: news.words }]);
+        setMood((old) => (old === "thinking" ? "listening" : old));
+      } else if (news.type === "heard") {
+        setLines((old) => [...old, { who: "YOU", words: news.words }]);
+        setMood("thinking");
+      } else if (news.type === "stop") mine.quiet();
       else if (news.type === "card") setCard(news);
     };
     line.onclose = (closed) => {
       if (socket.current !== line) return;
+      hangUp();
       setState("ended");
       if (closed.code === 4429) setError(t.error_tries);
       else if (closed.code !== 1000) setError(t.nehaBroken);
@@ -61,15 +124,17 @@ export default function TalkPage() {
     if (!words || socket.current?.readyState !== WebSocket.OPEN) return;
     socket.current.send(JSON.stringify({ type: "text", words }));
     setLines((old) => [...old, { who: "YOU", words }]);
+    setMood("thinking");
     form.reset();
   }
 
-  const rows = card ? ([
-    [t.problem, card.description], [t.ward, card.ward_no], [t.address, card.address], [t.nameShort, card.name], [t.mobile, card.mobile],
-  ] as const) : [];
+  const rows = [
+    [t.problem, card?.description], [t.ward, card?.ward_no], [t.address, card?.address], [t.nameShort, card?.name], [t.mobile, card?.mobile],
+  ] as const;
+  const moods = { listening: t.nehaListening, thinking: t.nehaThinking, speaking: t.nehaSpeaking };
   return (
-    <PublicPage title={t.nehaTitle}>
-      <p className="rounded-lg bg-[var(--delayed-bg)] px-3 py-2 text-sm text-[var(--delayed)]">{t.nehaEmergency}</p>
+    <PublicPage title={t.nehaTitle} wide>
+      <p className="flex items-center gap-2 rounded-lg bg-[var(--delayed-bg)] px-3 py-2 text-sm text-[var(--delayed)]"><Icon name="warning" />{t.nehaEmergency}</p>
       <ErrorNote text={error} />
       {state === "before" || state === "ended" ? (
         <Card title={state === "ended" ? t.nehaAgain : t.nehaStart}>
@@ -78,46 +143,73 @@ export default function TalkPage() {
             <label className="flex gap-2"><input type="checkbox" name="consent" required /> {t.nehaConsent}</label>
             <label className="flex gap-2"><input type="checkbox" name="recording" /> {t.nehaRecording}</label>
             <label className="flex gap-2"><input type="checkbox" name="training" /> {t.nehaTraining}</label>
-            <Button kind="primary" type="submit">{t.nehaCall}</Button>
-            <Link className="underline" href="/complain">{t.goComplain}</Link>
+            <div className="flex flex-wrap items-center gap-4">
+              <Button kind="primary" type="submit">{t.nehaCall}</Button>
+              <Link className="underline" href="/complain">{t.goComplain}</Link>
+            </div>
           </form>
         </Card>
       ) : null}
       {card?.code ? (
         <Card title={t.receiptTitle}>
-          <p className="text-2xl font-semibold">{card.code}</p>
+          <p className="font-mono text-2xl font-semibold">{card.code}</p>
           <Link className="underline" href="/track">{t.goTrack}</Link>
         </Card>
       ) : null}
       {state === "connecting" ? <p>{t.wait}</p> : null}
       {lines.length ? (
-        <Card title={t.nehaCaptions}>
-          <ol aria-live="polite" aria-label={t.nehaCaptions} className="flex max-h-[45dvh] flex-col gap-2 overflow-y-auto">
-            {lines.map((x, n) => (
-              <li key={n} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${x.who === "YOU" ? "self-end bg-[var(--progress-bg)]" : "self-start bg-subdued"}`}>
-                <strong className="block">{x.who === "YOU" ? t.youWord : t.neha}</strong>{x.words}
-              </li>
-            ))}
-            <div ref={end} />
-          </ol>
-          {state === "talking" ? (
-            <div className="mt-3 flex flex-col gap-3">
-              <form className="flex gap-2" onSubmit={say}>
-                <input aria-label={t.nehaType} placeholder={t.nehaType} className={`${control} w-full`} name="words" required maxLength={500} autoComplete="off" />
-                <Button kind="primary" type="submit">{t.send}</Button>
-              </form>
-              <p className="text-sm text-ink-2">{t.nehaSoon}</p>
-              <Button kind="danger" onClick={() => socket.current?.send(JSON.stringify({ type: "stop" }))}>{t.nehaEnd}</Button>
-            </div>
-          ) : null}
-        </Card>
-      ) : null}
-      {card && !card.code && rows.some(([, v]) => v) ? (
-        <Card title={t.nehaCard}>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-            {rows.map(([name, value]) => <div key={name} className="contents"><dt className="text-ink-2">{name}</dt><dd className="break-words">{value ?? "…"}</dd></div>)}
-          </dl>
-        </Card>
+        <div data-theme="dark" className="grid overflow-hidden rounded-2xl bg-[#141414] text-ink md:grid-cols-[1fr_19rem]">
+          <div className="flex min-w-0 flex-col">
+            {state === "talking" ? (
+              <div className="flex flex-col items-center gap-3 px-4 pt-6">
+                <div className={`grid size-24 place-items-center rounded-full text-3xl font-semibold text-white ${mood === "listening" ? "" : "breathe"}`}
+                  style={{ background: "radial-gradient(circle at 35% 30%, #f08a72, #c84b31 60%, #7d2614)", boxShadow: mood === "speaking" ? "0 0 0 10px rgb(240 138 114 / 0.25)" : "none" }} aria-hidden="true">न</div>
+                <p role="status" className="text-sm text-ink-2">{moods[mood]}</p>
+                {hasMic ? (
+                  <div ref={bars} aria-hidden="true" className="flex h-10 items-center gap-1">
+                    {Array.from({ length: BARS }, (_, n) => <span key={n} className="w-1 rounded-full bg-brand" style={{ height: "8%" }} />)}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            <ol aria-live="polite" aria-label={t.nehaCaptions} className="flex h-[38dvh] flex-col gap-2 overflow-y-auto p-4">
+              {lines.map((x, n) => (
+                <li key={n} className={`rise max-w-[85%] rounded-2xl px-4 py-2 text-sm ${x.who === "YOU" ? "self-end bg-[var(--todo-bg)] text-[var(--todo)]" : "self-start bg-subdued"}`}>
+                  <strong className="block text-xs">{x.who === "YOU" ? t.youWord : t.neha}</strong>{x.words}
+                </li>
+              ))}
+              <li ref={end} aria-hidden="true" className="h-0" />
+            </ol>
+            {state === "talking" ? (
+              <div className="flex flex-col gap-3 border-t border-line p-4">
+                <form className="flex gap-2" onSubmit={say}>
+                  <input aria-label={t.nehaType} placeholder={t.nehaType} className={`${control} min-h-12 w-full`} name="words" required maxLength={500} autoComplete="off" />
+                  <Button kind="primary" type="submit"><span className="flex items-center gap-2"><Icon name="send" size={16} />{t.send}</span></Button>
+                </form>
+                {note ? <p className="text-sm text-ink-2">{note}</p> : null}
+                <div className="flex flex-wrap justify-center gap-3">
+                  {hasMic ? (
+                    <Button aria-pressed={muted} onClick={() => { if (sound.current) sound.current.muted = !muted; setMuted(!muted); wave(0); }}>
+                      <span className="flex items-center gap-2"><Icon name={muted ? "micOff" : "mic"} size={18} />{muted ? t.unmute : t.mute}</span>
+                    </Button>
+                  ) : null}
+                  <Button kind="danger" onClick={() => socket.current?.send(JSON.stringify({ type: "stop" }))}><span className="flex items-center gap-2"><Icon name="phoneOff" size={18} />{t.nehaEnd}</span></Button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+          <aside aria-label={t.nehaCard} className="border-t border-line bg-[#1c1c1c] p-4 md:border-l md:border-t-0">
+            <h2 className="mb-3 font-semibold">{t.nehaCard}</h2>
+            <dl className="flex flex-col gap-3 text-sm">
+              {rows.map(([name, value]) => (
+                <div key={name} className="flex gap-3">
+                  <span aria-hidden="true" className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${value ? "bg-[var(--closed-bg)] text-[var(--closed)]" : "border border-line"}`}>{value ? <Icon name="check" size={14} /> : null}</span>
+                  <div className="min-w-0"><dt className="text-ink-2">{name}</dt><dd className="break-words">{value ?? "…"}</dd></div>
+                </div>
+              ))}
+            </dl>
+          </aside>
+        </div>
       ) : null}
     </PublicPage>
   );

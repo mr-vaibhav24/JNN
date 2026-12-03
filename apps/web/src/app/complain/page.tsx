@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Icon } from "@/components/icon";
 import { Button, Card, control, Field } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
@@ -26,6 +27,8 @@ export default function ComplainPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"" | "place" | "colony" | "send">("");
   const [receipt, setReceipt] = useState("");
+  const [pictures, setPictures] = useState<string[]>([]);
+  const [copied, setCopied] = useState(false);
   const key = useRef(""); // same key on every retry, so two presses make one complaint
 
   useEffect(() => {
@@ -36,6 +39,8 @@ export default function ComplainPage() {
     );
     return () => { active = false; };
   }, [t]);
+
+  useEffect(() => () => pictures.forEach((url) => URL.revokeObjectURL(url)), [pictures]);
 
   const nameOf = (c: Category) => (locale === "hi" ? c.name_hi : c.name_en);
   const levels = [null, ...chosen].slice(0, 3)
@@ -109,9 +114,13 @@ export default function ComplainPage() {
     return (
       <PublicPage title={t.receiptTitle}>
         <Card>
-          <p>{t.receiptText}</p>
-          <p className="my-3 font-mono text-3xl font-semibold">{receipt}</p>
-          <Link className="underline" href="/track">{t.goTrack}</Link>
+          <div className="rise flex flex-col items-center gap-4 py-4 text-center">
+            <span className="grid size-16 place-items-center rounded-full bg-[var(--closed-bg)] text-[var(--closed)]"><Icon name="check" size={32} /></span>
+            <p>{t.receiptText}</p>
+            <p className="font-mono text-3xl font-semibold">{receipt}</p>
+            <Button onClick={() => void navigator.clipboard?.writeText(receipt).then(() => setCopied(true), () => undefined)}>{copied ? t.copied : t.copy}</Button>
+            <Link className="underline" href="/track">{t.goTrack}</Link>
+          </div>
         </Card>
       </PublicPage>
     );
@@ -139,8 +148,15 @@ export default function ComplainPage() {
               <textarea className={`${wide} py-2`} name="description" rows={3} required minLength={5} maxLength={2000} />
             </Field>
             <Field label={t.photos}>
-              <input className={`${wide} py-2`} name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple />
+              <input className={`${wide} py-2`} name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setPictures([...(e.target.files ?? [])].slice(0, 3).map((f) => URL.createObjectURL(f)))} />
             </Field>
+            {pictures.length ? (
+              <ul aria-label={t.pickedPhotos} className="grid grid-cols-3 gap-2">
+                {/* Photos on this phone, not from a server. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {pictures.map((url, n) => <li key={url}><img src={url} alt={`${t.pickedPhotos} ${n + 1}`} className="aspect-square w-full rounded-lg object-cover" /></li>)}
+              </ul>
+            ) : null}
           </div>
         </Card>
 
