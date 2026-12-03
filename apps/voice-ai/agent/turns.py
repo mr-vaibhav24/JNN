@@ -15,7 +15,7 @@ RATE = 16_000
 START_MS = 100  # a click is not speech
 END_MS = 700  # this much silence ends a turn
 MOST_MS = 28_000  # one turn
-KEEP_BEFORE_MS = 200  # so the first letter is not lost
+KEEP_BEFORE_MS = 400  # so a soft first letter is not lost
 
 
 class Ears(Protocol):

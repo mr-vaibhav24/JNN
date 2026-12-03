@@ -9,7 +9,7 @@ A complaint system planned for Jaipur. **It is at an early stage and is not an o
 | `apps/voice-ai` | Neha voice service (port 8001) |
 | `apps/speech` | Neha's hearing and speaking (port 8002; optional) |
 | `database` | Database design and tests |
-| `docs` | Project documents: start with `MEMORY.md` and `ROADMAP.md` |
+| `docs` | Project documents: start with `MEMORY.md` and `ROADMAP.md`. The owner starts with `OWNER.md` |
 | `archive` | First version of the documents |
 
 ## You need

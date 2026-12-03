@@ -106,7 +106,10 @@ def test_odd_spellings_of_a_real_spoken_call() -> None:
     heard = "नो, आट, साथ, छेह, पांच, चार, तीन, दो, एक, शूनिये।"
     assert hindi.phone_number(heard) == "9876543210"
     assert hindi.phone_number(f"मेरा नंबर है {heard} धन्यवाद") == "9876543210"
+    cut = "न, आठ, साथ, छेह, पांच, चार, तीन, दो, एक, शूनिये।"  # the start of नौ was lost
+    assert hindi.phone_number(cut) == "9876543210"
     assert hindi.phone_number("मेरा नाम सुनीता शर्मा है") is None
+    assert hindi.sounds("बहत्तर") == hindi.sounds("बहतर")  # a doubled letter is one sound
 
 
 @pytest.mark.parametrize(

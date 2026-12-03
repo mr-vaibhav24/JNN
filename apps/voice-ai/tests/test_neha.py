@@ -252,7 +252,7 @@ def test_turns_start_and_end() -> None:
     assert turns.add(silence * 50 + speech * 2 + silence * 50) == []  # a click
     assert turns.add(speech * 30) == [] and turns.speaking
     (turn,) = turns.add(silence * 40)
-    assert not turns.speaking and 30 * FRAME <= len(turn) <= 85 * FRAME
+    assert not turns.speaking and 30 * FRAME <= len(turn) <= 95 * FRAME
     assert len(turns.add(speech * 1600)) == 1  # never longer than 30 seconds
 
 

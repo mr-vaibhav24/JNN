@@ -136,6 +136,12 @@ export default function TalkPage() {
     <PublicPage title={t.nehaTitle} wide>
       <p className="flex items-center gap-2 rounded-lg bg-[var(--delayed-bg)] px-3 py-2 text-sm text-[var(--delayed)]"><Icon name="warning" />{t.nehaEmergency}</p>
       <ErrorNote text={error} />
+      {card?.code ? (
+        <Card title={t.receiptTitle}>
+          <p className="font-mono text-2xl font-semibold">{card.code}</p>
+          <Link className="underline" href="/track">{t.goTrack}</Link>
+        </Card>
+      ) : null}
       {state === "before" || state === "ended" ? (
         <Card title={state === "ended" ? t.nehaAgain : t.nehaStart}>
           <form className="flex flex-col gap-3 text-sm" onSubmit={start}>
@@ -149,12 +155,6 @@ export default function TalkPage() {
               <Link className="inline-flex min-h-11 items-center underline" href="/call-back">{t.callTitle}</Link>
             </div>
           </form>
-        </Card>
-      ) : null}
-      {card?.code ? (
-        <Card title={t.receiptTitle}>
-          <p className="font-mono text-2xl font-semibold">{card.code}</p>
-          <Link className="underline" href="/track">{t.goTrack}</Link>
         </Card>
       ) : null}
       {state === "connecting" ? <p>{t.wait}</p> : null}

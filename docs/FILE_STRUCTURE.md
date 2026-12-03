@@ -32,6 +32,9 @@ jaipur-nagar-nigam/
 │   ├── ROADMAP.md                        # Phased Roadmap & Ticket Board (powers /dev)
 │   ├── RESEARCH.md                       # Jaipur JMC research, comparative analysis & AI stack
 │   ├── RULES.md                          # Coding, Git, Security & /goal standards
+│   ├── COMPANIES.md                      # SMS, WhatsApp and telephone companies
+│   ├── WARDS.md                          # Loading the official ward file
+│   ├── OWNER.md                          # What only the owner can do, letter and permission sentences
 │   ├── AGENT_BRIDGE.md                   # Claude <-> Google Antigravity handoff protocol
 │   └── MEMORY.md                         # Project status, MoM, decisions & open questions
 │

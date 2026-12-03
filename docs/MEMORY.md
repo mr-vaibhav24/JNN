@@ -7,15 +7,9 @@
 ## 1. Current Project Snapshot
 
 - **Project Name:** Jaipur Nagar Nigam (JNN) — Civic Grievance & AI Voice Redressal Platform
-- **Current Stage:** `STEP 2 NEARLY DONE, STEP 3 BUILT — FIRST FULL JOURNEY PASSES SERVER TESTS`
-- **Active Goal (`/goal`):** Step 3 of the roadmap: one full journey, then prepare the one-ward pilot
-- **Completion Progress:** `22 / 45 tickets` (`JNN-002`, `004`, `005`, `006`, `007`, `009`, `011`, `012`, `017`, `018`, `019`, `020`, `021`, `022`, `023`, `025`, `026`, `038`, `039`, `042`, `043`, `045`)
-  - Phase 0 (Foundation & Dev Portal): `5 / 8 tickets`
-  - Phase 1 (Core Guest Complaint & Closure Loop): `3 / 8 tickets`
-  - Phase 2 (Shopify Admin, Parshad Kanban & Directory): `1 / 6 tickets`
-  - Phase 3 (SLA Escalation, Chat & Surveys): `1 / 5 tickets`
-  - Phase 4 (Phase 2 AI — "Neha" Hinglish Voice Agent): `0 / 7 tickets`
-  - Phase 5 (Voice Training Lab, OWASP Audit & Launch): `0 / 3 tickets`
+- **Current Stage:** everything that can be built without the owner is built; the one-ward pilot waits for the owner
+- **Active Goal (`/goal`):** the owner's list in `docs/OWNER.md`
+- **Completion Progress:** `35 / 51 tickets` done, 3 ready for checking, 10 in progress, 3 not started. The list is in `ROADMAP.md`; do not repeat it here.
 
 ---
 
@@ -37,6 +31,7 @@
 | Dec 2026 | `ADR-012` | **Only Claude may push directly to `main`.** Other agents use PRs. | Project Owner's decision. |
 | Dec 2026 | `ADR-013` | A fifth limited account, `jnn_auth`, for login only. Updates ADR-008. | Other accounts can never read password hashes or codes. |
 | Dec 2026 | `ADR-014` | Claude takes over backend tickets `JNN-002` to `006`, `009`, `011`, `012`, `017`, `023` and `045`. | Project Owner's decision. |
+| Dec 2026 | `ADR-015` | Speech with **Faster-Whisper and Kokoro** on our own computer; MSG91, Meta and Exotel as companies. Updates ADR-005. | Free licences, no login needed, and no citizen's voice leaves our server. |
 
 ---
 
@@ -45,14 +40,12 @@
 1. **Google Form Reference (`https://tinyurl.com/JanSevakWard44`):**
    - *Status:* Pending manual paste (checked 2 Dec 2026: the form needs sign-in, error 401).
    - *Action Needed:* Paste the exact form questions/options here so Claude can verify 100% alignment with `JNN-011` and `JNN-013` (Complaint Categories, Sub-Categories, and Citizen Directory fields).
-2. **India Telephony & Messaging Providers (For Live Production):**
-   - Confirm preferred Indian DLT SMS provider (`MSG91` vs `Fast2SMS`), WhatsApp Business API account, and PSTN Telephony provider (`Exotel` vs `Plivo`) when moving to Phase 3/4. (Until then, mock adapters will power local dev & E2E testing.)
-3. **Jaipur Ward GeoJSON Boundary File:**
-   - Source official 2025–2026 150-ward GeoJSON boundaries (approximate maps may be used for tests only, never real routing).
-4. **Official zones, Parshads and permission:** needed before the pilot. 13 zones is not confirmed.
+2. **Accounts:** MSG91, Meta and Exotel were chosen on 3 December 2026. The owner opens the accounts (`docs/COMPANIES.md`).
+3. **Official ward file, zones, Parshads and permission:** needed before the pilot. 13 zones is not confirmed. Guide: `docs/WARDS.md`; draft letter: `docs/OWNER.md`.
+4. **Permission sentences:** need approval (`docs/OWNER.md`, section 4). They are marked `test-v1`.
 5. **Docker on this PC:** virtualization is off and WSL is missing. Real tests run on GitHub instead. Another PostgreSQL already uses port 5432 on this PC.
-6. **Keep-times:** how long should recordings and citizen data be kept? Nothing old is cleared until a Nagar Nigam admin sets this.
-7. **Backup place:** which second place (outside the main server) will hold the backups, and who keeps the private backup key?
+6. **Server, domain and backup place:** not chosen. Also: who keeps the private backup key?
+7. **Keep-times:** chosen (3 years and 1 year). An admin must press Save on "Data keeping".
 
 ---
 
@@ -131,3 +124,12 @@
 - **Neha works without a language model:** fixed questions, in Hindi and English. A model server can be added in `.env`; callers' words must never go to a free public service.
 - **Blockers:** SMS and WhatsApp companies (`024`); speech models and a GPU (`029`); phone company (`032`).
 - **Known limits:** names that a caller says stay in training texts until a developer removes them. Long numbers are hidden, but numbers spoken as words are not.
+
+### MoM #010 — Real speech, ward map and final checks (3 Dec 2026)
+- **Decision:** Project Owner asked Claude to finish all tickets without stopping, and not to wait for Docker or GitHub.
+- **Choices by the owner:** MSG91 and Meta for messages, Exotel for calls, server later, keep-times of 3 years and 1 year. Google Sheets (`027`) and OmniRoute (`003`) stay open.
+- **Built:** hearing and speaking on our own computer (Faster-Whisper, Kokoro), sound recordings, the telephone line for Exotel, the ward map, the tool for the official ward file, the Parshad's photo, reports, time limits, holidays, data keeping, and one look for all pages.
+- **Tried with real speech:** a computer voice called Neha in the real page, in Hindi. The complaint was filed and the recording saved. By a program, the same in English.
+- **Found and fixed:** the first letter of a sentence was cut; a repeated sentence made Neha too slow; "seventy-two" was taken for a place; the permission sentence did not say that the sound is saved; the map button did not work on iPhones; wrong mobile numbers were refused only after the photos were sent.
+- **Not tested:** a real phone, real people's voices, a real message or call, a real server, a test by an outside security person.
+- **Known limit:** Neha answers after 3 to 5 seconds on a normal computer. One second needs a graphics card.

@@ -60,7 +60,7 @@ def plain(word: str) -> str:
 VALUES = {plain(w): n for n, words in enumerate(NUMBERS) for w in words.split()}
 # Only inside a phone number: these are also normal words.
 IN_PHONE = {plain(w): n for w, n in (
-    ("साथ", 7), ("सात", 7), ("आट", 8), ("आठ", 8), ("नव", 9), ("नो", 9), ("छेह", 6), ("चहे", 6), ("छे", 6),
+    ("साथ", 7), ("सात", 7), ("आट", 8), ("आठ", 8), ("नव", 9), ("नो", 9), ("न", 9), ("छेह", 6), ("चहे", 6), ("छे", 6),
     ("शुन्य", 0), ("शून्या", 0), ("शूनिया", 0), ("ओ", 0), ("एक", 1), ("इक", 1), ("चर", 4), ("पाज", 5),
 )}  # fmt: skip
 VALUES.update({plain(w): n for w, n in (("saath", 60), ("sath", 60), ("saat", 7))})
@@ -71,7 +71,7 @@ ALIKE = str.maketrans("खघछझटठडढथधफभष", "कगचज�
 def sounds(word: str) -> str:
     """Only the hard sounds of a Hindi word: शूनिये and शून्य are the same."""
     word = unicodedata.normalize("NFD", word.strip(".,!?।:;\"'()"))
-    return "" if word.isascii() else re.sub(r"(.)+", r"", word.translate(ALIKE))
+    return "" if word.isascii() else re.sub(r"(.)\1+", r"\1", word.translate(ALIKE))
 
 
 def by_sound(numbers: range) -> dict[str, int]:

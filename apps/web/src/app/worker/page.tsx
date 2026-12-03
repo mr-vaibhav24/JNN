@@ -8,6 +8,7 @@ import { ErrorNote, showTime, StatusBadge } from "@/components/public-page";
 import { api, ApiError, errorText } from "@/lib/api";
 import { hoursLeft, isOpen, workerTab, type WorkerTab } from "@/lib/board";
 import { getPlace, shrinkPhoto, useText } from "@/lib/browser";
+import { mapLink } from "@/lib/mobile";
 
 type Task = {
   id: string; ticket_code: string; status: string; category_en: string; category_hi: string; description: string;
@@ -127,7 +128,7 @@ export default function WorkerPage() {
             {tab === "done" ? null : (
               <div className="flex gap-2">
                 {task.lat !== null && task.lon !== null ? (
-                  <a className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-line px-3 font-medium hover:bg-subdued" href={`geo:${task.lat},${task.lon}?q=${task.lat},${task.lon}`}><Icon name="map" />{t.map}</a>
+                  <a className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg border border-line px-3 font-medium hover:bg-subdued" href={mapLink(task.lat, task.lon, navigator.userAgent)}><Icon name="map" />{t.map}</a>
                 ) : null}
                 <Button className="!min-h-12 flex-1" disabled={busy !== ""} onClick={() => openChat(task)}>{t.chatAbout}</Button>
               </div>
