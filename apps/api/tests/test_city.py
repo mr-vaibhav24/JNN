@@ -76,7 +76,8 @@ def test_city_page_and_goals(api: TestClient) -> None:
 def test_profile_and_public_ward(api: TestClient) -> None:
     parshad = login(api, "parshad72")
     assert api.post(f"{S}/profile", headers=parshad, json={"about": "TEST about"}).is_success
-    assert api.get(f"{S}/profile", headers=parshad).json() == {"about": "TEST about"}
+    mine = {"about": "TEST about", "photo": None}
+    assert api.get(f"{S}/profile", headers=parshad).json() == mine
     refused = api.post(f"{S}/profile", headers=login(api, "nigam"), json={"about": "x"})
     assert refused.status_code == 403
     api.cookies.clear()
@@ -135,18 +136,63 @@ def test_a_complaint_photo_can_never_be_public(api: TestClient) -> None:
             sql("UPDATE jnn.ward_events SET photo_keys = ARRAY[%s] WHERE id = %s", key, made)
 
 
+def test_parshad_photo(api: TestClient) -> None:
+    parshad, url = login(api, "parshad72"), f"{S}/profile/photo"
+    one = {"photo": ("a.jpg", photo(gps=True), "image/jpeg")}
+    for name in ("nigam", "worker721"):
+        assert api.post(url, headers=login(api, name), files=one).status_code == 403
+        assert api.post(f"{url}/delete", headers=login(api, name)).status_code == 403
+    wrong = {"photo": ("a.jpg", b"<svg/>", "image/jpeg")}
+    assert api.post(url, headers=parshad, files=wrong).status_code == 422
+    assert api.get(f"{P}/wards/72").json()["photo"] is None
+    assert api.post(url, headers=parshad, files=one).status_code == 201
+    first = api.get(f"{P}/wards/72").json()["photo"]
+    shown = api.get(f"{P}/wards/72/photo/{first}")
+    assert shown.content[:2] == b"\xff\xd8" and b"SECRET-CAMERA" not in shown.content
+    for wrong_place in (f"{P}/wards/44/photo/{first}", f"{P}/wards/72/photo/{'a' * 64}"):
+        assert api.get(wrong_place).status_code == 404
+    assert api.post(url, headers=parshad, files=one).status_code == 201  # a new one
+    second = api.get(f"{P}/wards/72").json()["photo"]
+    assert second != first and api.get(f"{P}/wards/72/photo/{first}").status_code == 404
+    assert api.get(f"{S}/profile", headers=parshad).json()["photo"] == second
+    assert api.post(f"{url}/delete", headers=parshad).status_code == 200
+    assert api.get(f"{P}/wards/72/photo/{second}").status_code == 404
+    gone = sql("SELECT object_key FROM jnn.files_to_delete WHERE object_key LIKE 'parshads/%'")
+    assert {k for (k,) in gone} == {f"parshads/{first}.jpg", f"parshads/{second}.jpg"}
+    sql("DELETE FROM jnn.files_to_delete WHERE object_key LIKE 'parshads/%'")
+
+
+def test_ward_map(api: TestClient) -> None:
+    answer = api.get(f"{P}/map")
+    assert answer.status_code == 200, answer.text
+    data = answer.json()
+    assert data["official"] is False and len(data["wards"]) == 150
+    assert "max-age" in answer.headers["cache-control"]
+    one = data["wards"][71]
+    assert one["ward_no"] == 72 and len(one["rings"]) == 1 and len(one["rings"][0]) == 5
+    assert 75 < one["rings"][0][0][0] < 77 and 26 < one["rings"][0][0][1] < 28
+
+
 def test_changing_the_parshad(api: TestClient) -> None:
     nigam = login(api, "nigam")
     old = login(api, "parshad44")
     cookie = api.cookies["jnn_refresh"]
     url = f"{S}/wards/{ward_id(44)}/parshad"
+    one = {"photo": ("a.jpg", photo(), "image/jpeg")}
+    assert api.post(f"{S}/profile/photo", headers=old, files=one).status_code == 201
+    face = api.get(f"{P}/wards/44").json()["photo"]
     for phone in ("6000000002", "+916000000001"):  # an admin's phone
         used = api.post(url, headers=nigam, json={"name": "TEST New", "mobile": phone})
         assert (used.status_code, used.json()["detail"]) == (409, "phone_used")
     body = {"name": "TEST New", "mobile": "6800000044"}
     done = api.post(url, headers=nigam, json=body)
     assert done.status_code == 200, done.text
-    # The old Parshad is out at once.
+    # The old Parshad is out at once, and so is the photo.
+    assert api.get(f"{P}/wards/44").json()["photo"] is None
+    assert api.get(f"{P}/wards/44/photo/{face}").status_code == 404
+    key = f"parshads/{face}.jpg"
+    assert sql("SELECT count(*) FROM jnn.files_to_delete WHERE object_key = %s", key)[0][0] == 1
+    sql("DELETE FROM jnn.files_to_delete WHERE object_key = %s", key)
     assert api.get(f"{S}/tickets", headers=old).json() in ([], {"detail": "not_allowed"})
     assert api.get(f"{S}/workers", headers=old).status_code == 403
     api.cookies.clear()

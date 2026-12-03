@@ -118,4 +118,5 @@ class S3Storage:
             if self._bucket not in buckets:
                 self._client.create_bucket(Bucket=self._bucket)
             self._ready = True
-        self._client.put_object(Bucket=self._bucket, Key=key, Body=data, ContentType="image/jpeg")
+        kind = "audio/ogg" if key.endswith(".ogg") else "image/jpeg"
+        self._client.put_object(Bucket=self._bucket, Key=key, Body=data, ContentType=kind)

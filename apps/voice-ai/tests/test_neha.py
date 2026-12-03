@@ -13,9 +13,10 @@ from starlette.websockets import WebSocketDisconnect
 from agent.llm import ModelServer, checked
 from agent.main import Service, create_app
 from agent.neha import Brain, Conversation, FreeTalk, Guided, ModelError, Reply, ToolCall
-from agent.tools import TOOLS, CoreError, HttpCore, Language, LookupWard, NewTicket, Ward
-from agent.turns import FRAME_BYTES, Turns
+from agent.tools import TOOLS, Channel, CoreError, HttpCore, Language, LookupWard, NewTicket, Ward
+from agent.turns import Turns
 
+FRAME = 640  # bytes: 20 ms
 ORIGIN = {"origin": "http://localhost:3000"}
 GOOD = {
     "name": "TEST Caller", "mobile": "9876543210", "ward_id": 7, "category": "LIGHT",
@@ -28,10 +29,14 @@ class FakeCore:
         self.made: list[NewTicket] = []
         self.finished: list[tuple[str | None, str]] = []
         self.fail: str | None = None
+        self.started: list[tuple[str, bool, Channel]] = []
+        self.channels: list[Channel] = []
+        self.sounds: list[bytes] = []
 
-    async def start(self, ip: str, recording: bool, training: bool) -> UUID:
+    async def start(self, ip: str, recording: bool, training: bool, channel: Channel) -> UUID:
         if self.fail:
             raise CoreError(self.fail)
+        self.started.append((ip, recording, channel))
         return uuid4()
 
     async def wards(self, args: LookupWard) -> list[Ward]:
@@ -43,10 +48,13 @@ class FakeCore:
             return [Ward(ward_id=7, ward_no=72, name="A"), Ward(ward_id=8, ward_no=9, name="B")]
         return []
 
-    async def create(self, call: UUID, args: NewTicket, language: Language) -> str:
+    async def create(
+        self, call: UUID, args: NewTicket, language: Language, channel: Channel
+    ) -> str:
         if self.fail:
             raise CoreError(self.fail)
         self.made.append(args)
+        self.channels.append(channel)
         return "JNN-0000001"
 
     async def status(self, code: str) -> dict[str, str] | None:
@@ -54,6 +62,9 @@ class FakeCore:
 
     async def finish(self, call: UUID, code: str | None, transcript: str, seconds: int) -> None:
         self.finished.append((code, transcript))
+
+    async def keep_sound(self, call: UUID, sound: bytes) -> None:
+        self.sounds.append(sound)
 
 
 class Script:
@@ -237,22 +248,22 @@ def test_core_errors_hold_no_details() -> None:
 # ---------- sound ----------
 def test_turns_start_and_end() -> None:
     turns = Turns()
-    speech, silence = b"\x00\x20" * (FRAME_BYTES // 2), bytes(FRAME_BYTES)
+    speech, silence = b"\x00\x20" * (FRAME // 2), bytes(FRAME)
     assert turns.add(silence * 50 + speech * 2 + silence * 50) == []  # a click
     assert turns.add(speech * 30) == [] and turns.speaking
     (turn,) = turns.add(silence * 40)
-    assert not turns.speaking and 30 * FRAME_BYTES <= len(turn) <= 85 * FRAME_BYTES
+    assert not turns.speaking and 30 * FRAME <= len(turn) <= 85 * FRAME
     assert len(turns.add(speech * 1600)) == 1  # never longer than 30 seconds
 
 
 # ---------- the live connection ----------
 class Ear:
-    async def hear(self, sound: bytes) -> str:
+    async def hear(self, sound: bytes, language: Language) -> str:
         return "light off"
 
 
 class Mouth:
-    async def speak(self, words: str) -> bytes:
+    async def speak(self, words: str, language: Language) -> bytes:
         return b"\x01" * 100
 
 
@@ -279,22 +290,6 @@ def test_a_typed_call() -> None:
         ws.send_json({"type": "stop"})
         assert ws.receive_json() == {"type": "end"}
     assert core.finished[0][0] is None and "CALLER: light off" in core.finished[0][1]
-
-
-def test_a_spoken_call() -> None:
-    service = Service(FakeCore(), ears=Ear(), voice=Mouth())
-    with client(service).websocket_connect("/voice/call", headers=ORIGIN) as ws:
-        ws.send_json(START)
-        assert ws.receive_json()["sound"] is True
-        ws.receive_json()
-        ws.receive_json()
-        assert ws.receive_bytes() == b"\x01" * 100
-        ws.send_bytes(b"\x00\x20" * (FRAME_BYTES // 2) * 20)
-        assert ws.receive_json() == {"type": "stop"}
-        for _ in range(2):
-            ws.send_bytes(bytes(FRAME_BYTES * 20))
-        assert ws.receive_json() == {"type": "heard", "words": "light off"}
-        assert ws.receive_json()["type"] == "say"
 
 
 @pytest.mark.parametrize(

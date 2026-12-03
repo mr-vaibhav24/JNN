@@ -1,34 +1,39 @@
-"""Neha's service: one live connection for each call.
+"""Neha's service: one live connection for each call, from the website or the telephone.
 
-The page sends {"type":"start",...} first, then {"type":"text","words":"..."} or raw sound.
+The website sends {"type":"start",...} first, then {"type":"text","words":"..."} or raw sound.
 The service answers with {"type":"say"|"card"|"heard"|"stop"|"end", ...}
 and, with a voice, raw sound.
 """
 
 import asyncio
+import base64
+import binascii
 import contextlib
+import hmac
 import logging
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
-from dataclasses import asdict
-from typing import Annotated, Any, Literal
+from functools import partial
+from typing import Any
 
 import httpx
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel, Field, SecretStr, TypeAdapter, ValidationError
+from pydantic import Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from agent.hindi import CATEGORY_WORDS
+from agent.hindi import CATEGORY_WORDS, phone_number
+from agent.line import Heard, Key, Line, PhoneLine, Start, WebLine, phone_start
 from agent.llm import ModelServer
 from agent.neha import Brain, Conversation, FreeTalk, Guided, Model
-from agent.tools import Core, CoreError, HttpCore, Language
-from agent.turns import Ears, Turns, Voice
+from agent.record import Recorder
+from agent.speech import SpeechError, SpeechServer, sentences
+from agent.tools import Core, CoreError, HttpCore
+from agent.turns import RATE, Ears, Listener, Loudness, Silero, Turns, Voice
 
 log = logging.getLogger("uvicorn.error")
 MOST_SECONDS = 600
 START_SECONDS = 15
-MOST_SOUND = 32_000  # bytes in one message: one second
 
 
 class Settings(BaseSettings):
@@ -41,26 +46,12 @@ class Settings(BaseSettings):
     llm_url: str = ""
     llm_model: str = ""
     llm_key: SecretStr | None = None
-
-
-class Start(BaseModel):
-    type: Literal["start"]
-    consent: Literal[True]  # the complaint details may be used
-    recording: bool
-    training: bool
-    language: Language
-
-
-class Text(BaseModel):
-    type: Literal["text"]
-    words: str = Field(max_length=2000)
-
-
-class Stop(BaseModel):
-    type: Literal["stop"]
-
-
-MESSAGE: TypeAdapter[Text | Stop] = TypeAdapter(Annotated[Text | Stop, Field(discriminator="type")])
+    # Neha's hearing and speaking (apps/speech). Empty means callers type.
+    speech_url: str = ""
+    speech_key: SecretStr | None = None
+    vad_model: str = ""  # the Silero file; empty means she listens to loudness only
+    # Telephone calls from Exotel. Empty means off. Exotel sends it as a password.
+    phone_stream_key: SecretStr | None = None
 
 
 class Service:
@@ -72,10 +63,14 @@ class Service:
         voice: Voice | None = None,
         origins: list[str] | None = None,
         most_calls: int = 50,
+        listener: Callable[[], Listener] = Loudness,
+        phone_key: str = "",
     ) -> None:
         self.core, self.model, self.ears, self.voice = core, model, ears, voice
         self.origins = origins or []
         self.most_calls = most_calls
+        self.listener = listener
+        self.phone_key = phone_key
         self.calls = 0
 
     def brain(self) -> Brain:
@@ -83,86 +78,119 @@ class Service:
             return Guided()
         return FreeTalk(self.model, {code: code.lower() for code in CATEGORY_WORDS})
 
+    @property
+    def busy(self) -> bool:
+        return self.core is None or self.calls >= self.most_calls
+
 
 class Call:
     """One call. Turns are handled one after another; new speech stops Neha's voice."""
 
-    def __init__(self, socket: WebSocket, service: Service, talk: Conversation) -> None:
-        self._socket, self._service, self._talk = socket, service, talk
-        self._turns = Turns()
-        self._work: asyncio.Queue[str | bytes] = asyncio.Queue(20)
+    def __init__(
+        self, line: Line, service: Service, talk: Conversation, recorder: Recorder | None = None
+    ) -> None:
+        self._line, self._service, self._talk = line, service, talk
+        self._recorder = recorder
+        self._turns = Turns(service.listener())
+        self._work: asyncio.Queue[Heard] = asyncio.Queue(20)
         self._speaking: asyncio.Task[None] | None = None
+        self._silent_at = 0.0  # when the caller has heard everything
 
     async def say(self, words: str) -> None:
-        await self._socket.send_json({"type": "say", "words": words})
-        await self._socket.send_json({"type": "card", **asdict(self._talk.card)})
+        await self._line.say(words, self._talk.card)
         if self._service.voice is not None:
-            await self._quiet()
+            await self._hush()
             self._speaking = asyncio.create_task(self._speak(words))
 
     async def _speak(self, words: str) -> None:
-        if self._service.voice is not None:
-            sound = await self._service.voice.speak(words)
-            for at in range(0, len(sound), MOST_SOUND):
-                await self._socket.send_bytes(sound[at : at + MOST_SOUND])
+        voice = self._service.voice
+        if voice is None:
+            return
+        for sentence in sentences(words):
+            try:
+                sound = await voice.speak(sentence, self._talk.language)
+            except SpeechError as error:  # the words are still on the page
+                log.warning("Neha could not speak: %s", error)
+                return
+            self._silent_at = max(self._silent_at, time.monotonic()) + len(sound) / 2 / RATE
+            if self._recorder:
+                self._recorder.neha(sound)
+            await self._line.sound(sound)
 
-    async def _quiet(self) -> None:
+    async def _hush(self) -> None:
         if self._speaking is not None:
             self._speaking.cancel()
             await asyncio.gather(self._speaking, return_exceptions=True)
             self._speaking = None
 
     async def listen(self) -> None:
-        """Reads what the page sends, until it stops."""
-        while True:
-            message = await self._socket.receive()
-            if message["type"] == "websocket.disconnect":
-                return
-            if sound := message.get("bytes"):
-                if self._service.ears is None or len(sound) > MOST_SOUND:
-                    continue
-                before = self._turns.speaking
-                done = self._turns.add(sound)
-                if self._turns.speaking and not before:  # the caller interrupts
-                    await self._quiet()
-                    await self._socket.send_json({"type": "stop"})
-                for turn in done:
-                    self._put(turn)
+        """Reads what the caller sends, until the call stops."""
+        while (got := await self._line.next()) is not None:
+            if not isinstance(got, bytes):
+                self._put(got)
                 continue
-            try:
-                got = MESSAGE.validate_json(message.get("text") or "")
-            except ValidationError:
+            if self._service.ears is None:
                 continue
-            if isinstance(got, Stop):
-                return
-            self._put(got.words)
+            if self._recorder:
+                self._recorder.caller(got)
+            before = self._turns.speaking
+            done = self._turns.add(got)
+            if self._turns.speaking and not before:  # the caller interrupts
+                await self._hush()
+                self._silent_at = 0.0
+                if self._recorder:
+                    self._recorder.quiet()
+                await self._line.quiet()
+            for turn in done:
+                self._put(turn)
 
-    def _put(self, item: str | bytes) -> None:
+    def _put(self, item: Heard) -> None:
         with contextlib.suppress(asyncio.QueueFull):
             self._work.put_nowait(item)
 
+    async def _hear(self, item: Heard) -> str | None:
+        """What Neha answers."""
+        if isinstance(item, Key):
+            return await self._talk.press(item.digit)
+        if isinstance(item, bytes):
+            if self._service.ears is None:
+                return None
+            try:
+                item = await self._service.ears.hear(item, self._talk.language)
+            except SpeechError as error:
+                log.warning("Neha could not hear: %s", error)
+                return self._talk.text("again")
+            if not item.strip():
+                return None  # noise, not words
+            await self._line.heard(item)
+        return await self._talk.hear(item)
+
     async def answer(self) -> None:
         while True:
-            item = await self._work.get()
-            if isinstance(item, bytes):
-                if self._service.ears is None:
-                    continue
-                item = await self._service.ears.hear(item)
-                await self._socket.send_json({"type": "heard", "words": item})
-            await self.say(await self._talk.hear(item))
+            words = await self._hear(await self._work.get())
+            if words is not None:
+                await self.say(words)
             if self._talk.over:
+                await self._last_words()
                 return
 
+    async def _last_words(self) -> None:
+        """The line must not close while Neha is still speaking."""
+        if self._speaking is not None:
+            await asyncio.gather(self._speaking, return_exceptions=True)
+            await asyncio.sleep(min(max(self._silent_at - time.monotonic(), 0), 30))
+
     async def close(self) -> None:
-        await self._quiet()
+        await self._hush()
 
 
-async def run_call(socket: WebSocket, service: Service) -> None:
+async def web_call(socket: WebSocket, service: Service) -> None:
     await socket.accept()
     if socket.headers.get("origin") not in service.origins:
         await socket.close(4403)
         return
-    if service.core is None or service.calls >= service.most_calls:
+    core = service.core
+    if core is None or service.busy:
         await socket.close(1013)
         return
     service.calls += 1
@@ -175,27 +203,72 @@ async def run_call(socket: WebSocket, service: Service) -> None:
             return
         ip = socket.client.host if socket.client else "unknown"
         try:
-            call = await service.core.start(ip, start.recording, start.training)
+            call = await core.start(ip, start.recording, start.training, "WEBRTC")
         except CoreError as error:
             await socket.close(4429 if str(error) == "429" else 1013)
             return
-        await _talk(
-            socket, service, Conversation(service.core, call, start.language, service.brain())
-        )
+        talk = Conversation(core, call, start.language, service.brain())
+        keep = start.recording and service.ears is not None
+        await _talk(WebLine(socket), service, talk, Recorder() if keep else None)
     except WebSocketDisconnect:
         return
     finally:
         service.calls -= 1
 
 
-async def _talk(socket: WebSocket, service: Service, talk: Conversation) -> None:
-    core = service.core
-    if core is None:
-        return
-    began = time.monotonic()
-    call = Call(socket, service, talk)
+def from_exotel(header: str, key: str) -> bool:
+    """Exotel sends the name and password of the address that we gave it."""
     try:
-        await socket.send_json({"type": "ready", "sound": service.ears is not None})
+        given = base64.b64decode(header.removeprefix("Basic "), validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    return bool(key) and hmac.compare_digest(given, f"exotel:{key}".encode())
+
+
+async def phone_call(socket: WebSocket, service: Service) -> None:
+    """A telephone call. Neha must be able to hear and speak."""
+    core = service.core
+    if not from_exotel(socket.headers.get("authorization", ""), service.phone_key):
+        await socket.close(4403)
+        return
+    await socket.accept()
+    if core is None or service.busy or service.ears is None or service.voice is None:
+        await socket.close(1013)
+        return
+    service.calls += 1
+    try:
+        try:
+            async with asyncio.timeout(START_SECONDS):
+                while (message := await socket.receive_json()).get("event") != "start":
+                    pass
+            start = phone_start(message)
+        except (TimeoutError, ValueError, KeyError, TypeError, AttributeError):
+            await socket.close(4400)
+            return
+        number = phone_number(start.caller)
+        # A hidden number has no own limit; the limit for all calls still holds.
+        who = number or start.call
+        try:
+            call = await core.start(f"phone:{who}"[:64], False, False, "PSTN")
+        except CoreError as error:
+            await socket.close(4429 if str(error) == "429" else 1013)
+            return
+        talk = Conversation(core, call, "hi", service.brain(), agreed=False, caller=number)
+        talk.channel = "PSTN"
+        await _talk(PhoneLine(socket, start), service, talk, None)
+    except WebSocketDisconnect:
+        return
+    finally:
+        service.calls -= 1
+
+
+async def _talk(
+    line: Line, service: Service, talk: Conversation, recorder: Recorder | None
+) -> None:
+    began = time.monotonic()
+    call = Call(line, service, talk, recorder)
+    try:
+        await line.ready(service.ears is not None)
         await call.say(talk.hello())
         tasks = [asyncio.create_task(call.listen()), asyncio.create_task(call.answer())]
         try:
@@ -210,16 +283,24 @@ async def _talk(socket: WebSocket, service: Service, talk: Conversation) -> None
             error = task.exception()
             if error is not None:
                 log.warning("a call broke: %s", type(error).__name__)
-        with contextlib.suppress(RuntimeError, WebSocketDisconnect):
-            await socket.send_json({"type": "end"})
-            await socket.close()
+        await line.end()
     finally:
         await call.close()
         seconds = int(time.monotonic() - began)
-        try:
-            await core.finish(talk.call, talk.card.code, talk.transcript(), seconds)
-        except CoreError as error:
-            log.warning("a call was not saved: %s", error)
+        await _save(talk, recorder, seconds)
+
+
+async def _save(talk: Conversation, recorder: Recorder | None, seconds: int) -> None:
+    try:
+        await talk.core.finish(talk.call, talk.card.code, talk.transcript(), seconds)
+        if recorder is not None and talk.card.code:
+            sound = await asyncio.to_thread(recorder.pack)
+            if sound:
+                await talk.core.keep_sound(talk.call, sound)
+    except CoreError as error:
+        log.warning("a call was not saved: %s", error)
+    except Exception as error:  # the call itself went well
+        log.warning("the sound of a call was not saved: %s", type(error).__name__)
 
 
 def create_app(service: Service | None = None) -> FastAPI:
@@ -232,20 +313,40 @@ def create_app(service: Service | None = None) -> FastAPI:
         if settings.llm_url and settings.llm_model:
             llm_key = settings.llm_key.get_secret_value() if settings.llm_key else ""
             model = ModelServer(client, settings.llm_url, settings.llm_model, llm_key)
-        # Speech in and out come with JNN-029. Until then callers type.
-        service = Service(
-            core, model, origins=settings.allowed_origins, most_calls=settings.neha_most_calls
+        speech = None  # without it, callers type
+        if settings.speech_url and settings.speech_key:
+            speech = SpeechServer(
+                client, settings.speech_url, settings.speech_key.get_secret_value()
+            )
+        listener: Callable[[], Listener] = Loudness
+        if settings.vad_model:
+            model_file = Silero.load(settings.vad_model)
+            listener = partial(Silero, model_file)
+        phone_key = (
+            settings.phone_stream_key.get_secret_value() if settings.phone_stream_key else ""
         )
+        if phone_key and len(phone_key) < 32:
+            raise ValueError("JNN_PHONE_STREAM_KEY is too short")
+        service = Service(
+            core, model, speech, speech, settings.allowed_origins, settings.neha_most_calls,
+            listener, phone_key,
+        )  # fmt: skip
     running = service
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        ready = None
+        if isinstance(running.voice, SpeechServer):
+            ready = asyncio.create_task(running.voice.prepare())
         yield
+        if ready is not None:
+            ready.cancel()
+            await asyncio.gather(ready, return_exceptions=True)
         await client.aclose()
 
     application = FastAPI(
         title="Neha voice service",
-        version="0.2.0",
+        version="0.3.0",
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
@@ -258,7 +359,11 @@ def create_app(service: Service | None = None) -> FastAPI:
 
     @application.websocket("/voice/call")
     async def call(socket: WebSocket) -> None:
-        await run_call(socket, running)
+        await web_call(socket, running)
+
+    @application.websocket("/voice/phone")
+    async def phone(socket: WebSocket) -> None:
+        await phone_call(socket, running)
 
     return application
 

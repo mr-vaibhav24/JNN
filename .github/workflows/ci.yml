@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        app: [api, voice-ai]
+        app: [api, voice-ai, speech]
     defaults:
       run: { working-directory: "apps/${{ matrix.app }}" }
     steps:
@@ -48,7 +48,7 @@ jobs:
         run: pnpm audit --audit-level moderate
       - name: Known holes in the server's libraries
         run: |
-          for app in api voice-ai; do
+          for app in api voice-ai speech; do
             (cd apps/$app && uv export -q --locked --no-emit-project --format requirements-txt > /tmp/req.txt)
             uvx pip-audit -r /tmp/req.txt --disable-pip
           done

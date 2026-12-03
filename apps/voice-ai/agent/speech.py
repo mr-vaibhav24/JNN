@@ -1,0 +1,116 @@
+"""Connection to our own speech server (apps/speech): hearing and speaking (JNN-029).
+
+Callers' voices and words may only go to our own server, never to a free public one.
+"""
+
+import asyncio
+import io
+import logging
+import re
+import wave
+
+import httpx
+
+from agent.llm import checked
+from agent.neha import SAY
+from agent.tools import Language
+from agent.turns import RATE
+
+log = logging.getLogger("uvicorn.error")
+VOICES: dict[Language, str] = {"hi": "hf_alpha", "en": "af_heart"}
+MOST_BYTES = 8_000_000
+
+
+class SpeechError(Exception):
+    """Holds only a short code, never the caller's words."""
+
+
+def sentences(words: str) -> list[str]:
+    """Neha starts to speak after the first sentence is ready, not after all of them."""
+    parts = re.split(r"(?<=[।.?!])\s+", re.sub(r"\s+", " ", words).strip())
+    return [p for p in parts if p]
+
+
+# Neha's fixed sentences. Only these are kept, so nothing about a caller is.
+FIXED: dict[Language, list[str]] = {
+    language: sorted(
+        {s for words in texts.values() for s in sentences(words) if "{" not in s and "}" not in s}
+    )
+    for language, texts in SAY.items()
+}
+
+
+def to_wav(sound: bytes) -> bytes:
+    out = io.BytesIO()
+    with wave.open(out, "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(RATE)
+        file.writeframes(sound)
+    return out.getvalue()
+
+
+def from_wav(data: bytes) -> bytes:
+    try:
+        with wave.open(io.BytesIO(data)) as file:
+            if (file.getnchannels(), file.getsampwidth(), file.getframerate()) != (1, 2, RATE):
+                raise SpeechError("wrong sound")
+            return bytes(file.readframes(file.getnframes()))
+    except (wave.Error, EOFError):
+        raise SpeechError("not a WAV file") from None
+
+
+class SpeechServer:
+    """Neha's ears and voice."""
+
+    def __init__(self, client: httpx.AsyncClient, url: str, key: str) -> None:
+        self._client, self._url = client, checked(url)
+        self._headers = {"Authorization": f"Bearer {key}"}
+        self._kept: dict[tuple[Language, str], bytes] = {}
+
+    async def hear(self, sound: bytes, language: Language) -> str:
+        try:
+            answer = await self._client.post(
+                f"{self._url}/v1/audio/transcriptions",
+                headers=self._headers,
+                files={"file": ("call.wav", to_wav(sound), "audio/wav")},
+                data={"language": language},
+            )
+            if not answer.is_success:
+                raise SpeechError(f"status {answer.status_code}")
+            return str(answer.json()["text"])
+        except httpx.HTTPError as error:
+            raise SpeechError(type(error).__name__) from None
+        except (KeyError, TypeError, ValueError):
+            raise SpeechError("bad answer") from None
+
+    async def speak(self, words: str, language: Language) -> bytes:
+        kept = self._kept.get((language, words))
+        if kept is not None:
+            return kept
+        try:
+            answer = await self._client.post(
+                f"{self._url}/v1/audio/speech",
+                headers=self._headers,
+                json={"input": words, "voice": VOICES[language], "response_format": "wav"},
+            )
+        except httpx.HTTPError as error:
+            raise SpeechError(type(error).__name__) from None
+        if not answer.is_success or len(answer.content) > MOST_BYTES:
+            raise SpeechError(f"status {answer.status_code}")
+        sound = from_wav(answer.content)
+        if words in FIXED[language]:
+            self._kept[(language, words)] = sound
+        return sound
+
+    async def prepare(self) -> None:
+        """Gets the fixed sentences ready, so callers do not wait for them."""
+        for language, fixed in FIXED.items():
+            for words in fixed:
+                for _ in range(30):
+                    try:
+                        await self.speak(words, language)
+                        break
+                    except SpeechError as error:  # the speech server may still be starting
+                        log.warning("the speech server is not ready: %s", error)
+                        await asyncio.sleep(10)

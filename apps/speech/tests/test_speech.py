@@ -1,0 +1,200 @@
+"""The speech server with made-up ears and a made-up voice. The models are not needed."""
+
+import io
+import wave
+from types import SimpleNamespace
+from typing import Any
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+
+from speech import measure, wav
+from speech.ears import Whisper, clean, repeats
+from speech.main import create_app
+from speech.models import MODELS
+from speech.settings import Settings
+from speech.voice import pieces
+
+KEY = {"authorization": "Bearer " + "k" * 32}
+TONE = (np.sin(np.arange(16_000) / 20) * 0.5).astype(np.float32)
+
+
+class Ear:
+    def __init__(self) -> None:
+        self.heard: list[tuple[int, str]] = []
+
+    def hear(self, sound: wav.Sound, language: str) -> str:
+        self.heard.append((len(sound), language))
+        return "वार्ड बहत्तर"
+
+
+class Mouth:
+    def speak(self, words: str, voice: str, speed: float = 1.0) -> wav.Sound:
+        return TONE[: len(words) * 100]
+
+
+def client(key: str = "k" * 32) -> tuple[TestClient, Ear]:
+    ear = Ear()
+    settings = Settings(_env_file=None, speech_key=SecretStr(key))  # type: ignore[call-arg]
+    return TestClient(create_app(settings, ear, Mouth())), ear
+
+
+def send(http: TestClient, data: bytes, headers: dict[str, str] = KEY, **form: str) -> Any:
+    files = {"file": ("a.wav", data, "audio/wav")}
+    return http.post("/v1/audio/transcriptions", files=files, data=form, headers=headers)
+
+
+def test_hearing() -> None:
+    http, ear = client()
+    answer = send(http, wav.write(TONE, 8_000), language="en")
+    assert answer.json() == {"text": "वार्ड बहत्तर"}
+    assert send(http, wav.write(TONE)).status_code == 200
+    assert ear.heard == [(32_000, "en"), (16_000, "hi")]
+
+
+def test_speaking() -> None:
+    http, _ = client()
+    answer = http.post("/v1/audio/speech", json={"input": "नमस्ते"}, headers=KEY)
+    with wave.open(io.BytesIO(answer.content)) as file:
+        assert (file.getframerate(), file.getnchannels()) == (16_000, 1)
+        assert file.getnframes() == 600
+
+
+@pytest.mark.parametrize(
+    "headers", [{}, {"authorization": "Bearer wrong"}, {"authorization": "Bearer "}]
+)
+def test_without_the_key_nothing_works(headers: dict[str, str]) -> None:
+    http, ear = client()
+    assert send(http, wav.write(TONE), headers).status_code == 401
+    say = http.post("/v1/audio/speech", json={"input": "a"}, headers=headers)
+    assert say.status_code == 401 and ear.heard == []
+    empty, _ = client("")
+    assert send(empty, wav.write(TONE), headers).status_code == 401
+    assert http.get("/health").json() == {"status": "ok"}
+    assert http.get("/docs").status_code == 404 and http.get("/openapi.json").status_code == 404
+
+
+def stereo(rate: int, width: int, channels: int) -> bytes:
+    out = io.BytesIO()
+    with wave.open(out, "wb") as file:
+        file.setnchannels(channels)
+        file.setsampwidth(width)
+        file.setframerate(rate)
+        file.writeframes(bytes(width * channels * 100))
+    return out.getvalue()
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"", b"RIFF", b"\x00" * 500, wav.write(np.zeros(16_000 * 36, dtype=np.float32)),
+        stereo(16_000, 1, 1), stereo(16_000, 2, 3), stereo(4_000, 2, 1), stereo(96_000, 2, 1),
+    ],
+)  # fmt: skip
+def test_bad_sound_is_refused(data: bytes) -> None:
+    http, ear = client()
+    assert send(http, data).status_code == 422 and ear.heard == []
+
+
+def test_two_voices_become_one() -> None:
+    assert len(wav.read(stereo(16_000, 2, 2))) == 100
+
+
+def test_too_much_is_refused() -> None:
+    http, _ = client()
+    assert send(http, bytes(4_100_000)).status_code == 413
+    for body in ({"input": ""}, {"input": "a" * 1001}, {"input": "a", "voice": "../x"}):
+        assert http.post("/v1/audio/speech", json=body, headers=KEY).status_code == 422
+    assert send(http, wav.write(TONE), language="fr").status_code == 422
+
+
+@pytest.mark.parametrize(("old", "new"), [(24_000, 16_000), (8_000, 16_000), (16_000, 8_000)])
+def test_changing_the_rate_keeps_the_tone(old: int, new: int) -> None:
+    tone = np.sin(2 * np.pi * 440 * np.arange(old) / old).astype(np.float32)
+    changed = wav.change_rate(tone, old, new)
+    wanted = np.sin(2 * np.pi * 440 * np.arange(new) / new)
+    assert abs(len(changed) - new) <= 1
+    assert np.abs(changed[200:-200] - wanted[: len(changed)][200:-200]).max() < 0.05
+
+
+def test_a_lower_rate_has_no_false_tones() -> None:
+    high = np.sin(2 * np.pi * 11_000 * np.arange(24_000) / 24_000).astype(np.float32)
+    assert np.abs(wav.change_rate(high, 24_000, 16_000)[100:-100]).max() < 0.1
+
+
+def test_sentences() -> None:
+    assert pieces("नमस्ते।  क्या हाल है? ठीक।") == ["नमस्ते।", "क्या हाल है?", "ठीक।"]
+    assert pieces("  ") == []
+
+
+def test_repeated_and_invented_words() -> None:
+    assert repeats("नहीं गलत है, " * 10) and not repeats("नहीं गलत है। नहीं गलत है।")
+    assert not repeats("मकान नंबर पैंतालीस, गली नंबर तीन, शिव मंदिर के पास, मानसरोवर, जयपुर")
+    assert clean("Thanks for watching!") == "" and clean("वार्ड बहत्तर") == "वार्ड बहत्तर"
+
+
+class FakeWhisper:
+    """Repeats itself when it gets less than 30 seconds."""
+
+    def __init__(self, loops: bool, sure: bool = True) -> None:
+        self.sizes: list[int] = []
+        self.loops, self.sure = loops, sure
+        self.model = self
+
+    def feature_extractor(self, sound: wav.Sound) -> Any:
+        self.sizes.append(len(sound) // 16_000)
+        return np.zeros((128, len(sound) // 160 + 1), dtype=np.float32)
+
+    def encode(self, features: Any, to_cpu: bool) -> str:
+        return "encoded"
+
+    def generate(self, *_: Any, **__: Any) -> list[Any]:
+        ids = list(range(500 if self.loops and self.sizes[-1] < 30 else 3))
+        no_speech, score = (0.0, -0.1) if self.sure else (0.9, -1.5)
+        return [SimpleNamespace(sequences_ids=[ids], scores=[score], no_speech_prob=no_speech)]
+
+
+class FakeWords:
+    sot_prev, no_timestamps, sot_sequence = 1, 2, (3, 4)
+
+    def encode(self, words: str) -> list[int]:
+        return [5]
+
+    def decode(self, ids: list[int]) -> str:
+        return "हाँ " * (50 if len(ids) > 3 else 1)
+
+
+def whisper(fake: FakeWhisper, speech: bool = True) -> Whisper:
+    made = Whisper.__new__(Whisper)
+    made._least, made._model, made._words = 10, fake, {"hi": FakeWords(), "en": FakeWords()}
+    made._has_speech = lambda _: [{"start": 0}] if speech else []
+    return made
+
+
+def test_a_short_piece_is_enough(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = FakeWhisper(loops=False)
+    assert whisper(fake).hear(TONE, "hi") == "हाँ" and fake.sizes == [10]
+
+
+def test_repeated_words_are_tried_again_with_all_30_seconds() -> None:
+    fake = FakeWhisper(loops=True)
+    assert whisper(fake).hear(TONE, "hi") == "हाँ" and fake.sizes == [10, 30]
+
+
+def test_silence_and_noise_give_no_words() -> None:
+    fake = FakeWhisper(loops=False, sure=False)
+    assert whisper(fake).hear(TONE, "hi") == ""
+    assert whisper(fake, speech=False).hear(TONE, "hi") == ""
+    assert whisper(fake).hear(TONE[:1000], "hi") == "" and fake.sizes == [10]
+
+
+def test_model_versions_are_fixed() -> None:
+    assert all(len(m.version) == 40 and int(m.version, 16) for m in MODELS.values())
+
+
+def test_counting_wrong_words() -> None:
+    assert measure.wrong_words(["a", "b", "c"], ["a", "x", "c", "d"]) == 2
+    assert measure.plain("हाँ जी, सही है।") == ["हाँ", "जी", "सही", "है"]
+    assert len(measure.phone_line(TONE, 1)) == len(TONE)

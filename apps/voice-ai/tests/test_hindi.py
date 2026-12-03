@@ -60,3 +60,42 @@ def test_codes_and_categories() -> None:
     assert hindi.category("gali ki light band hai") == "LIGHT"
     assert hindi.category("कुत्ता मरा पड़ा है") == "DEAD"
     assert hindi.category("namaste") is None
+
+
+def test_every_spelling_means_one_number() -> None:
+    seen: dict[str, int] = {}
+    for number, words in enumerate(hindi.NUMBERS):
+        for word in words.split():
+            if not word.isascii():
+                assert seen.setdefault(hindi.plain(word), number) == number, word
+
+
+@pytest.mark.parametrize("words", ["वार्ड बहत्तर", "वार्ड नंबर बहत्र।", "वार्ड बहत्तरे", "वाल्ड बहतर।"])
+def test_spellings_of_speech_models(words: str) -> None:
+    assert hindi.ward_number(words) == 72
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "नौ आठ सात छह पाँच चार तीन दो एक शून्य", "नव, आठ, साथ, छेह, पान्च, चार, तीन, दो, एक, शून्य।",
+        "9, 8, 7, 6, 5, 4, 3, 2, 1, 0", "98765 43210",
+        "नो, आठ, साथ, छेह, पांच, चार, तीन, दो, एक, शून्य।",
+    ],
+)  # fmt: skip
+def test_phone_numbers_of_speech_models(words: str) -> None:
+    assert hindi.phone_number(words) == "9876543210"
+
+
+@pytest.mark.parametrize(
+    ("words", "said"),
+    [
+        ("हां जी, सही है।", True),
+        ("हाँ", True),
+        ("नहीं, यह गलत है।", False),
+        ("नही", False),
+        ("पता", None),
+    ],
+)
+def test_yes_and_no_of_speech_models(words: str, said: bool | None) -> None:
+    assert hindi.yes_or_no(words) is said

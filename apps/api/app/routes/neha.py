@@ -7,6 +7,7 @@ does not pass it on. It offers exactly what Neha's three tools need, and nothing
 import hmac
 import json
 import re
+import secrets
 from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -36,10 +37,15 @@ internal = APIRouter(prefix="/internal/neha", dependencies=[Depends(voice_servic
 router = APIRouter(prefix="/api/v1", tags=["calls"])
 
 
+Channel = Literal["WEBRTC", "PSTN"]  # the website, or the telephone
+MOST_SOUND = 8_000_000  # bytes: far more than ten minutes
+
+
 class CallStart(BaseModel):
-    ip: str = Field(max_length=64)
+    ip: str = Field(max_length=64)  # on the telephone: the caller's number. Saved only as a hash.
     recording: bool
     training: bool
+    channel: Channel = "WEBRTC"
 
 
 class CallId(BaseModel):
@@ -61,6 +67,7 @@ class NehaTicket(BaseModel):
     address: Annotated[str, words(3, 300)]
     consent: Literal[True]
     language: Literal["en", "hi"]
+    channel: Channel = "WEBRTC"
 
 
 class CallEnd(BaseModel):
@@ -87,8 +94,8 @@ async def start(body: CallStart, services: ServicesDep) -> CallId:
     await services.limit(public, "call-ip", body.ip, 10, 3600)
     async with session(public) as db:
         found = await db.execute(
-            text("SELECT jnn.call_start(:recording, :training)"),
-            {"recording": body.recording, "training": body.training},
+            text("SELECT jnn.call_start(:recording, :training, :channel)"),
+            body.model_dump(include={"recording", "training", "channel"}),
         )
         return CallId(id=found.scalar_one())
 
@@ -136,7 +143,7 @@ async def create_guest_ticket(body: NehaTicket, services: ServicesDep) -> Receip
                 "SELECT jnn.submit_complaint(:call, :name, :enc, :hash, :ward,"
                 " (SELECT id FROM jnn.categories WHERE code = :category AND level = 1),"
                 " NULL, NULL, :description, NULL, :address, NULL, NULL,"
-                " 'VOICE_AI_WEB', 'MEDIUM', false, 'test-v1', :language)"
+                " CAST(:source AS jnn.ticket_source), 'MEDIUM', false, 'test-v1', :language)"
             ),
             {
                 **body.model_dump(include={"call", "name", "category", "description", "address"}),
@@ -144,6 +151,7 @@ async def create_guest_ticket(body: NehaTicket, services: ServicesDep) -> Receip
                 "hash": services.vault.keyed_hash("mobile", mobile),
                 "ward": body.ward_id,
                 "language": body.language,
+                "source": "VOICE_AI_PSTN" if body.channel == "PSTN" else "VOICE_AI_WEB",
             },
         )
         return Receipt(ticket_code=found.scalar_one())
@@ -176,6 +184,31 @@ async def finish(call: UUID, body: CallEnd, services: ServicesDep) -> Status:
                 "seconds": body.seconds,
             },
         )
+    return Status(status="OK")
+
+
+@internal.post("/calls/{call}/sound")
+async def keep_sound(call: UUID, request: Request, services: ServicesDep) -> Status:
+    """The database decides: only with consent, and only if a complaint was filed."""
+    if services.storage is None:
+        raise HTTPException(503, "photos_not_available")
+    data = bytearray()
+    async for piece in request.stream():
+        data += piece
+        if len(data) > MOST_SOUND:
+            raise HTTPException(413, "too_big")
+    if not data.startswith(b"OggS"):
+        raise HTTPException(422, "bad_sound")
+    key = f"calls/{secrets.token_hex(32)}.ogg"
+    await run_in_threadpool(services.storage.save, key, bytes(data))
+    async with session(services.engines.public) as db:
+        found = await db.execute(
+            text("SELECT jnn.call_sound(:call, :key)"), {"call": call, "key": key}
+        )
+        kept = bool(found.scalar_one())
+    if not kept:
+        await run_in_threadpool(services.storage.delete, key)
+        raise HTTPException(409, "wrong_status")
     return Status(status="OK")
 
 

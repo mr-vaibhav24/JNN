@@ -171,3 +171,79 @@ def test_voice_lab(api: TestClient) -> None:
     sql("SELECT jnn._erase_ticket(%s)", number)
     assert sql("SELECT count(*) FROM jnn.call_reviews WHERE call_id = %s", good)[0][0] == 0
     assert api.post("/api/v1/dev/calls/export", headers=dev).text == ""
+
+
+# ---------- telephone calls and recordings ----------
+OGG = b"OggS" + b"TEST sound"
+
+
+def keep(api: TestClient, call: str, data: bytes = OGG, headers: dict[str, str] = KEY) -> int:
+    answer = api.post(f"{N}/calls/{call}/sound", headers=headers, content=data)
+    return int(answer.status_code)
+
+
+def calls_saved() -> list[str]:
+    return [k for k in storage.files if k.startswith("calls/")]
+
+
+@pytest.mark.database
+def test_the_sound_of_a_call_is_kept_with_consent(api: TestClient) -> None:
+    call, filed = whole_call(api)
+    before = len(calls_saved())
+    assert keep(api, call) == 200
+    assert keep(api, call) == 409  # only once
+    assert len(calls_saved()) == before + 1
+    parshad = login(api, "parshad72")
+    (shown,) = api.get(f"/api/v1/staff/tickets/{filed}/calls", headers=parshad).json()
+    assert shown["has_audio"] is True
+    url = f"/api/v1/staff/calls/{call}/audio"
+    heard = api.get(url, headers=parshad)
+    assert heard.content == OGG and heard.headers["content-type"] == "audio/ogg"
+    assert api.get(url, headers=login(api, "parshad44")).status_code == 404
+    assert api.get(url, headers=login(api, "worker721")).status_code == 403
+
+
+@pytest.mark.database
+def test_sound_is_refused_without_consent_or_complaint(api: TestClient) -> None:
+    before = len(calls_saved())
+    no_consent = start(api, recording=False, ip=uuid4().hex)
+    code = ticket(api, no_consent).json()["ticket_code"]
+    assert finish(api, no_consent, code).status_code == 200
+    no_complaint = start(api, ip=uuid4().hex)
+    assert finish(api, no_complaint, None).status_code == 200
+    not_ended = start(api, ip=uuid4().hex)
+    ticket(api, not_ended)
+    old, _ = whole_call(api)
+    sql("UPDATE jnn.ai_calls SET ended_at = now() - interval '20 minutes' WHERE id = %s", old)
+    for call in (no_consent, no_complaint, not_ended, old, str(uuid4())):
+        assert keep(api, call) == 409
+    good, _ = whole_call(api)
+    for headers in ({}, {"Authorization": "Bearer x"}):
+        assert keep(api, good, headers=headers) == 401
+    assert keep(api, good, b"<html>") == 422 and keep(api, good, OGG + bytes(8_000_001)) == 413
+    assert len(calls_saved()) == before
+    with pytest.raises(Exception, match="wrong status"):
+        sql("SELECT jnn.call_sound(%s, 'complaints/x.jpg')", good)
+
+
+@pytest.mark.database
+def test_a_telephone_call(api: TestClient) -> None:
+    body = {"ip": "phone:6988888888", "recording": False, "training": False, "channel": "PSTN"}
+    call = api.post(f"{N}/calls", headers=KEY, json=body).json()["id"]
+    code = ticket(api, call, channel="PSTN").json()["ticket_code"]
+    assert finish(api, call, code).status_code == 200
+    row = sql(
+        "SELECT c.channel, t.source::text, c.ticket_id = t.id, c.transcript FROM jnn.ai_calls c"
+        " JOIN jnn.tickets t ON t.ticket_code = %s WHERE c.id = %s", code, call,
+    )  # fmt: skip
+    assert row == [("PSTN", "VOICE_AI_PSTN", True, None)]
+    wrong = {**body, "channel": "FAX"}
+    assert api.post(f"{N}/calls", headers=KEY, json=wrong).status_code == 422
+    # A website call cannot claim a telephone complaint.
+    other = start(api, ip=uuid4().hex)
+    mixed = ticket(api, other, channel="PSTN").json()["ticket_code"]
+    finish(api, other, mixed)
+    assert sql("SELECT ticket_id FROM jnn.ai_calls WHERE id = %s", other) == [(None,)]
+    for _ in range(10):
+        last = api.post(f"{N}/calls", headers=KEY, json=body).status_code
+    assert last == 429  # ten calls in one hour from one number

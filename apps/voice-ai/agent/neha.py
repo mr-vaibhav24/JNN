@@ -19,6 +19,7 @@ from pydantic import ValidationError
 
 from agent import hindi
 from agent.tools import (
+    Channel,
     CheckStatus,
     Core,
     CoreError,
@@ -59,6 +60,11 @@ SAY: dict[Language, dict[str, str]] = {
         "error": "माफ़ कीजिए, अभी काम नहीं हो पाया। कृपया शिकायत का फ़ॉर्म भरें।",
         "end": "बात लंबी हो गई। कृपया शिकायत का फ़ॉर्म भरें। धन्यवाद।",
         "again": "माफ़ कीजिए, समझ नहीं आया। कृपया फिर से बताएँ।",
+        "phone": (
+            "नमस्ते, मैं नेहा हूँ, कंप्यूटर सहायक। शिकायत दर्ज करने के लिए आपका नाम, नंबर और पता"
+            " रखा जाएगा। क्या आप सहमत हैं? हाँ बोलें या एक दबाएँ। अंग्रेज़ी के लिए दो दबाएँ।"
+        ),
+        "phone_bye": "ठीक है, कुछ भी नहीं रखा गया। धन्यवाद।",
     },
     "en": {
         "hello": "Hello, I am Neha, a computer helper. What is the problem or complaint number?",
@@ -83,6 +89,11 @@ SAY: dict[Language, dict[str, str]] = {
         "error": "Sorry, this did not work now. Please use the complaint form.",
         "end": "This call is long. Please use the complaint form. Thank you.",
         "again": "Sorry, I did not understand. Please say it again.",
+        "phone": (
+            "Hello, I am Neha, a computer helper. To file a complaint, your name, number and"
+            " address are kept. Do you agree? Say yes or press 1."
+        ),
+        "phone_bye": "All right, nothing was kept. Thank you.",
     },
 }
 STATUS: dict[Language, dict[str, str]] = {
@@ -153,12 +164,31 @@ class Conversation:
     over: bool = False
     turns: int = 0
     known: dict[int, int] = field(default_factory=dict)  # ward ids the server really gave us
+    agreed: bool = True  # on the website before the call; on the telephone Neha asks first
+    caller: str | None = None  # the number the caller rings from; read back like the rest
+    pressed: str = ""
+    channel: Channel = "WEBRTC"
 
     def text(self, key: str, /, **values: Any) -> str:
         return SAY[self.language][key].format(**values)
 
     def hello(self) -> str:
-        return self._keep("NEHA", self.text("hello"))
+        return self._keep("NEHA", self.text("hello" if self.agreed else "phone"))
+
+    async def press(self, digit: str) -> str | None:
+        """A key on the telephone. Says nothing while a number is being pressed."""
+        if not self.agreed:
+            if digit == "2" and self.language == "hi":
+                self.language = "en"
+                return self.hello()
+            return await self.hear("haan") if digit == "1" else None
+        if self.waiting:
+            return await self.hear({"1": "haan", "2": "nahin"}.get(digit, "?"))
+        self.pressed = "" if digit in "*#" else self.pressed + digit
+        if len(self.pressed) < 10:
+            return None
+        number, self.pressed = self.pressed, ""
+        return await self.hear(number)
 
     async def hear(self, words: str) -> str:
         """One turn. Never raises because of the caller's words."""
@@ -170,6 +200,8 @@ class Conversation:
         if self.over or self.turns > MOST_TURNS:
             self.over = True
             return self._keep("NEHA", self.text("end"))
+        if not self.agreed:
+            return self._keep("NEHA", self._consent(words))
         try:
             if self.waiting:
                 return self._keep("NEHA", await self._decide(words))
@@ -178,6 +210,17 @@ class Conversation:
             log.warning("a tool failed: %s", error)
             return self._keep("NEHA", self.text("error"))
 
+    def _consent(self, words: str) -> str:
+        """Nothing is filed before a clear yes."""
+        said = hindi.yes_or_no(words)
+        if said is None and self.turns < 4:
+            return self.text("phone")
+        if said:
+            self.agreed = True
+            return self.text("problem")
+        self.over = True
+        return self.text("phone_bye")
+
     async def _decide(self, words: str) -> str:
         said = hindi.yes_or_no(words)
         ticket = self.card.ticket()
@@ -185,9 +228,9 @@ class Conversation:
             return self.text("yes_no")
         self.waiting = False
         if not said or ticket is None:
-            self.card = Card()
+            self.card, self.caller = Card(), None  # perhaps the number was wrong: ask for it
             return self.text("changed")
-        self.card.code = await self.core.create(self.call, ticket, self.language)
+        self.card.code = await self.core.create(self.call, ticket, self.language, self.channel)
         return self.text("done", code=hindi.spoken(self.card.code))
 
     def read_back(self) -> str:
@@ -255,7 +298,8 @@ class Guided:
             if len(name) < 2 or any(c.isdigit() for c in name):
                 return talk.text("name")
             card.name = name
-            return talk.text("mobile")
+            card.mobile = hindi.phone_number(talk.caller or "")
+            return talk.text("mobile") if card.mobile is None else talk.read_back()
         card.mobile = hindi.phone_number(words)
         return talk.text("mobile_again") if card.mobile is None else talk.read_back()
 

@@ -7,6 +7,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 Language = Literal["en", "hi"]
+Channel = Literal["WEBRTC", "PSTN"]  # the website, or the telephone
 
 
 class Strict(BaseModel):
@@ -78,11 +79,14 @@ class CoreError(Exception):
 
 
 class Core(Protocol):
-    async def start(self, ip: str, recording: bool, training: bool) -> UUID: ...
+    async def start(self, ip: str, recording: bool, training: bool, channel: Channel) -> UUID: ...
     async def wards(self, args: LookupWard) -> list[Ward]: ...
-    async def create(self, call: UUID, args: NewTicket, language: Language) -> str: ...
+    async def create(
+        self, call: UUID, args: NewTicket, language: Language, channel: Channel
+    ) -> str: ...
     async def status(self, code: str) -> dict[str, str] | None: ...
     async def finish(self, call: UUID, code: str | None, transcript: str, seconds: int) -> None: ...
+    async def keep_sound(self, call: UUID, sound: bytes) -> None: ...
 
 
 class HttpCore:
@@ -102,17 +106,20 @@ class HttpCore:
             raise CoreError(str(answer.status_code))
         return answer.json()
 
-    async def start(self, ip: str, recording: bool, training: bool) -> UUID:
-        body = {"ip": ip, "recording": recording, "training": training}
+    async def start(self, ip: str, recording: bool, training: bool, channel: Channel) -> UUID:
+        body = {"ip": ip, "recording": recording, "training": training, "channel": channel}
         return UUID((await self._post("/calls", body))["id"])
 
     async def wards(self, args: LookupWard) -> list[Ward]:
         found = await self._post("/ward", args.model_dump(exclude_none=True))
         return [Ward.model_validate(w) for w in found]
 
-    async def create(self, call: UUID, args: NewTicket, language: Language) -> str:
-        # The caller agreed on the page before the call could start.
-        body = {"call": str(call), "consent": True, "language": language, **args.model_dump()}
+    async def create(
+        self, call: UUID, args: NewTicket, language: Language, channel: Channel
+    ) -> str:
+        # The caller agreed on the page, or said yes on the telephone.
+        body = {"call": str(call), "consent": True, "language": language, "channel": channel}
+        body.update(args.model_dump())
         return str((await self._post("/tickets", body))["ticket_code"])
 
     async def status(self, code: str) -> dict[str, str] | None:
@@ -127,3 +134,15 @@ class HttpCore:
     async def finish(self, call: UUID, code: str | None, transcript: str, seconds: int) -> None:
         body = {"ticket_code": code, "transcript": transcript[:40_000], "seconds": seconds}
         await self._post(f"/calls/{call}/finish", body)
+
+    async def keep_sound(self, call: UUID, sound: bytes) -> None:
+        try:
+            answer = await self._client.post(
+                f"{self._url}/calls/{call}/sound",
+                content=sound,
+                headers={"Authorization": f"Bearer {self._key}", "Content-Type": "audio/ogg"},
+            )
+        except httpx.HTTPError as error:
+            raise CoreError(type(error).__name__) from None
+        if not answer.is_success:
+            raise CoreError(str(answer.status_code))

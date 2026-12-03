@@ -1,8 +1,9 @@
 """The whole city for admins: wards, Parshads, goals. Also ward events and server health."""
 
+import json
 import secrets
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, File, HTTPException, Path, Request, Response, UploadFile
@@ -58,6 +59,23 @@ class Profile(BaseModel):
     about: Annotated[str, words(0, 1000)]
 
 
+class ProfileShown(Profile):
+    photo: str | None
+
+
+class MapWard(BaseModel):
+    ward_no: int
+    zone_id: int
+    name: str
+    name_hi: str | None
+    rings: list[list[tuple[float, float]]]
+
+
+class WardMap(BaseModel):
+    official: bool
+    wards: list[MapWard]
+
+
 class Event(BaseModel):
     id: UUID
     title: str
@@ -101,6 +119,7 @@ class PublicWard(Stats):
     zone_hi: str | None
     parshad: str | None
     about: str | None
+    photo: str | None
     events: list[Event]
 
 
@@ -215,24 +234,54 @@ async def set_goal(ward: WardId, body: Goal, user: UserDep, services: ServicesDe
 
 # ---------- a Parshad's public page ----------
 @router.get("/staff/profile")
-async def profile(user: UserDep, services: ServicesDep) -> Profile:
+async def profile(user: UserDep, services: ServicesDep) -> ProfileShown:
     async with session(services.engines.app, user) as db:
         await manager(db)
-        about = (
+        row = (
             await db.execute(
                 text(
-                    "SELECT t.profile ->> 'about' FROM jnn.parshad_terms t"
+                    "SELECT t.profile ->> 'about' AS about, t.profile ->> 'photo' AS photo"
+                    " FROM jnn.parshad_terms t"
                     " WHERE t.user_id = jnn.ctx_user() AND t.during @> jnn.today_ist()"
                 )
             )
-        ).scalar()
-    return Profile(about=about or "")
+        ).first()
+    if row is None:
+        return ProfileShown(about="", photo=None)
+    return ProfileShown(about=row.about or "", photo=photo_id(row.photo))
+
+
+def photo_id(key: str | None) -> str | None:
+    """The name of a Parshad's photo without its folder."""
+    return key.removeprefix("parshads/").removesuffix(".jpg") if key else None
 
 
 @router.post("/staff/profile")
 async def set_profile(body: Profile, user: UserDep, services: ServicesDep) -> Status:
     async with session(services.engines.app, user) as db:
         await db.execute(text("SELECT jnn.set_profile(:about)"), {"about": body.about})
+    return Status(status="OK")
+
+
+@router.post("/staff/profile/photo", status_code=201)
+async def set_parshad_photo(
+    photo: Annotated[UploadFile, File()], user: UserDep, services: ServicesDep
+) -> Status:
+    """Everyone can see it on the ward page. The old one is deleted from storage."""
+    async with session(services.engines.app, user) as db:
+        if await manager(db) != "PARSHAD":
+            raise HTTPException(403, "not_allowed")
+    content = await photo.read(MAX_BYTES + 1)
+    key, _, _ = await services.save_photo("parshads", secrets.token_bytes(16), content)
+    async with session(services.engines.app, user) as db:
+        await db.execute(text("SELECT jnn.set_parshad_photo(:key)"), {"key": key})
+    return Status(status="OK")
+
+
+@router.post("/staff/profile/photo/delete")
+async def drop_parshad_photo(user: UserDep, services: ServicesDep) -> Status:
+    async with session(services.engines.app, user) as db:
+        await db.execute(text("SELECT jnn.set_parshad_photo(NULL)"))
     return Status(status="OK")
 
 
@@ -352,6 +401,10 @@ async def send_photo(db: AsyncSession, services: Services, event: UUID, photo: s
         "SELECT id FROM jnn.ward_events WHERE id = :id AND :key = ANY(photo_keys)",
         {"id": event, "key": key},
     )
+    return await picture(services, key)
+
+
+async def picture(services: Services, key: str) -> Response:
     if services.storage is None:
         raise HTTPException(503, "photos_not_available")
     data = await run_in_threadpool(services.storage.load, key)
@@ -397,7 +450,54 @@ async def public_ward(
             ),
             {"id": row.id},
         )
-        return PublicWard(**row._mapping, events=[Event(**e._mapping) for e in rows])
+        photo = await db.execute(text("SELECT jnn.parshad_photo(:no)"), {"no": number})
+        return PublicWard(
+            **row._mapping,
+            photo=photo_id(photo.scalar()),
+            events=[Event(**e._mapping) for e in rows],
+        )
+
+
+@router.get("/public/wards/{number}/photo/{photo}")
+async def public_parshad_photo(
+    number: Annotated[int, Path(gt=0, lt=10_000)], photo: PhotoId, services: ServicesDep
+) -> Response:
+    """Only the photo that the ward page shows now."""
+    async with session(services.engines.public) as db:
+        key = (await db.execute(text("SELECT jnn.parshad_photo(:no)"), {"no": number})).scalar()
+    if key != f"parshads/{photo}.jpg":
+        raise HTTPException(404, "not_found")
+    return await picture(services, key)
+
+
+@router.get("/public/map")
+async def ward_map(request: Request, response: Response, services: ServicesDep) -> WardMap:
+    """The borders of all wards, made simpler, only for drawing."""
+    await services.limit(services.engines.public, "city-ip", client_ip(request), 240, 60)
+    async with session(services.engines.public) as db:
+        rows = (await db.execute(text("SELECT * FROM jnn.ward_map()"))).all()
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return WardMap(
+        official=bool(rows) and not any("not official" in (r.source or "").lower() for r in rows),
+        wards=[
+            MapWard(
+                ward_no=r.ward_no,
+                zone_id=r.zone_id,
+                name=r.name,
+                name_hi=r.name_hi,
+                rings=rings(json.loads(r.border)),
+            )
+            for r in rows
+        ],
+    )
+
+
+def rings(border: dict[str, Any]) -> list[list[tuple[float, float]]]:
+    """All outlines of one ward, also of its holes."""
+    parts = border["coordinates"]
+    if border["type"] == "Polygon":
+        parts = [parts]
+    return [[(x, y) for x, y in ring] for part in parts for ring in part]
 
 
 @router.get("/public/events/{event}/photos/{photo}")

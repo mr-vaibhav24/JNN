@@ -1,6 +1,7 @@
 """Understands numbers and yes/no as people say them in Hindi, Hinglish and English."""
 
 import re
+import unicodedata
 
 # 0 to 99. Each word group: Devanagari first, then spellings in English letters.
 NUMBERS = [
@@ -48,10 +49,20 @@ def plain(word: str) -> str:
         for old, new in (("ee", "i"), ("oo", "u"), ("w", "v"), ("z", "j"), ("ph", "f")):
             word = word.replace(old, new)
         word = re.sub(r"([a-z])\1+", r"\1", word)
-    return word
+        return word
+    # Speech models write बहत्तर also as बहत्र or बहत्तरे.
+    word = unicodedata.normalize("NFD", word).replace("\u093c", "").replace("ँ", "ं")
+    word = re.sub(r"[नम]्(?=[क-ह])", "ं", word).replace("्", "")
+    word = re.sub(r"([क-ह])\1+", r"\1", word)
+    return word[:-1] if len(word) > 4 and word.endswith("े") else word
 
 
 VALUES = {plain(w): n for n, words in enumerate(NUMBERS) for w in words.split()}
+# Only inside a phone number: these are also normal words.
+IN_PHONE = {plain(w): n for w, n in (
+    ("साथ", 7), ("सात", 7), ("आट", 8), ("आठ", 8), ("नव", 9), ("नो", 9), ("छेह", 6), ("चहे", 6), ("छे", 6),
+    ("शुन्य", 0), ("शून्या", 0), ("शूनिया", 0), ("ओ", 0), ("एक", 1), ("इक", 1), ("चर", 4), ("पाज", 5),
+)}  # fmt: skip
 VALUES.update({plain(w): n for w, n in (("saath", 60), ("sath", 60), ("saat", 7))})
 
 
@@ -97,15 +108,15 @@ def ward_number(text: str) -> int | None:
 def phone_number(text: str) -> str | None:
     """A mobile number said in digits, pairs or words: "nau aath double saat ..."."""
     out, repeat = "", 1
-    for word in digits(text).replace("-", " ").split():
+    for word in re.sub(r"[-,]", " ", digits(text)).split():
         key = plain(word)
         if key in REPEAT:
             repeat = REPEAT[key]
             continue
         if re.fullmatch(r"\+?\d+", key):
             part = key.lstrip("+")
-        elif key in VALUES:
-            part = str(VALUES[key])
+        elif key in IN_PHONE or key in VALUES:
+            part = str(IN_PHONE.get(key, VALUES.get(key)))
         else:
             continue
         out += part * repeat
@@ -119,10 +130,10 @@ def phone_number(text: str) -> str | None:
 
 def yes_or_no(text: str) -> bool | None:
     """None if it is not clear. A "no" anywhere wins, so nothing is done by mistake."""
-    words = [w.lower().strip(".,!?।") for w in text.split()]
-    if any(w in NO for w in words):
+    words = {plain(w) for w in text.split()}
+    if words & {plain(w) for w in NO}:
         return False
-    return True if any(w in YES for w in words) else None
+    return True if words & {plain(w) for w in YES} else None
 
 
 def ticket_code(text: str) -> str | None:
