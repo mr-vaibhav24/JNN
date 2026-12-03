@@ -544,5 +544,6 @@
   "tabWait": "इंतज़ार",
   "tabDone": "पूरे",
   "noTasksTab": "यहाँ कुछ नहीं है।",
-  "tasksShort": "काम"
+  "tasksShort": "काम",
+  "action_LAB_HEARD": "वॉइस लैब में कॉल सुनी"
 }

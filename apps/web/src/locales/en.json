@@ -544,5 +544,6 @@
   "tabWait": "Waiting",
   "tabDone": "Finished",
   "noTasksTab": "Nothing here.",
-  "tasksShort": "Tasks"
+  "tasksShort": "Tasks",
+  "action_LAB_HEARD": "Listened to a call in the voice lab"
 }

@@ -3,17 +3,18 @@
 import { useState, type FormEvent } from "react";
 import { Badge, Button, Card, control } from "@/components/polaris/ui";
 import { ErrorNote, showTime } from "@/components/public-page";
-import { api, errorText } from "@/lib/api";
+import { api, errorText, loadFile } from "@/lib/api";
 import { useText } from "@/lib/browser";
 import { getMessages } from "@/lib/messages";
 
-type Call = { id: string; at: string; transcript: string; corrected: string | null; usable: boolean | null };
+type Call = { id: string; at: string; transcript: string; corrected: string | null; usable: boolean | null; has_audio: boolean };
 
 /** Developers correct calls whose callers agreed to training. Every opening and download is recorded. */
 export default function VoiceLabPage() {
   const { locale } = useText();
   const t = getMessages("en"); // developer pages are in English
   const [calls, setCalls] = useState<Call[] | null>(null);
+  const [sounds, setSounds] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,6 +28,10 @@ export default function VoiceLabPage() {
     }
     setBusy(false);
   }
+  const play = (id: string) => run(async () => {
+    const url = URL.createObjectURL(await loadFile(`/dev/calls/${id}/audio`));
+    setSounds((old) => ({ ...old, [id]: url }));
+  });
   const load = async () => setCalls(await api<Call[]>("/dev/calls", { login: true }));
 
   function save(event: FormEvent<HTMLFormElement>, call: string) {
@@ -62,6 +67,7 @@ export default function VoiceLabPage() {
         <Card key={c.id} title={showTime(c.at, locale)}>
           <form key={c.corrected} className="flex flex-col gap-3 text-sm" onSubmit={(e) => save(e, c.id)}>
             <span><Badge tone={c.usable === null ? "todo" : c.usable ? "closed" : "neutral"}>{c.usable === null ? "Not checked" : c.usable ? "Good for training" : "Do not use"}</Badge></span>
+            {sounds[c.id] ? <audio controls src={sounds[c.id]} /> : c.has_audio ? <div><Button disabled={busy} onClick={() => play(c.id)}>Listen</Button></div> : null}
             <p className="whitespace-pre-wrap rounded-lg bg-subdued p-3">{c.transcript}</p>
             <textarea aria-label="Corrected words" className={`${control} w-full py-2`} name="words" rows={8} required maxLength={40000} defaultValue={c.corrected ?? c.transcript} />
             <label className="flex gap-2"><input type="checkbox" name="usable" defaultChecked={c.usable ?? false} /> Good for training</label>

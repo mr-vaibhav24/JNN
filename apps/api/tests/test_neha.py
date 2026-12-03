@@ -149,6 +149,15 @@ def test_voice_lab(api: TestClient) -> None:
         assert api.post("/api/v1/dev/calls/export", headers=who).status_code == 403
     calls = {c["id"]: c for c in api.get("/api/v1/dev/calls", headers=dev).json()}
     assert calls[good]["transcript"] == "TEST call ##########" and private not in calls
+    assert calls[good]["has_audio"] is False
+    storage.files["calls/lab.ogg"] = b"TEST lab sound"
+    for one in (good, private):
+        sql("UPDATE jnn.ai_calls SET audio_key = 'calls/lab.ogg' WHERE id = %s", one)
+    heard = f"/api/v1/dev/calls/{good}/audio"
+    assert api.get(heard, headers=dev).content == b"TEST lab sound"
+    assert api.get(heard, headers=nigam).status_code == 403
+    assert api.get(f"/api/v1/dev/calls/{private}/audio", headers=dev).status_code == 404
+    assert sql("SELECT count(*) FROM jnn.audit_log WHERE action = 'LAB_HEARD'")[0][0] == 1
     body = {"transcript": "TEST right words 9876543210", "usable": True}
     refused = api.post(f"/api/v1/dev/calls/{private}/review", headers=dev, json=body)
     assert refused.status_code == 409

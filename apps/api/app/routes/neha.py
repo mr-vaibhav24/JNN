@@ -22,7 +22,7 @@ from app.database import session
 from app.routes.auth import mobile_or_422
 from app.routes.public import Code, Receipt, Status, WardMatch, words
 from app.routes.workspace import audit, manager
-from app.services import ServicesDep, UserDep
+from app.services import Services, ServicesDep, UserDep
 
 
 def voice_service(request: Request, services: ServicesDep) -> None:
@@ -207,6 +207,15 @@ async def ticket_calls(ticket: UUID, user: UserDep, services: ServicesDep) -> li
     return calls
 
 
+async def sound(services: Services, key: str) -> Response:
+    if services.storage is None:
+        raise HTTPException(503, "photos_not_available")
+    data = await run_in_threadpool(services.storage.load, key)
+    if data is None:
+        raise HTTPException(404, "not_found")
+    return Response(data, media_type="audio/ogg")
+
+
 @router.get("/staff/calls/{call}/audio")
 async def call_audio(call: UUID, user: UserDep, services: ServicesDep) -> Response:
     async with session(services.engines.app, user) as db:
@@ -219,12 +228,7 @@ async def call_audio(call: UUID, user: UserDep, services: ServicesDep) -> Respon
         if key is None:
             raise HTTPException(404, "not_found")
         await audit(db, "CALL_HEARD", "call", str(call))
-    if services.storage is None:
-        raise HTTPException(503, "photos_not_available")
-    data = await run_in_threadpool(services.storage.load, str(key))
-    if data is None:
-        raise HTTPException(404, "not_found")
-    return Response(data, media_type="audio/ogg")
+    return await sound(services, str(key))
 
 
 # ---------- developers: training data (JNN-035) ----------
@@ -234,6 +238,7 @@ class LabCall(BaseModel):
     transcript: str
     corrected: str | None
     usable: bool | None
+    has_audio: bool
 
 
 class Review(BaseModel):
@@ -259,7 +264,8 @@ async def lab_rows(db: AsyncSession) -> list[Any]:
     """Only calls whose caller said yes to training."""
     rows = await db.execute(
         text(
-            "SELECT c.id, c.created_at AS at, c.transcript, r.transcript AS corrected, r.usable"
+            "SELECT c.id, c.created_at AS at, c.transcript, r.transcript AS corrected, r.usable,"
+            " c.audio_key IS NOT NULL AS has_audio"
             " FROM jnn.ai_calls c LEFT JOIN jnn.call_reviews r ON r.call_id = c.id"
             " WHERE c.training_consent AND c.transcript IS NOT NULL"
             " ORDER BY r.call_id IS NOT NULL, c.created_at LIMIT 200"
@@ -281,9 +287,27 @@ async def lab(user: UserDep, services: ServicesDep) -> list[LabCall]:
             transcript=hide_numbers(r.transcript),
             corrected=r.corrected,
             usable=r.usable,
+            has_audio=r.has_audio,
         )
         for r in rows
     ]
+
+
+@router.get("/dev/calls/{call}/audio")
+async def lab_audio(call: UUID, user: UserDep, services: ServicesDep) -> Response:
+    """Only when the caller said yes to training."""
+    async with session(services.engines.app, user) as db:
+        await developer(db)
+        key = (
+            await db.execute(
+                text("SELECT audio_key FROM jnn.ai_calls WHERE id = :call AND training_consent"),
+                {"call": call},
+            )
+        ).scalar()
+        if key is None:
+            raise HTTPException(404, "not_found")
+        await audit(db, "LAB_HEARD", "call", str(call))
+    return await sound(services, str(key))
 
 
 @router.post("/dev/calls/{call}/review")
