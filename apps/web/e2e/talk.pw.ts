@@ -1,4 +1,4 @@
-import { expect, file, login, menu, test } from "./helpers";
+import { expect, file, login, menu, sayYes, test } from "./helpers";
 
 test.use({ permissions: ["geolocation", "microphone"], launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } });
 
@@ -24,7 +24,6 @@ test("staff chat: news arrives without reloading the page", async ({ page, brows
 });
 
 test("a survey is made, answered and closed", async ({ page, browser }) => {
-  page.on("dialog", (d) => void d.accept());
   await login(page, "parshad44");
   await menu(page, "Surveys");
   await page.getByRole("button", { name: "New survey" }).click();
@@ -53,6 +52,7 @@ test("a survey is made, answered and closed", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Results" }).click();
   await expect(page.getByText("Dirty: 1 (100%)")).toBeVisible();
   await page.getByRole("button", { name: "Close survey" }).click();
+  await sayYes(page);
   await expect(page.getByText("Closed", { exact: true })).toBeVisible();
   await citizen.reload();
   await expect(citizen.getByText("This survey is closed or does not exist.")).toBeVisible();

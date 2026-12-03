@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { Badge, Button, Card, control, Empty, Field, Loading, PageHead } from "@/components/polaris/ui";
-import { useToast } from "@/components/polaris/toast";
-import { ErrorNote } from "@/components/public-page";
+import { Badge, Button, Card, Check, Empty, Fact, Field, FilePick, FormEnd, Loading, PageHead, Tip, control } from "@/components/polaris/ui";
+import { useAsk, useToast } from "@/components/polaris/toast";
+import { ErrorNote, showDay } from "@/components/public-page";
 import { api, errorText, loadFile } from "@/lib/api";
 import { shrinkPhoto, useText } from "@/lib/browser";
 import { useStaff } from "../context";
@@ -15,9 +15,10 @@ const wide = `${control} w-full`;
 const MOST_PHOTOS = 6;
 
 export default function EventsPage() {
-  const { t } = useText();
+  const { t, locale } = useText();
   const { me, admin, query, ward } = useStaff();
   const toast = useToast();
+  const ask = useAsk();
   const [list, setList] = useState<Event[] | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [editing, setEditing] = useState<Event | "new" | null>(null);
@@ -85,54 +86,54 @@ export default function EventsPage() {
       <ErrorNote text={error} />
       {profile && me.ward_no ? <MyPhoto ward={me.ward_no} photo={profile.photo} run={run} busy={busy} /> : null}
       {profile ? (
-        <Card title={t.aboutMe}>
-          <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); const text = String(new FormData(e.currentTarget).get("about")); void run(() => api("/staff/profile", { login: true, body: { about: text } })); }}>
-            <textarea aria-label={t.aboutMe} className={wide} name="about" rows={4} maxLength={1000} defaultValue={profile.about} />
+        <Card icon="user" title={t.aboutMe}>
+          <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); const text = String(new FormData(e.currentTarget).get("about")); void run(() => api("/staff/profile", { login: true, body: { about: text } })); }}>
+            <textarea aria-label={t.aboutMe} className={`${wide} py-2.5`} name="about" rows={4} maxLength={1000} defaultValue={profile.about} />
             <p className="text-sm text-ink-2">{t.publicWarning}</p>
             <div><Button type="submit" disabled={busy}>{t.save}</Button></div>
           </form>
         </Card>
       ) : null}
       {editing ? (
-        <Card title={old ? old.title : t.addEvent}>
-          <form key={old?.id ?? "new"} className="flex flex-col gap-3" onSubmit={save}>
+        <Card icon="news" title={old ? old.title : t.addEvent}>
+          <form key={old?.id ?? "new"} className="flex flex-col gap-4" onSubmit={save}>
             <Field label={t.eventTitle}><input className={wide} name="title" required minLength={3} maxLength={150} defaultValue={old?.title} /></Field>
-            <Field label={t.eventText}><textarea className={wide} name="description" rows={4} required minLength={3} maxLength={3000} defaultValue={old?.description} /></Field>
+            <Field label={t.eventText}><textarea className={`${wide} py-2.5`} name="description" rows={4} required minLength={3} maxLength={3000} defaultValue={old?.description} /></Field>
             <Field label={t.eventDate}><input className={wide} name="event_date" type="date" required defaultValue={old?.event_date} /></Field>
-            <label className="flex gap-2 text-sm"><input type="checkbox" name="is_published" defaultChecked={old?.is_published} /> {t.publish}</label>
+            <Check name="is_published" defaultChecked={old?.is_published}>{t.publish}</Check>
             <p className="text-sm text-ink-2">{t.publicWarning}</p>
-            <Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{t.save}</Button>
-            <Button onClick={() => setEditing(null)}>{t.back}</Button>
+            <FormEnd>
+              <Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{t.save}</Button>
+              <Button onClick={() => setEditing(null)}>{t.back}</Button>
+            </FormEnd>
           </form>
         </Card>
-      ) : admin && !ward ? <p className="text-sm">{t.openWardForEvent}</p> : null}
+      ) : admin && !ward ? <Tip>{t.openWardForEvent}</Tip> : null}
       {list === null ? (error ? null : <Loading text={t.wait} />) : list.length === 0 ? <Empty icon="news" text={t.noEvents} /> : null}
       {list?.map((e) => (
-        <Card key={e.id} title={e.title}>
-          <div className="flex flex-col gap-3 text-sm">
-            <span className="flex flex-wrap items-center gap-2 text-ink-2">
-              {t.ward} {e.ward_no} · {e.event_date} <Badge tone={e.is_published ? "closed" : "neutral"}>{e.is_published ? t.published : t.draft}</Badge>
+        <Card key={e.id} icon="news" title={e.title}>
+          <div className="flex flex-col gap-4 text-sm">
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-2 text-ink-2">
+              <Fact icon="map">{t.ward} {e.ward_no}</Fact><Fact icon="calendar">{showDay(e.event_date, locale)}</Fact><Badge tone={e.is_published ? "closed" : "neutral"}>{e.is_published ? t.published : t.draft}</Badge>
             </span>
             <p className="whitespace-pre-wrap">{e.description}</p>
             {e.photos.length > 0 ? (
-              <ul className="grid grid-cols-2 gap-2 md:grid-cols-4">
+              <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {e.photos.map((p, n) => (
-                  <li key={p} className="flex flex-col gap-1">
+                  <li key={p} className="flex flex-col gap-2">
                     <Picture path={`/staff/events/${e.id}/photos/${p}`} alt={`${e.title} ${n + 1}`} />
-                    <Button disabled={busy} onClick={() => { if (window.confirm(t.deletePhotoAsk)) void run(() => api(`/staff/events/${e.id}/photos/${p}/delete`, { login: true, method: "POST" })); }}>{t.deletePhoto}</Button>
+                    <Button disabled={busy} onClick={async () => { if (await ask(t.deletePhotoAsk)) void run(() => api(`/staff/events/${e.id}/photos/${p}/delete`, { login: true, method: "POST" })); }}>{t.deletePhoto}</Button>
                   </li>
                 ))}
               </ul>
             ) : null}
             {e.photos.length < MOST_PHOTOS ? (
-              <label className="flex flex-col gap-1"><span className="font-medium">{t.addPhoto}</span>
-                <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(x) => void addPhoto(e.id, x)} />
-              </label>
+              <FilePick text={t.addPhoto} disabled={busy} onChange={(x) => void addPhoto(e.id, x)} />
             ) : null}
-            <span className="flex gap-2">
+            <FormEnd>
               <Button disabled={busy} onClick={() => { setEditing(e); window.scrollTo(0, 0); }}>{t.edit}</Button>
-              <Button kind="danger" disabled={busy} onClick={() => { if (window.confirm(t.deleteEventAsk)) void run(() => api(`/staff/events/${e.id}/delete`, { login: true, method: "POST" })); }}>{t.deleteEvent}</Button>
-            </span>
+              <Button kind="danger" disabled={busy} onClick={async () => { if (await ask(t.deleteEventAsk)) void run(() => api(`/staff/events/${e.id}/delete`, { login: true, method: "POST" })); }}>{t.deleteEvent}</Button>
+            </FormEnd>
           </div>
         </Card>
       ))}
@@ -154,5 +155,5 @@ function Picture({ path, alt }: { path: string; alt: string }) {
     return () => { active = false; if (made) URL.revokeObjectURL(made); };
   }, [path]);
   // eslint-disable-next-line @next/next/no-img-element -- a private file from our own server
-  return url ? <img src={url} alt={alt} className="aspect-square w-full rounded-lg object-cover" /> : <span className="aspect-square rounded-lg bg-subdued" />;
+  return url ? <img src={url} alt={alt} className="aspect-square w-full rounded-xl object-cover" /> : <span className="aspect-square rounded-xl bg-subdued" />;
 }

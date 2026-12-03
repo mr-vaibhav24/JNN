@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Icon } from "@/components/icon";
-import { Button, control, Field } from "@/components/polaris/ui";
+import { Icon, type IconName } from "@/components/icon";
+import { ArchIcon, Button, control, Field, Timeline } from "@/components/polaris/ui";
 import { useToast } from "@/components/polaris/toast";
 import { ErrorNote, label, showTime, StatusBadge } from "@/components/public-page";
 import { api, errorText, loadFile } from "@/lib/api";
 import { useText } from "@/lib/browser";
 import { isOpen } from "@/lib/board";
+import { eventIcon, kindIcon } from "@/lib/kinds";
 import { Calls } from "./calls";
 import { useStaff } from "./context";
 import type { Ticket } from "./page";
@@ -46,7 +47,7 @@ function usePhoto(id: string): string {
 function PhotoView({ id, name }: { id: string; name: string }) {
   const url = usePhoto(id);
   // eslint-disable-next-line @next/next/no-img-element
-  return <figure className="text-xs text-ink-2">{url ? <img src={url} alt={name} className="h-36 w-full rounded-lg object-cover" /> : <div className="h-36 rounded-lg bg-subdued" />}{name}</figure>;
+  return <figure className="text-xs text-ink-2">{url ? <img src={url} alt={name} className="mb-1 h-36 w-full rounded-2xl object-cover" /> : <div className="mb-1 h-36 rounded-2xl bg-subdued" />}{name}</figure>;
 }
 
 /** Drag the line to see the place before and after the work. */
@@ -55,10 +56,10 @@ function Compare({ before, after }: { before: string; after: string }) {
   const [at, setAt] = useState(50);
   const old = usePhoto(before);
   const fresh = usePhoto(after);
-  if (!old || !fresh) return <div className="h-56 rounded-lg bg-subdued" />;
+  if (!old || !fresh) return <div className="h-56 rounded-2xl bg-subdued" />;
   return (
     <div>
-      <div className="relative h-56 overflow-hidden rounded-lg">
+      <div className="relative h-56 overflow-hidden rounded-2xl">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={fresh} alt={t.photo_AFTER} className="absolute inset-0 size-full object-cover" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -151,14 +152,16 @@ export function TicketDrawer({ ticket, start, canMove, close, changed }: Props) 
   const before = detail?.photos.find((p) => p.kind === "BEFORE");
   const after = detail?.photos.findLast((p) => p.kind === "AFTER");
   const others = detail?.photos.filter((p) => !before || !after || (p !== before && p !== after)) ?? [];
+  const act = (icon: IconName, text: string) => <span className="flex items-center gap-3 text-left"><Icon name={icon} size={18} />{text}</span>;
   const back = <Button onClick={() => { setPanel(""); setMain(null); }}>{t.back}</Button>;
   return (
-    <dialog ref={box} onClose={close} aria-label={ticket.ticket_code} className="drawer !my-0 !mr-0 h-dvh !max-h-none w-full max-w-3xl overflow-y-auto bg-card p-6 text-ink">
-      <div className="flex flex-col gap-4 text-sm">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-lg font-semibold">{ticket.ticket_code} · {name}</h2>
-          <Button onClick={() => box.current?.close()}>{t.close}</Button>
-        </div>
+    <dialog ref={box} onClose={close} aria-label={ticket.ticket_code} className="drawer !my-0 !mr-0 h-dvh !max-h-none w-full max-w-3xl overflow-y-auto bg-card text-ink sm:rounded-l-3xl">
+      <div className="sticky top-0 z-20 flex items-center gap-4 border-b border-line bg-wall px-5 py-4 sm:px-6">
+        <ArchIcon icon={kindIcon(ticket.category_en)} size={52} />
+        <h2 className="min-w-0 flex-1"><span className="block truncate text-lg leading-tight font-semibold text-brand">{name}</span><span className="font-mono text-sm font-normal text-ink-2">{ticket.ticket_code}</span></h2>
+        <Button onClick={() => box.current?.close()}>{t.close}</Button>
+      </div>
+      <div className="flex flex-col gap-4 p-5 text-sm sm:p-6">
         <ErrorNote text={error} />
         <div className="grid gap-5 md:grid-cols-[1fr_16rem]">
         <div className="order-2 flex min-w-0 flex-col gap-4 md:order-1">
@@ -170,32 +173,30 @@ export function TicketDrawer({ ticket, start, canMove, close, changed }: Props) 
           </div>
         ) : null}
         <Calls ticket={ticket.id} />
-        <h3 className="font-semibold">{t.timeline}</h3>
-        <ol className="flex flex-col gap-2 border-l-2 border-line pl-4">
-          {detail?.events.map((e, i) => (
-            <li key={i}>{label(t, "event", e.kind)}{e.actor ? ` · ${e.actor}` : ""}<br /><span className="text-ink-2">{showTime(e.at, locale)} {e.note}</span></li>
-          ))}
-        </ol>
+        <h3 className="text-base font-semibold">{t.timeline}</h3>
+        <Timeline items={(detail?.events ?? []).map((e) => ({ icon: eventIcon(e.kind), title: `${label(t, "event", e.kind)}${e.actor ? ` · ${e.actor}` : ""}`, text: `${showTime(e.at, locale)} ${e.note ?? ""}` }))} />
         </div>
-        <div className="order-1 flex h-fit flex-col gap-4 rounded-xl bg-subdued p-4 md:sticky md:top-0 md:order-2">
-        <p><StatusBadge status={ticket.status} /> {t.ward} {ticket.ward_no}</p>
-        <p className="flex gap-2"><Icon name="pin" size={18} /><span>{[ticket.address, ticket.colony, ticket.landmark].filter(Boolean).join(" · ")}</span></p>
-        <p className="flex gap-2"><Icon name="user" size={18} /><span>{t.workerName}: {detail?.worker ?? t.noWorker}</span></p>
-        {ticket.escalate_at && isOpen(ticket.status) ? <p className="flex gap-2"><Icon name="clock" size={18} /><span>{t.deadline}: {showTime(ticket.escalate_at, locale)}</span></p> : null}
-        {detail?.rating ? <p>{t.ratingShort}: {detail.rating}/5 {detail.feedback}</p> : null}
-        {contact ? <p>{contact.name} · <a className="inline-flex min-h-11 items-center underline" href={`tel:${contact.mobile}`}>{contact.mobile}</a></p> : (
-          <div><Button onClick={showContact}>{t.showContact}</Button> <span className="text-ink-2">{t.viewRecorded}</span></div>
-        )}
-        <div><Button onClick={openChat}>{t.chatAbout}</Button></div>
-        {isOpen(ticket.status) && panel === "" ? (
-          <div className="flex flex-wrap gap-2">
-            <Button kind="primary" onClick={() => setPanel("assign")}>{t.assign}</Button>
-            {canMove ? <Button onClick={() => setPanel("move")}>{t.move}</Button> : null}
-            <Button onClick={() => setPanel("merge")}>{t.merge}</Button>
-          </div>
-        ) : null}
+        <div className="order-1 flex h-fit flex-col gap-4 rounded-2xl bg-subdued p-5 md:sticky md:top-24 md:order-2">
+        <p className="flex flex-wrap items-center gap-2"><StatusBadge status={ticket.status} /> {t.ward} {ticket.ward_no}</p>
+        <p className="flex gap-3"><span className="text-rose"><Icon name="pin" size={18} /></span><span>{[ticket.address, ticket.colony, ticket.landmark].filter(Boolean).join(" · ")}</span></p>
+        <p className="flex gap-3"><span className="text-rose"><Icon name="user" size={18} /></span><span>{t.workerName}: {detail?.worker ?? t.noWorker}</span></p>
+        {ticket.escalate_at && isOpen(ticket.status) ? <p className="flex gap-3"><span className="text-rose"><Icon name="clock" size={18} /></span><span>{t.deadline}: {showTime(ticket.escalate_at, locale)}</span></p> : null}
+        {detail?.rating ? <p className="flex gap-3"><span className="text-[var(--gold)]"><Icon name="star" size={18} /></span><span>{t.ratingShort}: {detail.rating}/5 {detail.feedback}</span></p> : null}
+        <div className="flex flex-col gap-2 border-t border-line pt-4">
+          {contact ? <p className="rounded-xl bg-wall px-4 py-2 text-brand">{contact.name}<a className="flex min-h-11 items-center gap-3 font-semibold underline" href={`tel:${contact.mobile}`}><Icon name="phone" size={18} />{contact.mobile}</a></p> : (
+            <><Button onClick={showContact}>{act("phone", t.showContact)}</Button><span className="px-1 text-xs text-ink-2">{t.viewRecorded}</span></>
+          )}
+          <Button onClick={openChat}>{act("chat", t.chatAbout)}</Button>
+          {isOpen(ticket.status) && panel === "" ? (
+            <>
+              {canMove ? <Button onClick={() => setPanel("move")}>{act("map", t.move)}</Button> : null}
+              <Button onClick={() => setPanel("merge")}>{act("copy", t.merge)}</Button>
+              <Button kind="primary" onClick={() => setPanel("assign")}>{act("users", t.assign)}</Button>
+            </>
+          ) : null}
+        </div>
         {isOpen(ticket.status) && (panel === "assign" || panel === "move") ? (
-          <form key={panel} className="flex flex-col gap-3 border-t border-line pt-3" onSubmit={submit}>
+          <form key={panel} className="rise flex flex-col gap-3 border-t border-line pt-4" onSubmit={submit}>
             <Field label={panel === "assign" ? t.chooseWorker : t.moveTo}>
               <select className={wide} name="choice" required defaultValue="">
                 <option value="">{t.choose}</option>
@@ -204,13 +205,13 @@ export function TicketDrawer({ ticket, start, canMove, close, changed }: Props) 
                   : wards.filter((w) => w.ward_no !== ticket.ward_no).map((w) => <option key={w.id} value={w.id}>{w.ward_no} · {w.name}</option>)}
               </select>
             </Field>
-            <Field label={t.why}><textarea className={`${wide} py-2`} name="reason" rows={2} required minLength={3} maxLength={500} /></Field>
+            <Field label={t.why}><textarea className={`${wide} py-2.5`} name="reason" rows={2} required minLength={3} maxLength={500} /></Field>
             <Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{panel === "assign" ? t.assign : admin ? t.confirm : t.moveSend}</Button>
             {back}
           </form>
         ) : null}
         {isOpen(ticket.status) && panel === "merge" ? (
-          <div className="flex flex-col gap-3 border-t border-line pt-3">
+          <div className="rise flex flex-col gap-3 border-t border-line pt-4">
             {main ? (
               <>
                 <p>{t.mergeAsk} <strong>{ticket.ticket_code} → {main.ticket_code}</strong></p>
@@ -220,8 +221,8 @@ export function TicketDrawer({ ticket, start, canMove, close, changed }: Props) 
               <>
                 <p>{list === null ? t.wait : list.length ? t.mergeChoose : t.mergeNone}</p>
                 {list?.map((c) => (
-                  <button key={c.id} type="button" className="rounded-lg border border-line p-3 text-left" onClick={() => setMain(c)}>
-                    <strong>{c.ticket_code}</strong> <StatusBadge status={c.status} /><br />{c.description} · {c.address}
+                  <button key={c.id} type="button" className="lift rounded-xl border border-line bg-card p-3 text-left" onClick={() => setMain(c)}>
+                    <span className="flex flex-wrap items-center gap-2"><strong className="font-mono text-xs">{c.ticket_code}</strong><StatusBadge status={c.status} /></span><span className="mt-1 block text-ink-2">{c.description} · {c.address}</span>
                   </button>
                 ))}
               </>

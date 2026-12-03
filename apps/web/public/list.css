@@ -1,0 +1,6 @@
+/* The scrollbar inside an open drop-down list. The website builder cannot read these lines yet, so they are in a plain file. */
+select::picker(select) { scrollbar-width: auto; scrollbar-color: auto; }
+::picker(select)::-webkit-scrollbar { width: 12px; }
+::picker(select)::-webkit-scrollbar-track { margin-block: 10px; background: transparent; }
+::picker(select)::-webkit-scrollbar-thumb { min-height: 48px; border: 3px solid transparent; border-radius: 99px; background: var(--scroll) content-box; }
+::picker(select)::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-on); }

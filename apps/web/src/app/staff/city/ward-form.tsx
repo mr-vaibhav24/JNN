@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { MobileInput } from "@/components/mobile-input";
 import { Button, Card, control, Field } from "@/components/polaris/ui";
-import { useToast } from "@/components/polaris/toast";
+import { useAsk, useToast } from "@/components/polaris/toast";
 import { ErrorNote } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
 import { useText } from "@/lib/browser";
@@ -15,6 +15,7 @@ const wide = `${control} w-full`;
 export function WardForm({ row, close, saved }: { row: CityRow; close: () => void; saved: () => void }) {
   const { t } = useText();
   const toast = useToast();
+  const ask = useAsk();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,10 +32,10 @@ export function WardForm({ row, close, saved }: { row: CityRow; close: () => voi
     }
   }
 
-  function saveParshad(event: FormEvent<HTMLFormElement>) {
+  async function saveParshad(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    if (row.parshad && !window.confirm(t.changeParshadAsk)) return;
+    if (row.parshad && !(await ask(t.changeParshadAsk))) return;
     void save("parshad", { name: String(form.get("name")).trim(), mobile: String(form.get("mobile")) });
   }
 
@@ -44,19 +45,23 @@ export function WardForm({ row, close, saved }: { row: CityRow; close: () => voi
   }
 
   return (
-    <Card title={`${t.ward} ${row.ward_no} · ${row.name}`}>
+    <Card icon="edit" title={`${t.ward} ${row.ward_no} · ${row.name}`}>
       <ErrorNote text={error} />
       <div className="mt-2 grid gap-6 md:grid-cols-2">
-        <form className="flex flex-col gap-3" onSubmit={saveParshad}>
+        <form className="flex flex-col gap-4" onSubmit={saveParshad}>
           <Field label={`${t.parshadWord}: ${t.nameShort}`}><input className={wide} name="name" required minLength={2} maxLength={100} defaultValue={row.parshad ?? ""} /></Field>
           <Field label={t.mobile}><MobileInput name="mobile" defaultValue={row.parshad_phone ?? ""} /></Field>
-          <Button kind="primary" type="submit" disabled={busy}>{t.saveParshad}</Button>
-          {row.parshad ? <Button kind="danger" disabled={busy} onClick={() => { if (window.confirm(t.endParshadAsk)) void save("parshad/end"); }}>{t.endParshad}</Button> : null}
+          <div className="flex flex-wrap gap-2">
+            <Button kind="primary" type="submit" disabled={busy}>{t.saveParshad}</Button>
+            {row.parshad ? <Button kind="danger" disabled={busy} onClick={async () => { if (await ask(t.endParshadAsk)) void save("parshad/end"); }}>{t.endParshad}</Button> : null}
+          </div>
         </form>
-        <form className="flex flex-col gap-3" onSubmit={saveGoal}>
+        <form className="flex flex-col gap-4 border-line max-md:border-t max-md:pt-6 md:border-l md:pl-6" onSubmit={saveGoal}>
           <Field label={t.goalHelp}><input className={wide} name="target" type="number" required min={0} max={100000} defaultValue={row.goal ?? ""} /></Field>
-          <Button kind="primary" type="submit" disabled={busy}>{t.saveGoal}</Button>
-          <Button onClick={close}>{t.back}</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button kind="primary" type="submit" disabled={busy}>{t.saveGoal}</Button>
+            <Button onClick={close}>{t.back}</Button>
+          </div>
         </form>
       </div>
     </Card>

@@ -82,6 +82,8 @@ rls_verified: true
 
 ## 4. Hybrid Credit-Saving Setup (OmniRoute + Model Routing)
 
+> **Not used.** The owner dropped OmniRoute (`JNN-003`) on 4 December 2026. This section is kept only as history.
+
 To conserve Claude credits while running `/goal` nonstop:
 1. Run **OmniRoute** locally (`npm install -g omniroute && omniroute`, default `http://localhost:20128`).
 2. Configure a `jnn-free-combo` fallback stack in OmniRoute combining free tiers of **OpenRouter, Groq, Nvidia NIM, and Mistral**.

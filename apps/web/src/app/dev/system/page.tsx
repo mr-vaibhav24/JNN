@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { Badge, Card } from "@/components/polaris/ui";
+import { Badge, Card, PageHead } from "@/components/polaris/ui";
 import { checkHealth } from "@/lib/health";
 import { ServerNumbers } from "./numbers";
 
@@ -14,8 +14,7 @@ export default async function SystemPage() {
   const results = await Promise.all(services.map(async (s) => ({ ...s, health: await checkHealth(s.url) })));
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold">Server health</h1>
-      <p className="text-ink-2">Refresh the page to check again.</p>
+      <PageHead title="Server health" help="Refresh the page to check again." />
       <div className="grid gap-3 md:grid-cols-2">
         {results.map((s) => (
           <Card key={s.name} title={s.name}>

@@ -1,4 +1,4 @@
-export const statuses = ["BACKLOG", "IN_PROGRESS", "READY_FOR_QC", "CHANGES_REQUESTED", "DONE"] as const;
+export const statuses = ["BACKLOG", "IN_PROGRESS", "READY_FOR_QC", "CHANGES_REQUESTED", "DONE", "DROPPED"] as const;
 export type Status = (typeof statuses)[number];
 export type Ticket = {
   id: string; title: string; owner: string; priority: string; dependsOn: string[]; needs: string;
@@ -34,9 +34,11 @@ export function parseRoadmap(markdown: string): Ticket[] {
   return tickets;
 }
 
+/** Dropped tickets do not count: nobody has to do them. */
 export function percentDone(tickets: Ticket[]): number {
-  if (tickets.length === 0) return 0;
-  return Math.round((tickets.filter((t) => t.status === "DONE").length / tickets.length) * 100);
+  const wanted = tickets.filter((t) => t.status !== "DROPPED");
+  if (wanted.length === 0) return 0;
+  return Math.round((wanted.filter((t) => t.status === "DONE").length / wanted.length) * 100);
 }
 
 export function agentPrompt(t: Ticket): string {

@@ -1,7 +1,7 @@
 # Master Development Roadmap & Ticket Board — Jaipur Nagar Nigam
 
 > **Purpose:** Single source of truth for both human developers, the `/dev` Development Page, and the **Claude ↔ Google Antigravity** multi-agent workflow.  
-> **Status Legend:** `BACKLOG` | `IN_PROGRESS` | `READY_FOR_QC` | `CHANGES_REQUESTED` | `DONE`
+> **Status Legend:** `BACKLOG` | `IN_PROGRESS` | `READY_FOR_QC` | `CHANGES_REQUESTED` | `DONE` | `DROPPED` (not wanted any more; not counted)
 
 ---
 
@@ -19,7 +19,7 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 | 6 | Neha voice | 028–035 | Licences, consent and voice tests pass |
 | 7 | Full security, load test and launch | 036, 037 | No serious problem is open |
 
-`JNN-003` (OmniRoute) is optional. The "Phase" headings below only group tickets; **this table sets the order**.
+The owner dropped `JNN-003` (OmniRoute) on 4 December 2026. The "Phase" headings below only group tickets; **this table sets the order**.
 
 ## Added Tickets
 
@@ -39,6 +39,7 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 | `JNN-049` | Admin pages: Parshads, time limits, holidays, data keeping, activity | **Claude** | P0 | `JNN-021` | `DONE` | Only a Nagar Nigam admin can change them; every change is recorded. |
 | `JNN-050` | Worker pages: three task groups, bottom menu, account | **Claude** | P0 | `JNN-015` | `DONE` | All work can be done with one hand on a phone. |
 | `JNN-051` | Try every citizen and worker page on real phones | **Project owner** | P0 | `JNN-013`, `JNN-015` | `BACKLOG` | Every step in `docs/OWNER.md`, section 3, works on an Android phone and an iPhone. |
+| `JNN-052` | Pink City look for the whole website | **Claude** | P0 | `JNN-046` | `DONE` | Every page has the new look. The complaint form has four short steps. Drop-down lists, question boxes and scrollbars match. Works on a phone, on a computer, in Hindi and in dark mode. The rules are in `docs/DESIGN.md`. |
 
 ---
 
@@ -48,7 +49,7 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
 | `JNN-001` | Initialize Monorepo (`apps/web`, `apps/api`, `apps/voice-ai`) & Git Branch Rules | **Claude** | P0 | None | `READY_FOR_QC` | Monorepo boots cleanly; `main` protected; `.gitignore`, `.env.example`, CodeRabbit config committed. **Left to do:** protect `main` (`docs/OWNER.md`, section 2). |
 | `JNN-002` | Docker Compose Infrastructure (Postgres 18+PostGIS, Redis 7, SeaweedFS, Traefik) | **Claude** | P0 | `JNN-001` | `DONE` | `docker compose up -d` starts all services healthy with persistent volumes and zero hardcoded secrets. |
-| `JNN-003` | OmniRoute Local Hybrid LLM Gateway + Claude Skills Setup | **Claude** | P0 | `JNN-001` | `BACKLOG` | `.claude/settings.local.json` configured; fallback free combo tested; `/goal` command installed. Optional. It needs the owner's own AI accounts and changes the owner's Claude settings, so only the owner can do it. |
+| `JNN-003` | OmniRoute Local Hybrid LLM Gateway + Claude Skills Setup | **Claude** | P0 | `JNN-001` | `DROPPED` | `.claude/settings.local.json` configured; fallback free combo tested; `/goal` command installed. Dropped by the owner on 4 December 2026. |
 | `JNN-004` | Turn `database/*.sql` into Alembic migrations | **Claude** | P0 | `JNN-002` | `DONE` | Migrations run cleanly; PostGIS spatial index on `wards.boundary_polygon`; PII encryption helper ready. |
 | `JNN-005` | PostgreSQL Row-Level Security (RLS) Policies & Cross-Ward Isolation Pytest Suite | **Claude** | P0 | `JNN-004` | `DONE` | Automated tests prove Parshad W72 gets `0 rows` when querying W44 tickets/directory; Nigam Admin sees all 150. |
 | `JNN-006` | Jaipur Seed Script (13 Zones, 150 Wards, Locality Map, Civic Categories, Demo Accounts) | **Claude** | P1 | `JNN-004` | `DONE` | `seed_jaipur.py` seeds clearly marked test zones and wards (official data comes from `JNN-041`), 10+ civic categories & subcategories, demo roles. |
@@ -93,7 +94,7 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 | `JNN-024` | India Notification Adapter (WhatsApp Cloud API + DLT SMS Templates) | **Claude** | P0 | `JNN-023` | `IN_PROGRESS` | Sends Hindi/Hinglish templates for Ticket Created, Worker Assigned, Reminder 1/2, Closure Approval link. Both senders are built in the format of MSG91 (SMS) and Meta (WhatsApp), chosen on 3 December 2026, and tested with made-up companies. **Left to do:** the owner opens the accounts, registers the texts and sets the keys (`docs/COMPANIES.md`); then send a real message. |
 | `JNN-025` | Real-Time Internal Communication Channel (Nigam ↔ Parshad ↔ Worker WebSockets) | **Claude** | P1 | `JNN-009` | `DONE` | Direct channels + broadcast announcements + ticket-linked worker chat threads. |
 | `JNN-026` | Citizen Survey Builder & Public Survey Funnel (`/survey/[slug]`) | **Claude** | P1 | `JNN-020` | `DONE` | Nigam/Parshad creates surveys; public guest responses enrich Ward Citizen Directory & populate analytics charts. |
-| `JNN-027` | Automated Workbook Export Engine (Excel / CSV / Optional Google Sheets Sync) | **Claude** | P2 | `JNN-020` | `IN_PROGRESS` | Scheduled & on-demand export of complaints, worker performance, and AI call records in workbook sheet format. Excel and CSV on demand and daily Excel files of complaints, workers and calls are built. **Left to do:** Google Sheets (optional; needs the owner's Google account). |
+| `JNN-027` | Automated Workbook Export Engine (Excel / CSV / Optional Google Sheets Sync) | **Claude** | P2 | `JNN-020` | `DONE` | Scheduled & on-demand export of complaints, worker performance, and AI call records in workbook sheet format. Excel and CSV on demand and daily Excel files of complaints, workers and calls are built. Google Sheets was dropped by the owner on 4 December 2026: no data goes to Google. |
 
 ---
 

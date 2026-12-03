@@ -36,22 +36,22 @@ export default function WardsPage() {
       {!wards ? (error ? null : <Loading text={t.wait} />) : (
         <>
           <div className="flex flex-wrap gap-3">
-            <input aria-label={t.wardSearch} placeholder={t.wardSearch} className={`${control} min-h-12 min-w-64 flex-1`} value={search} maxLength={60} onChange={(e) => setSearch(e.target.value)} />
-            <select aria-label={t.zones} className={`${control} min-h-12`} value={zone} onChange={(e) => setZone(e.target.value)}>
+            <input type="search" aria-label={t.wardSearch} placeholder={t.wardSearch} className={`${control} min-h-13 min-w-64 flex-1`} value={search} maxLength={60} onChange={(e) => setSearch(e.target.value)} />
+            <select aria-label={t.zones} className={`${control} min-h-13 min-w-44`} value={zone} onChange={(e) => setZone(e.target.value)}>
               <option value="">{t.allZones}</option>
               {zones.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
             </select>
           </div>
           <p role="status" className="text-sm text-ink-2">{t.wardsWord}: {groups.reduce((n, g) => n + g.wards.length, 0)}</p>
-          <WardMap marked={marked} />
+          <div className="rounded-3xl border border-line bg-card p-4 shadow-soft sm:p-6"><WardMap marked={marked} /></div>
           {groups.length === 0 ? <Empty icon="map" text={t.noData} /> : null}
           {groups.map((g) => (
-            <section key={g.code} aria-label={g.name} className="flex flex-col gap-2">
-              <h2 className="text-lg font-semibold">{g.name}</h2>
+            <section key={g.code} aria-label={g.name} className="flex flex-col gap-3">
+              <h2 className="font-display text-xl text-brand">{g.name}</h2>
               <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5">
                 {g.wards.map((w) => (
                   <li key={w.ward_no}>
-                    <Link href={`/ward/${w.ward_no}`} className="flex min-h-16 flex-col justify-center rounded-lg border border-line bg-card px-3 py-2 text-sm hover:-translate-y-0.5 hover:border-[var(--brand-jaipur)] hover:shadow-md">
+                    <Link href={`/ward/${w.ward_no}`} className="lift flex min-h-16 flex-col justify-center rounded-xl border border-line bg-card px-4 py-2 text-sm shadow-soft">
                       <strong className="tabular-nums">{t.ward} {w.ward_no}</strong><span className="truncate text-ink-2">{w.name}</span>
                     </Link>
                   </li>

@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { BarList, TrendChart } from "@/components/charts";
 import { Icon } from "@/components/icon";
-import { Badge, Button, Card, Kpi, Loading, PageHead, Table } from "@/components/polaris/ui";
+import { Badge, Button, Card, Kpi, KpiRow, Loading, PageHead, Segment } from "@/components/polaris/ui";
+import { Table } from "@/components/polaris/table";
 import { ErrorNote } from "@/components/public-page";
 import { api, errorText, saveFile } from "@/lib/api";
 import { useText } from "@/lib/browser";
@@ -18,7 +19,7 @@ const MOST = 50;
 export default function ReportsPage() {
   const { t, locale } = useText();
   const { admin, query } = useStaff();
-  const [days, setDays] = useState(30);
+  const [days, setDays] = useState<7 | 30 | 90>(30);
   const [data, setData] = useState<{ days: number; overview: Overview; workers: Worker[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,27 +52,25 @@ export default function ReportsPage() {
   return (
     <>
       <PageHead title={t.reports} help={t.reportsHelp}>
-        <Button onClick={() => window.print()}>{t.print}</Button>
+        <Button onClick={() => window.print()}><span className="flex items-center gap-2"><Icon name="form" size={18} />{t.print}</span></Button>
       </PageHead>
-      <div role="group" aria-label={t.period} className="no-print flex self-start rounded-lg bg-[var(--neutral-bg)] p-1">
-        {ranges.map(([n, name]) => <Button key={n} aria-pressed={days === n} kind={days === n ? "primary" : "secondary"} onClick={() => setDays(n)}>{name}</Button>)}
-      </div>
+      <Segment label={t.period} value={days} onChange={setDays} options={ranges} className="no-print self-start" />
       <ErrorNote text={error} />
       {!o || !data ? (error ? null : <Loading text={t.wait} />) : (
         <div aria-busy={data.days !== days} className={`flex flex-col gap-4 ${data.days !== days ? "opacity-60" : ""}`}>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <KpiRow>
             <Kpi label={t.closedInTime} value={o.closed} icon="check" tone="closed" />
             <Kpi label={t.notSentUp} value={o.closed ? `${percent(o.on_time, o.closed)}%` : "–"} icon="clock" tone="approval" help={`${o.on_time}/${o.closed}`} />
             <Kpi label={t.avgHours} value={o.avg_hours ?? "–"} icon="history" />
             <Kpi label={t.citizenRating} value={o.rating === null ? "–" : `${o.rating}/5`} icon="star" tone="progress" help={`${o.ratings} ${t.ratingsWord}`} />
-          </div>
-          <Card title={t.chartTitle}><TrendChart key={data.days} days={o.days} /></Card>
-          <Card title={t.kindsTitle}>
+          </KpiRow>
+          <Card icon="chart" title={t.chartTitle}><TrendChart key={data.days} days={o.days} /></Card>
+          <Card icon="list" title={t.kindsTitle}>
             {o.kinds.length === 0 ? <p className="text-sm text-ink-2">{t.noData}</p> : (
               <BarList items={o.kinds.map((k) => ({ key: k.id, name: locale === "hi" ? k.name_hi : k.name_en, value: k.total, note: `${t.openWork}: ${k.open} · ${t.late}: ${k.late}` }))} />
             )}
           </Card>
-          <h2 className="text-lg font-semibold">{t.teamResults}</h2>
+          <h2 className="font-display text-2xl text-brand">{t.teamResults}</h2>
           {team.length === 0 ? <p className="text-sm text-ink-2">{t.noWorkers}</p> : (
             <Table label={t.teamResults} head={[t.workerName, t.ward, t.status_CLOSED, t.openWork, t.late, t.avgHours, t.ratingShort]}>
               {team.map((w) => (
@@ -83,7 +82,7 @@ export default function ReportsPage() {
             </Table>
           )}
           <div className="no-print flex flex-col gap-4">
-            <Card title={t.downloads}>
+            <Card icon="download" title={t.downloads}>
               <div className="flex flex-wrap gap-2">
                 {([["tickets", t.complaintsFile], ["workers", t.workersFile]] as const).flatMap(([kind, name]) => ([["xlsx", "Excel"], ["csv", "CSV"]] as const).map(([end, type]) => (
                   <Button key={kind + end} disabled={busy} onClick={() => download(`${kind}.${end}`)}><span className="flex items-center gap-2"><Icon name="download" size={18} />{name} · {type}</span></Button>

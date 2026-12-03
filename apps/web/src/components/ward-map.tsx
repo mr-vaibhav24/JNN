@@ -60,7 +60,7 @@ export function WardMap({ marked = null, tones, about }: Props) {
   }
   const press = (n: number) => { if (!drag.current?.moved) setChosen(n); };
   const name = (w: MapWard) => (locale === "hi" && w.name_hi) || w.name;
-  const button = "grid size-11 place-items-center rounded-lg border border-line bg-card text-xl disabled:opacity-40 hover:bg-subdued";
+  const button = "grid size-11 place-items-center rounded-xl border border-line bg-card text-xl disabled:opacity-40 hover:border-rose hover:bg-subdued";
   return (
     <section aria-label={t.mapTitle} className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
@@ -71,7 +71,7 @@ export function WardMap({ marked = null, tones, about }: Props) {
           <button type="button" aria-label={t.zoomIn} className={button} disabled={zoom >= MOST_ZOOM} onClick={() => step(zoom * 2)}>+</button>
         </div>
       </div>
-      <div className="overflow-hidden rounded-xl border border-line bg-subdued">
+      <div className="overflow-hidden rounded-2xl border border-line bg-subdued">
         <svg role="img" aria-label={`${t.mapTitle}. ${t.mapHelp}`} viewBox={`${shown.x} ${shown.y} ${shown.width} ${shown.height}`}
           className="mx-auto block max-h-[70dvh] w-full select-none" style={{ touchAction: zoom === 1 ? "auto" : "none" }}
           onPointerDown={down} onPointerMove={move} onPointerCancel={() => { drag.current = null; }}>
@@ -79,7 +79,7 @@ export function WardMap({ marked = null, tones, about }: Props) {
             const tone = tones?.get(w.ward_no);
             const on = w.ward_no === chosen;
             const dim = marked !== null && !marked.has(w.ward_no);
-            const fill = on ? "var(--brand)" : tone ? `var(--${tone}-bg)` : marked?.has(w.ward_no) ? "var(--todo-bg)" : "var(--card)";
+            const fill = on ? "var(--brand)" : tone ? `var(--${tone}-bg)` : marked?.has(w.ward_no) ? "var(--wall)" : "var(--card)";
             return (
               <g key={w.ward_no} data-ward={w.ward_no} onClick={() => press(w.ward_no)} className="cursor-pointer" opacity={dim && !on ? 0.4 : 1}>
                 <title>{`${t.ward} ${w.ward_no} · ${name(w)}`}</title>
@@ -95,7 +95,7 @@ export function WardMap({ marked = null, tones, about }: Props) {
         {ward ? (
           <>
             <span><strong>{t.ward} {ward.ward_no}</strong> · {name(ward)}</span>
-            {about ? about(ward) : <Link href={`/ward/${ward.ward_no}`} className="flex min-h-11 items-center gap-2 rounded-lg bg-brand px-4 font-medium text-on-brand">{t.openWardPage}<Icon name="arrow" size={16} /></Link>}
+            {about ? about(ward) : <Link href={`/ward/${ward.ward_no}`} className="flex min-h-11 items-center gap-2 rounded-xl bg-brand px-4 font-medium text-on-brand hover:bg-[var(--brand-2)]">{t.openWardPage}<Icon name="arrow" size={16} /></Link>}
           </>
         ) : <span className="text-ink-2">{t.mapHelp}{zoom > 1 ? ` ${t.mapDrag}` : ""}</span>}
       </div>

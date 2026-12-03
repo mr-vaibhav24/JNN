@@ -22,6 +22,13 @@ test("a ticket is ready only when everything it needs is done", () => {
   expect(percentDone(t)).toBe(25);
 });
 
+test("a dropped ticket is not ready and does not count", () => {
+  const t = parseRoadmap([row("JNN-001", "None", "DONE"), row("JNN-002", "None", "DROPPED")].join("\n"));
+  expect(t.map((x) => x.ready)).toEqual([false, false]);
+  expect(percentDone(t)).toBe(100);
+  expect(percentDone(t.slice(1))).toBe(0);
+});
+
 test("mistakes in the roadmap are reported", () => {
   expect(() => parseRoadmap(row("JNN-001", "None", "FINISHED"))).toThrow("unknown status");
   expect(() => parseRoadmap(row("JNN-001", "`JNN-999`", "BACKLOG"))).toThrow("unknown JNN-999");

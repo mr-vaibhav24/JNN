@@ -10,9 +10,9 @@ export default function WorkerAccountPage() {
   const { me, leave } = useWorker();
   return (
     <>
-      <h1 className="text-2xl font-semibold">{t.account}</h1>
+      <h1 className="font-display text-3xl text-brand">{t.account}</h1>
       <Card title={me.full_name}><p className="text-sm text-ink-2">{t.role_WORKER}{me.ward_no ? ` · ${t.ward} ${me.ward_no}` : ""}</p></Card>
-      <Settings look={false} leave={leave} />
+      <Settings leave={leave} />
     </>
   );
 }

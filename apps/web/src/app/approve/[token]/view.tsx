@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Button, Card, control, Field } from "@/components/polaris/ui";
+import { Icon } from "@/components/icon";
+import { Button, Card, control, Done, Field, Loading, Stars } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
 import { useText } from "@/lib/browser";
@@ -47,43 +48,39 @@ export function ApproveView({ token }: { token: string }) {
   }
 
   let content = null;
-  if (done) content = <p role="status">{done === "yes" ? t.approvedDone : t.rejectedDone}</p>;
-  else if (view && view.decided && !view.can_reopen) content = <p>{t.alreadyDecided}</p>;
+  if (done) content = <Done>{done === "yes" ? t.approvedDone : t.rejectedDone}</Done>;
+  else if (view && view.decided && !view.can_reopen) content = <Done>{t.alreadyDecided}</Done>;
   else if (view && !choice) {
     content = (
-      <div className="flex flex-col gap-3">
-        {view.can_reopen ? <p>{t.autoClosed}</p> : <Button kind="primary" onClick={() => setChoice("yes")}>{t.approveYes}</Button>}
-        <Button kind="danger" onClick={() => setChoice("no")}>{t.approveNo}</Button>
+      <div className="flex flex-col gap-4">
+        {view.can_reopen ? <p>{t.autoClosed}</p> : <p className="text-ink-2">{t.approveHelp}</p>}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {view.can_reopen ? null : (
+            <button type="button" onClick={() => setChoice("yes")} className="lift flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-transparent bg-[var(--closed-bg)] p-4 text-lg font-semibold text-[var(--closed)]"><Icon name="check" size={36} />{t.approveYes}</button>
+          )}
+          <button type="button" onClick={() => setChoice("no")} className="lift flex min-h-32 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-transparent bg-[var(--delayed-bg)] p-4 text-lg font-semibold text-[var(--delayed)]"><Icon name="close" size={36} />{t.approveNo}</button>
+        </div>
       </div>
     );
   } else if (view) {
     content = (
-      <form className="flex flex-col gap-3" onSubmit={submit}>
-        {choice === "yes" ? (
-          <fieldset>
-            <legend className="text-sm font-medium">{t.rating}</legend>
-            <div className="mt-2 flex gap-5">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <label key={n} className="flex min-h-11 items-center gap-2"><input type="radio" name="rating" value={n} required /> {n}</label>
-              ))}
-            </div>
-          </fieldset>
-        ) : null}
+      <form className="rise flex flex-col gap-4" onSubmit={submit}>
+        {choice === "yes" ? <Stars name="rating" legend={t.rating} /> : null}
         <Field label={choice === "yes" ? t.ratingComment : t.reason}>
-          <textarea className={`${control} w-full py-2`} name="feedback" rows={3} maxLength={1000} required={choice === "no"} />
+          <textarea className={`${control} w-full py-3`} name="feedback" rows={4} maxLength={1000} required={choice === "no"} />
         </Field>
-        <Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{t.confirm}</Button>
-        <Button onClick={() => { setChoice(null); setError(null); }}>{t.back}</Button>
+        <div className="flex gap-3">
+          <Button className="min-h-13" onClick={() => { setChoice(null); setError(null); }}>{t.back}</Button>
+          <Button kind="primary" type="submit" className="min-h-13 flex-1 text-base" loading={busy} loadingLabel={t.wait}>{t.confirm}</Button>
+        </div>
       </form>
     );
   }
 
   return (
-    <PublicPage title={t.approveTitle}>
+    <PublicPage title={t.approveTitle} help={view ? `${view.ticket_code} · ${locale === "hi" ? view.category_hi : view.category_en}` : undefined} quiet>
       <ErrorNote text={error} />
-      {view ? (
-        <Card title={`${view.ticket_code} · ${locale === "hi" ? view.category_hi : view.category_en}`}>{content}</Card>
-      ) : error ? null : <p>{t.wait}</p>}
+      {view ? (done || (view.decided && !view.can_reopen) ? content : <Card>{content}</Card>) : error ? null : <Loading text={t.wait} />}
     </PublicPage>
   );
 }

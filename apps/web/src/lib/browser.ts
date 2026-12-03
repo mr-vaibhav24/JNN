@@ -1,60 +1,64 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
+import { LANGUAGE, readLook, THEME, type Look, type Theme } from "./look";
 import { getMessages, type Locale, type Messages } from "./messages";
 
-const KEY = "jnn-language";
 const listeners = new Set<() => void>();
+let look: Look | null = null; // read once; keep() below changes it
 
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-function current(): Locale {
-  try {
-    return localStorage.getItem(KEY) === "hi" ? "hi" : "en";
-  } catch {
-    return "en";
+function current(): Look {
+  if (!look) {
+    const all = document.cookie.split("; ").map((x) => x.split("="));
+    look = readLook((name) => all.find((x) => x[0] === name)?.[1]);
   }
+  return look;
+}
+
+function keep(name: string, value: string, change: Partial<Look>): void {
+  // The browser may refuse cookies. The choice then lasts until the page is loaded again.
+  document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax${window.location.protocol === "https:" ? "; secure" : ""}`;
+  look = { ...current(), ...change };
+  listeners.forEach((listener) => listener());
 }
 
 export function setLocale(locale: Locale): void {
-  try {
-    localStorage.setItem(KEY, locale);
-  } catch {
-    // Private browsing may block this. The page still works in English.
-  }
-  listeners.forEach((listener) => listener());
-}
-
-export function useText(): { t: Messages; locale: Locale } {
-  const locale = useSyncExternalStore(subscribe, current, () => "en" as const);
-  return { t: getMessages(locale), locale };
-}
-
-const THEME = "jnn-theme";
-export type Theme = "light" | "dark";
-
-function currentTheme(): Theme {
-  try {
-    return localStorage.getItem(THEME) === "dark" ? "dark" : "light";
-  } catch {
-    return "light";
-  }
+  keep(LANGUAGE, locale, { locale });
 }
 
 export function setTheme(theme: Theme): void {
-  try {
-    localStorage.setItem(THEME, theme);
-  } catch {
-    // Private browsing may block this. The page stays light.
-  }
-  listeners.forEach((listener) => listener());
+  keep(THEME, theme, { theme });
+}
+
+/** What the server used for this page. */
+export const LookContext = createContext<Look>({ locale: "en", theme: "light" });
+
+export function useText(): { t: Messages; locale: Locale } {
+  const first = useContext(LookContext).locale;
+  const locale = useSyncExternalStore(subscribe, () => current().locale, () => first);
+  return { t: getMessages(locale), locale };
 }
 
 export function useTheme(): Theme {
-  return useSyncExternalStore(subscribe, currentTheme, () => "light" as const);
+  const first = useContext(LookContext).theme;
+  return useSyncExternalStore(subscribe, () => current().theme, () => first);
+}
+
+const NARROW = "(max-width: 63.99rem)";
+function watchWidth(listener: () => void): () => void {
+  const query = window.matchMedia(NARROW);
+  query.addEventListener("change", listener);
+  return () => query.removeEventListener("change", listener);
+}
+
+/** True on a phone or a tablet. Use it only when CSS alone cannot do the job. */
+export function useNarrow(): boolean {
+  return useSyncExternalStore(watchWidth, () => window.matchMedia(NARROW).matches, () => false);
 }
 
 export type Place = { lat: number; lon: number };

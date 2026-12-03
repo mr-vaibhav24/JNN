@@ -21,8 +21,6 @@ Only if you want them:
 
 | What | Ticket | What it needs |
 |---|---|---|
-| Copy reports to Google Sheets | 027 | Your Google account |
-| OmniRoute | 003 | Your AI accounts. It also changes your Claude settings |
 | Neha answers in about 1 second instead of 3 to 5 | 028 | A server with a graphics card |
 | The questions of the Ward 44 form | None | The form needs a login. Copy its questions and send them |
 
@@ -36,12 +34,12 @@ Use an Android phone and, if you can, an iPhone. Use test names only.
 
 | Page | Check |
 |---|---|
-| `/complain` | Take a photo, allow the location, send. You get a number |
+| `/complain` | Four steps: choose the problem and take a photo, allow the location, your name and number, check and send. You get a number |
 | `/track` | Your number shows the status |
 | `/worker` | Open a job, press the map button, take the "after" photo, finish |
 | The link that the citizen gets | Approve with stars. Try again with another complaint and refuse |
 | `/talk-to-neha` | Speak in Hindi and in English. Try it in a noisy street too |
-| Any page | Change to Hindi. Turn the phone sideways. Make the letters bigger |
+| Any page | Change to Hindi. Change to dark. Open a drop-down list. Turn the phone sideways. Make the letters bigger |
 
 Write down what was hard to read, hard to press or slow.
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { MobileInput } from "@/components/mobile-input";
-import { Button, Card, control, Field } from "@/components/polaris/ui";
+import { Button, Card, Check, control, Done, Empty, Field, Loading, StarRow } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage } from "@/components/public-page";
 import { api, ApiError, errorText } from "@/lib/api";
 import { useText } from "@/lib/browser";
@@ -50,10 +50,10 @@ export function SurveyView({ slug }: { slug: string }) {
     setBusy(false);
   }
 
-  if (missing) return <PublicPage title={t.survey}><p>{t.surveyClosed}</p></PublicPage>;
-  if (done) return <PublicPage title={t.survey}><p role="status">{t.surveyThanks}</p></PublicPage>;
+  if (missing) return <PublicPage title={t.survey}><Empty icon="form" text={t.surveyClosed} /></PublicPage>;
+  if (done) return <PublicPage title={t.survey}><Done>{t.surveyThanks}</Done></PublicPage>;
   return (
-    <PublicPage title={survey?.title ?? t.survey}>
+    <PublicPage title={survey?.title ?? t.survey} quiet>
       {survey ? (
         <form className="flex flex-col gap-4" onSubmit={send}>
           <Card>
@@ -67,35 +67,34 @@ export function SurveyView({ slug }: { slug: string }) {
           {survey.questions.map((q, n) => (
             <Card key={q.id}>
               <fieldset className="flex flex-col gap-3 text-sm">
-                <legend className="mb-2 font-semibold">{n + 1}. {locale === "hi" ? q.text_hi : q.text_en}{q.required ? " *" : ""}</legend>
+                <legend className="mb-3 text-base font-semibold">{n + 1}. {locale === "hi" ? q.text_hi : q.text_en}{q.required ? " *" : ""}</legend>
                 {q.kind === "TEXT"
                   ? <textarea aria-label={locale === "hi" ? q.text_hi : q.text_en} className={wide} name={q.id} rows={3} maxLength={1000} required={q.required} />
-                  : (q.kind === "CHOICE" ? q.choices : ["1", "2", "3", "4", "5"]).map((c) => (
-                    <label key={c} className="flex min-h-11 items-center gap-3"><input type="radio" name={q.id} value={c} required={q.required} /> {c}</label>
+                  : q.kind === "RATING" ? <><StarRow name={q.id} required={q.required} /><span className="text-ink-2">{t.ratingHelp}</span></> : q.choices.map((c) => (
+                    <label key={c} className="flex min-h-13 items-center gap-3 rounded-xl border border-line px-4 py-2 hover:border-rose has-[:checked]:border-brand has-[:checked]:bg-wall has-[:checked]:font-medium"><input type="radio" className="!mt-0" name={q.id} value={c} required={q.required} /> {c}</label>
                   ))}
-                {q.kind === "RATING" ? <span className="text-ink-2">{t.ratingHelp}</span> : null}
               </fieldset>
             </Card>
           ))}
           <Card>
             <div className="flex flex-col gap-3 text-sm">
               <p>{t.surveyPrivate}</p>
-              <label className="flex gap-2"><input type="checkbox" checked={join} onChange={(e) => setJoin(e.target.checked)} /> {t.surveyJoin}</label>
+              <Check checked={join} onChange={(e) => setJoin(e.target.checked)}>{t.surveyJoin}</Check>
               {join ? (
                 <>
                   <Field label={t.name}><input className={wide} name="name" required minLength={2} maxLength={100} autoComplete="name" /></Field>
                   <Field label={t.mobile}><MobileInput name="mobile" /></Field>
                   <Field label={t.colony}><input className={wide} name="colony" maxLength={100} /></Field>
-                  <label className="flex gap-2"><input type="checkbox" name="consent" required /> {t.surveyConsent}</label>
+                  <Check name="consent" required>{t.surveyConsent}</Check>
                   <a className="underline" href="/privacy">{t.surveyDelete}</a>
                 </>
               ) : null}
             </div>
           </Card>
           <ErrorNote text={error} />
-          <Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{t.send}</Button>
+          <Button kind="primary" type="submit" className="min-h-13 text-base" loading={busy} loadingLabel={t.wait}>{t.send}</Button>
         </form>
-      ) : <><ErrorNote text={error} />{error ? null : <p>{t.wait}</p>}</>}
+      ) : <><ErrorNote text={error} />{error ? null : <Loading text={t.wait} />}</>}
     </PublicPage>
   );
 }

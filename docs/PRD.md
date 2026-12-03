@@ -98,8 +98,8 @@ Jaipur Nagar Nigam serves millions of citizens across **13 Zones and 150 Wards**
 ### 3.4 Developer Admin & Built-In Development Page (`/dev`)
 Accessible strictly to `DEVELOPER_ADMIN` role:
 - **Interactive Project Roadmap & Kanban Board:** Live view of all Project Phases (Phase 0 to Phase 5) and Tickets (`JNN-001`..`JNN-045`) synced with `docs/ROADMAP.md`, showing assignee (`Claude` vs `Google Antigravity`), status, PR link, and QC sign-off.
-- **Living Design System Guide:** Interactive component showcase of our Shopify Polaris-inspired tokens, buttons, badges, modals, tables, and animation guidelines.
-- **System & AI Ops Panel:** API Swagger link, PostgreSQL RLS health check, job queue size, OmniRoute LLM spend/savings monitor, and Phase 2 Voice AI dataset curation console.
+- **Living Design System Guide:** Interactive component showcase of our Pink City tokens, buttons, badges, modals, tables, and animation guidelines.
+- **System & AI Ops Panel:** API Swagger link, PostgreSQL RLS health check, job queue size, and Phase 2 Voice AI dataset curation console.
 
 ---
 
@@ -146,7 +146,7 @@ Accessible strictly to `DEVELOPER_ADMIN` role:
   6. **Citizen:** *"Ward number bahetar (72)."* *(If citizen says "pata nahi", Neha auto-looks up Johari Bazar ward via tool call and confirms!)*
   7. **Neha:** *"Accha ji, maine aapki Road Light ki complaint Ward 72 ke liye note kar li hai. Aapka complaint number hai **12130**. Aapko SMS aur WhatsApp par details bhej di gayi hain, aur aap portal par bhi track kar sakte hain. Jald hi hamari team aapki samasya ka samadhan karegi. Thank you!"*
 - **Automated Post-Call Actions:**
-  - Creates structured Ticket in DB + auto-syncs to downloadable **Workbook Sheet (Excel/CSV/Google Sheets webhook)** with: `Name, Mobile, Ward No., Address, Call Recording URL, Hinglish Transcript, Category, Sub-Category, Related Parshad, Auto-Assigned Worker`.
+  - Creates structured Ticket in DB + auto-syncs to downloadable **Workbook Sheet (Excel/CSV)** with: `Name, Mobile, Ward No., Address, Call Recording URL, Hinglish Transcript, Category, Sub-Category, Related Parshad, Auto-Assigned Worker`.
   - Dispatches SMS/WhatsApp ticket confirmation to citizen.
 
 ### 5.2 Dual Calling Interfaces

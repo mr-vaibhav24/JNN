@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, control, Kpi, Loading, PageHead, Progress, Table } from "@/components/polaris/ui";
+import { Badge, Button, Card, control, Kpi, KpiRow, Loading, PageHead, Progress } from "@/components/polaris/ui";
+import { Table } from "@/components/polaris/table";
 import { ErrorNote } from "@/components/public-page";
 import { WardMap } from "@/components/ward-map";
 import { api, errorText } from "@/lib/api";
@@ -41,20 +42,20 @@ export default function CityPage() {
       <ErrorNote text={error} />
       {!rows ? (error ? null : <Loading text={t.wait} />) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <KpiRow>
             <Kpi label={t.kpiTotal} icon="list" value={sum((r) => r.total)} />
             <Kpi label={t.openWork} icon="tools" tone="progress" value={sum((r) => r.open)} />
             <Kpi label={t.late} icon="clock" tone="delayed" value={sum((r) => r.late)} />
             <Kpi label={t.sentToNigam} icon="warning" tone="delayed" value={sum((r) => r.sent_up)} />
             <Kpi label={t.noParshad} icon="badge" value={all.filter((r) => !r.parshad).length} />
-          </div>
-          <Card title={t.zones}>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          </KpiRow>
+          <Card icon="city" title={t.zones}>
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
               {byZone(all).map((z) => {
                 const tone = heat(z.open, z.late);
                 return (
                   <button key={z.zone} type="button" aria-pressed={zone === z.zone} onClick={() => setZone(zone === z.zone ? "" : z.zone)}
-                    className="flex flex-col rounded-lg border-2 border-transparent p-3 text-left text-sm aria-pressed:border-current"
+                    className="flex flex-col rounded-2xl border-2 border-transparent p-4 text-left text-sm hover:shadow-soft aria-pressed:border-current"
                     style={{ background: `var(--${tone}-bg)`, color: `var(--${tone})` }}>
                     <strong>{z.zone}</strong>
                     <span>{t.openWork}: {z.open} · {t.late}: {z.late}</span>
@@ -63,7 +64,7 @@ export default function CityPage() {
               })}
             </div>
           </Card>
-          <Card title={t.mapTitle}>
+          <Card icon="map" title={t.mapTitle}>
             <WardMap tones={new Map(all.map((r) => [r.ward_no, heat(r.open, r.late)]))} marked={zone || text ? new Set(shown.map((r) => r.ward_no)) : null}
               about={(w) => {
                 const row = all.find((r) => r.ward_no === w.ward_no);
@@ -72,12 +73,12 @@ export default function CityPage() {
             <p className="mt-2 flex flex-wrap gap-2 text-sm"><Badge tone="closed">{t.mapNoLate}</Badge><Badge tone="progress">{t.mapSomeLate}</Badge><Badge tone="delayed">{t.mapManyLate}</Badge></p>
           </Card>
           {editing ? <WardForm key={editing.id} row={editing} close={() => setEditing(null)} saved={() => { setEditing(null); setAgain((n) => n + 1); }} /> : null}
-          <input aria-label={t.citySearch} placeholder={t.citySearch} className={control} value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input type="search" aria-label={t.citySearch} placeholder={t.citySearch} className={`${control} min-h-13`} value={search} onChange={(e) => setSearch(e.target.value)} />
           <Table label={t.city} head={[t.ward, t.parshadWord, t.openWork, t.late, t.sentToNigam, t.goal, ""]}>
                 {shown.map((r) => {
                   const percent = goalPercent(r.closed_this_month, r.goal);
                   return (
-                    <tr key={r.id} className="border-t border-line">
+                    <tr key={r.id} className="border-t border-line hover:bg-subdued">
                       <td className="px-4 py-2"><strong>{r.ward_no}</strong> · {r.name}</td>
                       <td className="px-4 py-2">{r.parshad ?? <Badge tone="delayed">{t.noParshad}</Badge>}</td>
                       <td className="px-4 py-2">{r.open}</td>

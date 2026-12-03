@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { Icon } from "@/components/icon";
 import { MobileInput } from "@/components/mobile-input";
-import { Button, Card, control, Field } from "@/components/polaris/ui";
+import { Button, Card, Check, control, Done, Field } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
 import { useText } from "@/lib/browser";
@@ -40,11 +41,10 @@ export default function CallBackPage() {
   }
 
   return (
-    <PublicPage title={t.callTitle}>
-      {saved ? <Card><p role="status">{t.callSaved}</p></Card> : (
+    <PublicPage title={t.callTitle} help={t.callAbout}>
+      {saved ? <Done>{t.callSaved}</Done> : (
         <Card>
-          <form className="flex flex-col gap-3" onSubmit={submit}>
-            <p>{t.callAbout}</p>
+          <form className="flex flex-col gap-4" onSubmit={submit}>
             <Field label={t.name}><input className={wide} name="name" autoComplete="name" required minLength={2} maxLength={100} /></Field>
             <Field label={t.mobile}><MobileInput name="mobile" /></Field>
             <Field label={t.ward}>
@@ -53,10 +53,10 @@ export default function CallBackPage() {
                 {wards.map((w) => <option key={w.id} value={w.id}>{w.ward_no} · {w.name}</option>)}
               </select>
             </Field>
-            <p className="text-sm">{t.privacyWhat} <Link className="underline" href="/privacy" target="_blank">{t.goPrivacy}</Link></p>
-            <label className="flex gap-2 text-sm"><input type="checkbox" name="consent" required /> {t.callConsent}</label>
+            <p className="flex gap-3 rounded-xl bg-subdued p-4 text-sm text-ink-2"><span className="text-rose"><Icon name="lock" /></span><span>{t.privacyWhat} <Link className="underline" href="/privacy" target="_blank">{t.goPrivacy}</Link></span></p>
+            <Check name="consent" required>{t.callConsent}</Check>
             <ErrorNote text={error} />
-            <Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{t.callSend}</Button>
+            <Button kind="primary" type="submit" className="min-h-13 text-base" loading={busy} loadingLabel={t.wait}>{t.callSend}</Button>
           </form>
         </Card>
       )}

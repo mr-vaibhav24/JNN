@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Badge, Button, Card, control, Field } from "@/components/polaris/ui";
+import { Icon, type IconName } from "@/components/icon";
+import { ArchIcon, Badge, Button, Card, Empty, Field, FormEnd, Loading, control } from "@/components/polaris/ui";
 import { ErrorNote, showTime } from "@/components/public-page";
 import { api, errorText, liveToken } from "@/lib/api";
 import { useText } from "@/lib/browser";
@@ -10,6 +11,7 @@ type Thread = { id: string; kind: string; title: string; can_post: boolean; last
 type Message = { id: number; sender: string; mine: boolean; body: string; at: string };
 type Person = { id: string; name: string; role: string; ward_no: number | null };
 const wide = `${control} w-full`;
+const icons: Record<string, IconName> = { DIRECT: "user", TICKET: "form", NOTICE: "bell" };
 const POLL_MS = 30_000;
 const PAGE = 100;
 
@@ -55,7 +57,7 @@ export function Chat({ role }: { role: string }) {
   const [form, setForm] = useState<"" | "person" | "notice">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLLIElement>(null);
   const shown = useRef("");
   const admin = role === "NIGAM_ADMIN" || role === "DEV_ADMIN";
 
@@ -156,73 +158,87 @@ export function Chat({ role }: { role: string }) {
   }
 
   const thread = threads?.find((x) => x.id === open);
+  const beside = Boolean(form || open); // on a phone the list makes room for it
+  const named = (icon: IconName, text: string) => <span className="flex items-center justify-center gap-2 whitespace-nowrap"><Icon name={icon} size={18} />{text}</span>;
   return (
-    <>
+    <div className="@container flex flex-col gap-4">
       <ErrorNote text={error} />
-      <div className="flex flex-wrap gap-2">
-        {open ? <Button onClick={() => show("")}>{t.allChats}</Button> : null}
-        <Button kind="primary" onClick={newChat}>{t.newChat}</Button>
-        {role === "WORKER" ? null : <Button onClick={() => setForm("notice")}>{t.newNotice}</Button>}
-      </div>
-      {form ? (
-        <Card title={form === "person" ? t.newChat : t.newNotice}>
-          <form key={form} className="flex flex-col gap-3" onSubmit={start}>
-            {form === "person" ? (
-              <Field label={t.chatWith}>
-                <select className={wide} name="person" required defaultValue="">
-                  <option value="">{people ? t.choose : t.wait}</option>
-                  {people?.map((p) => <option key={p.id} value={p.id}>{p.name}{p.ward_no ? ` · ${t.ward} ${p.ward_no}` : ""}</option>)}
-                </select>
-              </Field>
-            ) : (
-              <>
-                <Field label={t.noticeFor}>
-                  <select className={wide} name="audience">
-                    <option value="WORKER">{t.forWorkers}</option>
-                    {admin ? <><option value="PARSHAD">{t.forParshads}</option><option value="ALL">{t.forAll}</option></> : null}
+      <div className="grid gap-4 @3xl:grid-cols-[20rem_minmax(0,1fr)] @3xl:items-start">
+        <section aria-label={t.allChats} className={`${beside ? "hidden @3xl:flex" : "flex"} min-w-0 flex-col gap-3`}>
+          <div className="flex flex-wrap gap-2">
+            <Button kind="primary" className="flex-1" onClick={newChat}>{named("plus", t.newChat)}</Button>
+            {role === "WORKER" ? null : <Button className="flex-1" onClick={() => setForm("notice")}>{named("bell", t.newNotice)}</Button>}
+          </div>
+          {threads === null ? (error ? null : <Loading rows text={t.wait} />) : threads.length === 0 ? <Empty icon="chat" text={t.noChats} /> : (
+            <ul className="flex flex-col gap-2 @3xl:-mr-2 @3xl:max-h-[70dvh] @3xl:overflow-y-auto @3xl:pr-2">
+              {threads.map((x) => (
+                <li key={x.id}>
+                  <button type="button" aria-current={x.id === open || undefined} className="flex min-h-18 w-full items-center gap-3 rounded-2xl border border-line bg-card p-3 text-left text-sm hover:border-rose hover:bg-subdued aria-[current=true]:border-brand aria-[current=true]:bg-subdued" onClick={() => show(x.id)}>
+                    <ArchIcon icon={icons[x.kind] ?? "chat"} size={44} />
+                    <span className="min-w-0 flex-1"><strong className="block truncate font-semibold">{x.title}</strong><span className="text-ink-2">{x.kind === "NOTICE" ? `${t.noticeWord} · ` : ""}{showTime(x.last_at, locale)}</span></span>
+                    {x.unread ? <Badge tone="delayed">{x.unread} {t.unread}</Badge> : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        {form ? (
+          <Card icon={form === "person" ? "chat" : "bell"} title={form === "person" ? t.newChat : t.newNotice}>
+            <form key={form} className="flex flex-col gap-4" onSubmit={start}>
+              {form === "person" ? (
+                <Field label={t.chatWith}>
+                  <select className={wide} name="person" required defaultValue="">
+                    <option value="">{people ? t.choose : t.wait}</option>
+                    {people?.map((p) => <option key={p.id} value={p.id}>{p.name}{p.ward_no ? ` · ${t.ward} ${p.ward_no}` : ""}</option>)}
                   </select>
                 </Field>
-                <Field label={t.noticeTitle}><input className={wide} name="title" required minLength={3} maxLength={100} /></Field>
-                <Field label={t.message}><textarea className={wide} name="body" rows={4} required maxLength={4000} /></Field>
-              </>
-            )}
-            <Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{form === "person" ? t.openChat : t.send}</Button>
-            <Button onClick={() => setForm("")}>{t.back}</Button>
-          </form>
-        </Card>
-      ) : open ? (
-        <Card title={thread?.title ?? t.messages}>
-          <p className="mb-3 text-sm text-ink-2">{t.chatWarning}</p>
-          {more ? <Button disabled={busy} onClick={() => run(earlier)}>{t.earlier}</Button> : null}
-          <ol aria-live="polite" aria-label={t.messages} className="flex max-h-[60dvh] flex-col gap-2 overflow-y-auto py-3">
-            {messages.map((m) => (
-              <li key={m.id} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${m.mine ? "self-end bg-[var(--progress-bg)]" : "self-start bg-subdued"}`}>
-                {m.mine ? null : <strong className="block">{m.sender}</strong>}
-                <span className="whitespace-pre-wrap break-words">{m.body}</span>
-                <span className="block text-xs text-ink-2">{showTime(m.at, locale)}</span>
-              </li>
-            ))}
-            <div ref={end} />
-          </ol>
-          {thread && !thread.can_post ? <p className="text-sm text-ink-2">{t.readOnly}</p> : (
-            <form className="flex gap-2" onSubmit={post}>
-              <textarea aria-label={t.message} className={wide} name="body" rows={2} required maxLength={4000} />
-              <Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{t.send}</Button>
+              ) : (
+                <>
+                  <Field label={t.noticeFor}>
+                    <select className={wide} name="audience">
+                      <option value="WORKER">{t.forWorkers}</option>
+                      {admin ? <><option value="PARSHAD">{t.forParshads}</option><option value="ALL">{t.forAll}</option></> : null}
+                    </select>
+                  </Field>
+                  <Field label={t.noticeTitle}><input className={wide} name="title" required minLength={3} maxLength={100} /></Field>
+                  <Field label={t.message}><textarea className={`${wide} py-2.5`} name="body" rows={4} required maxLength={4000} /></Field>
+                </>
+              )}
+              <FormEnd>
+                <Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{form === "person" ? t.openChat : t.send}</Button>
+                <Button onClick={() => setForm("")}>{t.back}</Button>
+              </FormEnd>
             </form>
-          )}
-        </Card>
-      ) : threads === null ? <p>{error ? "" : t.wait}</p> : threads.length === 0 ? <p>{t.noChats}</p> : (
-        <ul className="flex flex-col gap-2">
-          {threads.map((x) => (
-            <li key={x.id}>
-              <button type="button" className="flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-card p-4 text-left text-sm" onClick={() => show(x.id)}>
-                <span><strong>{x.title}</strong><br /><span className="text-ink-2">{x.kind === "NOTICE" ? `${t.noticeWord} · ` : ""}{showTime(x.last_at, locale)}</span></span>
-                {x.unread ? <Badge tone="delayed">{x.unread} {t.unread}</Badge> : null}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
+          </Card>
+        ) : open ? (
+          <section aria-label={thread?.title ?? t.messages} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-soft">
+            <div className="flex items-center gap-3 border-b border-line bg-wall px-4 py-3">
+              <button type="button" aria-label={t.allChats} className="grid size-11 shrink-0 place-items-center rounded-xl bg-card text-brand @3xl:hidden" onClick={() => show("")}><span className="rotate-180"><Icon name="arrow" /></span></button>
+              <ArchIcon icon={icons[thread?.kind ?? ""] ?? "chat"} size={40} />
+              <h2 className="min-w-0 flex-1 truncate text-base font-semibold text-brand">{thread?.title ?? t.messages}</h2>
+            </div>
+            <p className="flex items-start gap-2 border-b border-line bg-subdued px-4 py-2.5 text-xs text-ink-2"><span className="text-rose"><Icon name="lock" size={16} /></span>{t.chatWarning}</p>
+            <ol aria-live="polite" aria-label={t.messages} className="flex h-[40dvh] min-h-56 flex-col gap-2 overflow-y-auto p-4 @3xl:h-[52dvh] [&>:first-child]:mt-auto">
+              {more ? <li className="self-center"><Button disabled={busy} onClick={() => run(earlier)}>{t.earlier}</Button></li> : null}
+              {messages.map((m) => (
+                <li key={m.id} className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${m.mine ? "self-end rounded-br-md bg-brand text-on-brand" : "self-start rounded-bl-md bg-[var(--neutral-bg)]"}`}>
+                  {m.mine ? null : <strong className="mb-0.5 block text-xs text-brand">{m.sender}</strong>}
+                  <span className="whitespace-pre-wrap break-words">{m.body}</span>
+                  <span className={`mt-1 block text-xs ${m.mine ? "text-right opacity-80" : "text-ink-2"}`}>{showTime(m.at, locale)}</span>
+                </li>
+              ))}
+              <li ref={end} aria-hidden="true" />
+            </ol>
+            {thread && !thread.can_post ? <p className="border-t border-line p-4 text-sm text-ink-2">{t.readOnly}</p> : (
+              <form className="flex items-end gap-2 border-t border-line p-3" onSubmit={post}>
+                <textarea aria-label={t.message} placeholder={t.message} className={`${wide} py-2.5`} name="body" rows={2} required maxLength={4000} />
+                <Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{named("send", t.send)}</Button>
+              </form>
+            )}
+          </section>
+        ) : <div className="hidden @3xl:block"><Empty icon="chat" text={t.pickChat} /></div>}
+      </div>
+    </div>
   );
 }

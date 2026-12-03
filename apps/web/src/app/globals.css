@@ -1,52 +1,143 @@
 @import "tailwindcss";
 
-/* JNN design tokens. Light values come from docs/DESIGN.md. */
+/* The Pink City look: dusk maroon, sandstone pink and lamp gold. The rules are in docs/DESIGN.md. */
 :root {
   color-scheme: light;
-  --canvas: #f1f1f1; --card: #ffffff; --subdued: #f7f7f7; --sidebar: #1a1a1a; --sidebar-hover: #2a2a2a;
-  --line: #e3e3e3; --line-strong: #8a8a8a; --ink: #303030; --ink-2: #616161; --on-dark: #f1f1f1;
-  --brand: #1f514c; --on-brand: #ffffff; --brand-jaipur: #c84b31;
-  --todo-bg: #eef2ff; --todo: #3730a3; --progress-bg: #fef3c7; --progress: #92400e;
-  --approval-bg: #e0f2fe; --approval: #075985; --closed-bg: #dcfce7; --closed: #166534;
-  --delayed-bg: #fee2e2; --delayed: #991b1b; --neutral-bg: #ececec; --neutral: #4a4a4a;
-  --chart-1: #c84b31; --chart-2: #3b5bdb;
+  --canvas: #fbf5f1; --card: #fffdfc; --subdued: #f8eee8; --sidebar: #380f20; --sidebar-hover: #561c34; --sidebar-ink-2: #dcb5aa;
+  --line: #ecded5; --line-strong: #947f7b; --ink: #2a1520; --ink-2: #6b5359; --on-dark: #fbeee6;
+  --brand: #7a1f3d; --brand-2: #5f1530; --on-brand: #fff8f3; --brand-jaipur: #a8394f; --gold: #b9822b; --wall: #f5ddd2;
+  --todo-bg: #e7edf8; --todo: #27477d; --progress-bg: #fbeccb; --progress: #7d4a09;
+  --approval-bg: #dcf0ef; --approval: #125a5c; --closed-bg: #e0f2de; --closed: #1f5f2e;
+  --delayed-bg: #fbe1dd; --delayed: #98211f; --neutral-bg: #f2e8e2; --neutral: #55454a;
+  --chart-1: #b8435c; --chart-2: #2f6fa8;
+  --scroll: #d9b9ad; --scroll-on: #a8394f;
+  --shadow-1: 0 1px 2px rgb(74 16 38 / 0.05), 0 2px 8px rgb(74 16 38 / 0.04);
+  --shadow-2: 0 2px 4px rgb(74 16 38 / 0.06), 0 12px 32px rgb(74 16 38 / 0.12);
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #111111; --card: #1c1c1c; --subdued: #242424; --sidebar: #0a0a0a; --sidebar-hover: #2a2a2a;
-  --line: #363636; --line-strong: #8a8a8a; --ink: #ededed; --ink-2: #b0b0b0;
-  --brand: #7fd1c6; --on-brand: #0b2522; --brand-jaipur: #f08a72;
-  --todo-bg: #27265c; --todo: #c7d2fe; --progress-bg: #4a3208; --progress: #fde68a;
-  --approval-bg: #0c3a52; --approval: #bae6fd; --closed-bg: #123d22; --closed: #bbf7d0;
-  --delayed-bg: #541a1a; --delayed: #fecaca; --neutral-bg: #3a3a3a; --neutral: #dddddd;
-  --chart-1: #d9643f; --chart-2: #5b7cf0;
+  --canvas: #170d12; --card: #22151b; --subdued: #2c1c23; --sidebar: #10070b; --sidebar-hover: #37202a; --sidebar-ink-2: #c2a3a3;
+  --line: #412c35; --line-strong: #96798a; --ink: #f7ede8; --ink-2: #c6aeb3;
+  --brand: #f3b7a2; --brand-2: #ffd0bf; --on-brand: #3a0f1e; --brand-jaipur: #f29f98; --gold: #e4b561; --wall: #35202a;
+  --todo-bg: #22304f; --todo: #c3d4f7; --progress-bg: #4a3208; --progress: #fde2a0;
+  --approval-bg: #0f3d40; --approval: #b5e6e4; --closed-bg: #173f20; --closed: #bfecc4;
+  --delayed-bg: #571c1c; --delayed: #fecdc8; --neutral-bg: #3b2932; --neutral: #e6d5d5;
+  --chart-1: #de6b82; --chart-2: #5b96d2;
+  --scroll: #5c4049; --scroll-on: #f29f98;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3); --shadow-2: 0 12px 32px rgb(0 0 0 / 0.5);
 }
 @theme inline {
-  --color-canvas: var(--canvas); --color-card: var(--card); --color-subdued: var(--subdued);
-  --color-line: var(--line); --color-ink: var(--ink); --color-ink-2: var(--ink-2);
-  --color-brand: var(--brand); --color-on-brand: var(--on-brand);
+  --color-canvas: var(--canvas); --color-card: var(--card); --color-subdued: var(--subdued); --color-wall: var(--wall);
+  --color-line: var(--line); --color-ink: var(--ink); --color-ink-2: var(--ink-2); --color-gold: var(--gold);
+  --color-brand: var(--brand); --color-on-brand: var(--on-brand); --color-rose: var(--brand-jaipur);
   --font-sans: "Inter Variable", "Noto Sans Devanagari Variable", "Nirmala UI", system-ui, sans-serif;
+  --font-display: "Rozha One", "Noto Sans Devanagari Variable", Georgia, serif;
   --font-mono: "JetBrains Mono", Consolas, monospace;
+  --shadow-soft: var(--shadow-1); --shadow-lift: var(--shadow-2);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
-body { background: var(--canvas); color: var(--ink); }
+html { background: var(--canvas); }
+body { background: var(--canvas); color: var(--ink); -webkit-tap-highlight-color: transparent; }
+::selection { background: var(--brand); color: var(--on-brand); }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-aside :focus-visible { outline-color: #ffffff; }
-button:not(:disabled) { cursor: pointer; }
-button, a, summary { transition: background-color 160ms, border-color 160ms, box-shadow 160ms, transform 160ms cubic-bezier(0.2, 0, 0, 1); }
+.night :focus-visible, aside :focus-visible { outline-color: #f6c766; }
+button:not(:disabled), summary, label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { cursor: pointer; }
+button, a, summary, input, select, textarea { transition: background-color 160ms, border-color 160ms, box-shadow 160ms, color 160ms, transform 160ms var(--ease-out); }
 button:active:not(:disabled) { transform: scale(0.98); }
+
+/* ---------- Fields ---------- */
+input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea { border-radius: 12px; }
+:is(input, select, textarea):hover:not(:disabled) { border-color: var(--brand-jaipur); }
+:is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):focus-visible { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 22%, transparent); }
+::placeholder { color: var(--ink-2); opacity: 0.8; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); width: 1.25rem; height: 1.25rem; flex-shrink: 0; margin-top: 0.1rem; }
+input[type="range"] { accent-color: var(--brand); }
+input[type="file"]::file-selector-button { min-height: 44px; margin-right: 12px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font-weight: 500; cursor: pointer; }
+input[type="search"]::-webkit-search-cancel-button { display: none; }
+
+/* The pressed star and the ones before it are filled. */
+.stars label:has(:checked), .stars label:has(~ label :checked) { color: var(--gold); }
+.stars label:has(:checked) path, .stars label:has(~ label :checked) path { fill: currentColor; }
+
+/* ---------- Drop-downs: the browser's own list, in our colours (older browsers show their usual list) ---------- */
+select {
+  appearance: none; padding-right: 2.5rem; cursor: pointer; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23a8394f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 0.75rem center;
+}
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { display: inline-flex; align-items: center; background-image: none; padding-right: 0.75rem; }
+  select::picker-icon { content: ""; width: 20px; height: 20px; margin-left: auto; flex-shrink: 0; background: var(--brand-jaipur); transition: rotate 200ms var(--ease-out);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E"); }
+  select:open::picker-icon { rotate: 180deg; }
+  select:open { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 22%, transparent); }
+  ::picker(select) {
+    margin-block: 6px; padding: 6px; scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); box-shadow: var(--shadow-2);
+    min-width: anchor-size(width); max-width: min(26rem, calc(100vw - 2rem)); max-height: min(22rem, 60dvh);
+    opacity: 0; translate: 0 -6px; transition: opacity 160ms, translate 160ms var(--ease-out), overlay 160ms allow-discrete, display 160ms allow-discrete;
+  }
+  select:open::picker(select) { opacity: 1; translate: 0 0; }
+  @starting-style { select:open::picker(select) { opacity: 0; translate: 0 -6px; } }
+  option { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0.5rem 0.75rem; border-radius: 10px; }
+  option:hover, option:focus-visible { background: var(--subdued); outline: none; }
+  option:checked { background: color-mix(in oklab, var(--brand) 12%, transparent); color: var(--brand); font-weight: 600; }
+  option::checkmark { order: 1; margin-left: auto; color: var(--brand); }
+}
+
+/* ---------- Scrollbars ---------- */
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; } }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { min-height: 48px; min-width: 48px; border: 3px solid transparent; border-radius: 99px; background: var(--scroll) content-box; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--scroll-on); }
+::-webkit-scrollbar-corner { background: transparent; }
+aside ::-webkit-scrollbar-thumb, .night ::-webkit-scrollbar-thumb { background-color: rgb(255 255 255 / 0.22); }
+aside ::-webkit-scrollbar-thumb:hover, .night ::-webkit-scrollbar-thumb:hover { background-color: #f6c766; }
+
+/* ---------- Pink City ornaments ---------- */
+/* A stone lattice, very faint. */
+.jaali { position: relative; isolation: isolate; }
+.jaali::before { content: ""; position: absolute; inset: 0; z-index: -1; background: currentColor; opacity: 0.06; pointer-events: none;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' fill='none' stroke='%23000' stroke-width='1.4'%3E%3Cpath d='M28 0l8 20 20 8-20 8-8 20-8-20-20-8 20-8zM0 0l10 10M56 0L46 10M0 56l10-10M56 56L46 46M28 14l14 14-14 14-14-14z'/%3E%3C/svg%3E"); }
+/* A row of small arches hanging from an edge, like the stone work above a Jaipur window. */
+.arches { height: 14px; background: var(--wall);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='14'%3E%3Cpath d='M0 0h32v3c-4 0-7 2-9 5-2 2-5 3-7 6-2-3-5-4-7-6-2-3-5-5-9-5z'/%3E%3C/svg%3E") repeat-x left top / 32px 14px; }
+.bg-wall .arch { background: var(--card); }
+label:has(> :checked) .arch { background: var(--brand); color: var(--on-brand); }
+/* The evening sky over the city. */
+.night { color: #fbeee6; background: radial-gradient(120% 90% at 80% 110%, #c65f57 0%, rgb(198 95 87 / 0) 60%), linear-gradient(180deg, #380f20 0%, #5f1530 55%, #8a2f45 100%); }
+.night ::placeholder { color: #f3d3c6; opacity: 1; }
+/* The same evening without the glow, for bands of text. */
+.dusk { color: #fbeee6; background: linear-gradient(150deg, #380f20 0%, #561530 60%, #6b1c39 100%); }
+.dusk :focus-visible { outline-color: #f6c766; }
+.lit { fill: #f9cf74; animation: lamp 600ms var(--ease-out) backwards; }
+@keyframes lamp { from { fill: #5a1a30; } }
+
+[data-ward]:hover path { stroke: var(--brand); stroke-width: 2; }
+
+/* ---------- Movement ---------- */
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
-.rise { animation: rise 220ms cubic-bezier(0.2, 0, 0, 1) both; }
+.rise { animation: rise 260ms var(--ease-out) both; }
 @keyframes drawer { from { transform: translateX(32px); opacity: 0; } }
-.drawer[open] { animation: drawer 200ms cubic-bezier(0.2, 0, 0, 1); }
+.drawer[open] { animation: drawer 200ms var(--ease-out); }
+.ask[open] { animation: rise 200ms var(--ease-out); }
+@keyframes drop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+.drop { animation: drop 160ms var(--ease-out); transform-origin: top right; }
 @keyframes shine { 50% { opacity: 0.5; } }
 .shine { animation: shine 1.4s ease-in-out infinite; }
+@keyframes kite { 50% { transform: translate(6px, -8px) rotate(3deg); } }
+.kite { animation: kite 7s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes breathe { 50% { transform: scale(1.06); } }
 .breathe { animation: breathe 1.6s ease-in-out infinite; }
-details.menu > summary { list-style: none; }
-details.menu > summary::-webkit-details-marker { display: none; }
+.lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: var(--brand-jaipur); }
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary .turn { transition: rotate 200ms var(--ease-out); }
+details[open] > summary .turn { rotate: 180deg; }
 dialog { margin: auto; }
-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+/* The page behind an open box does not move. */
+html:has(dialog[open]) { overflow: hidden; }
+dialog::backdrop { background: rgb(42 10 24 / 0.5); backdrop-filter: blur(2px); }
 @media print { aside, footer, .no-print { display: none !important; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-/* Big enough for a thumb. */
-input[type="file"]::file-selector-button { min-height: 44px; margin-right: 12px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font-weight: 500; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { *, ::picker(select) { transition: none !important; animation: none !important; } }

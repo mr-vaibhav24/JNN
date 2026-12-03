@@ -3,6 +3,7 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useText } from "@/lib/browser";
 import { chartTop, linePoints, type Day } from "@/lib/chart";
+import { Icon } from "./icon";
 
 const series = [["filed", "var(--chart-1)"], ["closed", "var(--chart-2)"]] as const;
 
@@ -53,7 +54,7 @@ export function TrendChart({ days }: { days: Day[] }) {
                 <span key={key} aria-hidden="true" className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-[var(--card)]"
                   style={{ background: colour, left: `${(at / Math.max(1, last)) * 100}%`, top: `${100 - (point[key] / top) * 100}%` }} />
               ))}
-              <div role="status" className={`pointer-events-none absolute top-1 z-10 rounded-lg border border-line bg-card px-3 py-2 text-xs shadow-md ${at > last / 2 ? "-translate-x-full" : ""}`} style={{ left: `${(at / Math.max(1, last)) * 100}%` }}>
+              <div role="status" className={`pointer-events-none absolute top-1 z-10 rounded-xl border border-line bg-card px-3 py-2 text-xs shadow-lift ${at > last / 2 ? "-translate-x-full" : ""}`} style={{ left: `${(at / Math.max(1, last)) * 100}%` }}>
                 <strong className="whitespace-nowrap">{showDay(point.day)}</strong>
                 {series.map(([key]) => <p key={key} className="whitespace-nowrap tabular-nums">{names[key]}: {point[key]}</p>)}
               </div>
@@ -65,8 +66,8 @@ export function TrendChart({ days }: { days: Day[] }) {
         {days.length > 2 ? [0, Math.floor(last / 2), last].map((i) => <span key={i}>{showDay(days[i]?.day ?? "")}</span>) : null}
       </div>
       <details className="text-sm">
-        <summary className="inline-block min-h-10 cursor-pointer py-2 underline">{t.chartTable}</summary>
-        <div className="max-h-64 overflow-auto rounded-lg border border-line" tabIndex={0} role="region" aria-label={t.chartTable}>
+        <summary className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 font-medium text-rose hover:bg-subdued">{t.chartTable}<span className="turn"><Icon name="down" size={18} /></span></summary>
+        <div className="mt-2 max-h-64 overflow-auto rounded-xl border border-line" tabIndex={0} role="region" aria-label={t.chartTable}>
           <table className="w-full text-left">
             <thead className="bg-subdued text-ink-2"><tr>{[t.dayWord, t.chartFiled, t.chartClosed].map((h) => <th key={h} scope="col" className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
             <tbody>
@@ -92,7 +93,7 @@ export function BarList({ items }: { items: Bar[] }) {
             <span>{x.name}</span>
             <span className="whitespace-nowrap tabular-nums text-ink-2">{x.note ? `${x.note} · ` : ""}<strong className="text-ink">{x.value}</strong></span>
           </span>
-          <span aria-hidden="true" className="block h-2"><span className="block h-full min-w-1 rounded-r" style={{ width: `${(x.value / most) * 100}%`, background: "var(--chart-2)" }} /></span>
+          <span aria-hidden="true" className="block h-2 rounded-r bg-[var(--neutral-bg)]"><span className="block h-full min-w-1 rounded-r" style={{ width: `${(x.value / most) * 100}%`, background: "var(--chart-2)" }} /></span>
         </li>
       ))}
     </ul>

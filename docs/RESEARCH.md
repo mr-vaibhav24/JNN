@@ -104,6 +104,7 @@ To achieve ultra-natural, low-latency (`< 800ms` end-to-end turn latency) Hindi/
 | Speaking | Kokoro 82M, voices `hf_alpha` (Hindi) and `af_heart` (English) | Apache 2.0 |
 | Knowing voices from noise | Silero v6 | MIT |
 | Pronunciation | espeak-ng and phonemizer | GPLv3. Used only inside `apps/speech` on our own server. Giving that program to others would need the GPLv3 rules |
+| Heading letters (4 December 2026) | Rozha One, from `@fontsource/rozha-one` | OFL 1.1: free to use, also in a business |
 
 - On an i7-8700 without a graphics card, Neha answers after 3 to 5 seconds. Under one second needs a graphics card.
 - Wrongly heard words, with a **computer voice**: 13% on clear sound, 17% on a phone line. Real voices are not tested yet.
@@ -135,6 +136,8 @@ To achieve ultra-natural, low-latency (`< 800ms` end-to-end turn latency) Hindi/
 ## 5. AI Coding Ecosystem, Plugins, Skills, MCPs & Credit Optimization
 
 ### 5.1 Hybrid LLM Routing with OmniRoute (Saving Claude Credits)
+
+> **Not used.** The owner dropped OmniRoute (`JNN-003`) on 4 December 2026.
 To prevent burning expensive Claude Pro/API tokens on boilerplate, tests, and exploration while keeping Claude focused on architecture, art direction, and final QC:
 - **Tool:** **OmniRoute** (Open-source local AI gateway, `npm install -g omniroute`, runs on `http://localhost:20128`) or **LiteLLM Proxy**.
 - **How It Works:** Translates Anthropic Messages API format so Claude Code and auxiliary tools can route routine tasks across free/low-cost providers (**OpenRouter free tier, Groq, Nvidia NIM, Mistral, Gemini API**) with automatic **Fallback Combos** when rate limits hit.

@@ -21,7 +21,7 @@ export function DataTable({ label, columns, rows, actions }: Props) {
           {selected.length > 0 ? actions(selected, () => setTicked([])) : null}
         </div>
       ) : null}
-      <div className="overflow-x-auto rounded-xl border border-line bg-card" tabIndex={0} role="region" aria-label={label}>
+      <div className="overflow-x-auto rounded-2xl border border-line bg-card shadow-soft" tabIndex={0} role="region" aria-label={label}>
         <table className="w-full text-left text-sm">
           <thead className="bg-subdued text-ink-2">
             <tr>

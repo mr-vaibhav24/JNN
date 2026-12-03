@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Icon } from "@/components/icon";
 import { MobileInput } from "@/components/mobile-input";
-import { Button, Card, control, Field } from "@/components/polaris/ui";
+import { Button, Card, Check, control, Done, Field } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
 import { useText } from "@/lib/browser";
@@ -41,26 +42,25 @@ export default function PrivacyPage() {
   }
 
   if (done) {
-    return <PublicPage title={t.privacyTitle}><Card><p role="status">{t[`privacy_${done}`]}</p></Card></PublicPage>;
+    return <PublicPage title={t.privacyTitle}><Done>{t[`privacy_${done}`]}</Done></PublicPage>;
   }
   return (
-    <PublicPage title={t.privacyTitle}>
-      <Card><p className="text-sm">{t.privacyWhat}</p></Card>
-      <form onSubmit={submit}>
+    <PublicPage title={t.privacyTitle} help={t.privacyWhat}>
+      <form className="flex flex-col gap-4" onSubmit={submit}>
         <Card>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <fieldset className="flex flex-col gap-2 text-sm" disabled={sent}>
-              <legend className="mb-2 font-semibold">{t.privacyAction}</legend>
+              <legend className="mb-3 text-lg font-semibold">{t.privacyAction}</legend>
               {choices.map(([value, text]) => (
-                <label key={value} className="flex min-h-10 items-center gap-2">
+                <label key={value} className="flex min-h-13 items-center gap-3 rounded-xl border border-line px-4 py-2 hover:border-rose has-[:checked]:border-brand has-[:checked]:bg-wall has-[:checked]:font-medium">
                   <input type="radio" name="action" checked={action === value} onChange={() => setAction(value)} /> {text}
                 </label>
               ))}
             </fieldset>
             {action === "LEAVE_DIRECTORY" ? null : (
               <>
-                <p className="text-sm text-[var(--delayed)]">{t.privacyWarn}</p>
-                <label className="flex gap-2 text-sm"><input key={action} type="checkbox" required /> {t.privacySure}</label>
+                <p className="flex gap-3 rounded-xl bg-[var(--delayed-bg)] p-4 text-sm text-[var(--delayed)]"><Icon name="warning" />{t.privacyWarn}</p>
+                <Check key={action} required>{t.privacySure}</Check>
               </>
             )}
             <Field label={t.mobile}>
@@ -69,8 +69,8 @@ export default function PrivacyPage() {
             </Field>
             {sent ? (
               <>
-                <p className="text-sm text-ink-2">{t.codeSent}</p>
-                <Field label={t.code}><input className={wide} name="otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required /></Field>
+                <p role="status" className="text-sm text-ink-2">{t.codeSent}</p>
+                <Field label={t.code}><input className={`${wide} min-h-12 !text-lg tracking-[0.3em]`} name="otp" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required /></Field>
               </>
             ) : null}
             <Button kind={action === "LEAVE_DIRECTORY" ? "primary" : "danger"} type="submit" loading={busy} loadingLabel={t.wait}>

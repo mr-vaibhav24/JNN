@@ -7,7 +7,7 @@ type Props = { kind: "modal" | "drawer"; openLabel: string; title: string; child
 /** A pop-up (modal) or side panel (drawer). The browser handles Escape and keyboard focus. */
 export function Overlay({ kind, openLabel, title, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
-  const shape = kind === "modal" ? "w-full max-w-md rounded-xl" : "!my-0 !mr-0 h-dvh !max-h-none w-full max-w-md";
+  const shape = kind === "modal" ? "w-full max-w-md rounded-3xl" : "!my-0 !mr-0 h-dvh !max-h-none w-full max-w-md sm:rounded-l-3xl";
   return (
     <>
       <Button onClick={() => ref.current?.showModal()}>{openLabel}</Button>

@@ -42,26 +42,40 @@ export async function menu(page: Page, name: string): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
 }
 
+/** Says yes in the question box. */
+export async function sayYes(page: Page): Promise<void> {
+  const box = page.getByRole("dialog", { name: "Are you sure?" });
+  await box.getByRole("button", { name: "Yes, continue" }).click();
+  await expect(box).toBeHidden();
+}
+
 export type Filed = { code: string; worker: string };
 
 /** Files a complaint on the real page and returns its number and the chosen worker's login name. */
 export async function file(page: Page, changes: { mobile?: string; name?: string; directory?: boolean; photo?: boolean; ward?: number } = {}): Promise<Filed> {
   await page.goto("/complain");
-  await page.getByLabel("Type of problem").selectOption({ label: "Street light" });
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  await page.getByRole("radio", { name: "Street light", exact: true }).check();
   await page.locator("[name=description]").fill("TEST light is off");
-  if (changes.photo) await page.locator("[name=photos]").setInputFiles(picture);
+  if (changes.photo) {
+    await page.locator("[name=photos]").setInputFiles(picture);
+    await expect(page.getByRole("button", { name: "Remove photo 1" })).toBeVisible();
+  }
+  await next.click();
   if (changes.ward) {
-    const ward = page.locator("select").filter({ hasText: "TEST Ward" });
-    await ward.selectOption({ label: `${changes.ward} · TEST Ward ${changes.ward}` });
+    await page.getByRole("searchbox", { name: "Colony, ward name or ward number" }).fill(String(changes.ward));
+    await page.getByRole("button", { name: new RegExp(`^Ward ${changes.ward}(?!\\d)`) }).click();
   } else {
     await page.getByRole("button", { name: "Use my location" }).click();
     await expect(page.getByText("Ward found from your location: 72")).toBeVisible();
   }
   await page.locator("[name=address]").fill("TEST street 1");
+  await next.click();
   await page.locator("[name=name]").fill(changes.name ?? "TEST Citizen");
   await page.locator("[name=mobile]").fill(changes.mobile ?? "6999999999");
   await page.locator("[name=consent]").check();
   if (changes.directory) await page.locator("[name=directory]").check();
+  await next.click();
   await page.getByRole("button", { name: "Send complaint" }).click();
   await expect(page.getByRole("heading", { name: "Complaint received" })).toBeVisible();
   const code = await page.getByText(/^JNN-\d{7}$/).innerText();

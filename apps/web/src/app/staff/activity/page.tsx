@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, control, Empty, Loading, PageHead, Table } from "@/components/polaris/ui";
+import { Button, control, Empty, Loading, PageHead } from "@/components/polaris/ui";
+import { Table } from "@/components/polaris/table";
 import { ErrorNote, showTime } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
 import { useText } from "@/lib/browser";
@@ -38,7 +39,7 @@ export default function ActivityPage() {
   return (
     <>
       <PageHead title={t.activity} help={t.activityHelp}>
-        <select aria-label={t.whatWord} className={control} value={ask.action} onChange={(e) => setAsk({ action: e.target.value, before: null })}>
+        <select aria-label={t.whatWord} className={`${control} w-full sm:w-72`} value={ask.action} onChange={(e) => setAsk({ action: e.target.value, before: null })}>
           <option value="">{t.everyAction}</option>
           {actions.map((a) => <option key={a} value={a}>{wordsFor(t, "action", a)}</option>)}
         </select>
@@ -47,7 +48,7 @@ export default function ActivityPage() {
       {!rows ? (error ? null : <Loading text={t.wait} />) : rows.length === 0 ? <Empty icon="history" text={t.nothingYet} /> : (
         <Table label={t.activity} head={[t.whenWord, t.whoWord, t.whatWord, t.aboutWord]}>
           {rows.map((r) => (
-            <tr key={r.id} className="border-t border-line">
+            <tr key={r.id} className="border-t border-line hover:bg-subdued">
               <td className="whitespace-nowrap px-4 py-3 text-ink-2">{showTime(r.at, locale)}</td>
               <td className="px-4 py-3">{r.actor ?? t.system}{r.role ? <span className="block text-xs text-ink-2">{wordsFor(t, "role", r.role)}</span> : null}</td>
               <td className="px-4 py-3">{wordsFor(t, "action", r.action)}</td>

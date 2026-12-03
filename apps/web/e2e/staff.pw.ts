@@ -1,4 +1,4 @@
-import { doWork, expect, file, login, menu, picture, smsCode, test } from "./helpers";
+import { doWork, expect, file, login, menu, picture, sayYes, smsCode, test } from "./helpers";
 
 const ok = (page: import("@playwright/test").Page, text: string) => expect(page.getByRole("status").filter({ hasText: text })).toBeVisible();
 
@@ -92,7 +92,6 @@ test("the contact list stays in the ward", async ({ page, browser }) => {
 });
 
 test("a worker is added, changed and removed", async ({ page, browser }) => {
-  page.on("dialog", (d) => void d.accept());
   await login(page, "parshad72");
   await menu(page, "Workers");
   await page.getByRole("button", { name: "Add worker" }).click();
@@ -108,6 +107,10 @@ test("a worker is added, changed and removed", async ({ page, browser }) => {
   await card.getByRole("button", { name: "Change" }).click();
   await page.getByLabel("Can log in").uncheck();
   await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("dialog", { name: "Are you sure?" }).getByRole("button", { name: "No, go back" }).click();
+  await expect(card.getByText("Removed")).toHaveCount(0); // "no" changes nothing
+  await page.getByRole("button", { name: "Save" }).click();
+  await sayYes(page);
   await expect(card.getByText("Removed")).toBeVisible();
   await worker.reload();
   await expect(worker).toHaveURL(/\/login$/); // out at once
@@ -115,7 +118,6 @@ test("a worker is added, changed and removed", async ({ page, browser }) => {
 });
 
 test("Nagar Nigam: city page, goal, opening a ward, changing a Parshad", async ({ page, browser }) => {
-  page.on("dialog", (d) => void d.accept());
   await login(page, "nigam");
   await menu(page, "City");
   await page.getByLabel("Ward number, name or Parshad").fill("5");
@@ -141,7 +143,6 @@ test("Nagar Nigam: city page, goal, opening a ward, changing a Parshad", async (
 });
 
 test("a ward event with a photo becomes public, and can be deleted", async ({ page }) => {
-  page.on("dialog", (d) => void d.accept());
   await login(page, "parshad72");
   await menu(page, "Events and work");
   const about = page.getByLabel("About me (public)");
@@ -160,6 +161,7 @@ test("a ward event with a photo becomes public, and can be deleted", async ({ pa
   await mine.getByLabel("Change photo").setInputFiles(picture);
   await ok(page, "Saved.");
   await mine.getByRole("button", { name: "Delete photo" }).click();
+  await sayYes(page);
   await expect(face).toHaveCount(0);
   await citizen.reload();
   await expect(citizen.getByText("TEST Parshad 72")).toBeVisible();
@@ -187,6 +189,7 @@ test("a ward event with a photo becomes public, and can be deleted", async ({ pa
   await photo.scrollIntoViewIfNeeded();
   await expect.poll(() => photo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   await card.getByRole("button", { name: "Delete", exact: true }).click();
+  await sayYes(page);
   await expect(card).toHaveCount(0);
   await visitor.reload();
   await expect(visitor.getByText("Nothing here yet.")).toBeVisible();
@@ -219,7 +222,6 @@ test("Parshad: first page, reports, dark mode and account", async ({ page }) => 
 });
 
 test("Nagar Nigam: Parshads, time limits, holidays, data keeping and activity", async ({ page }) => {
-  page.on("dialog", (d) => void d.accept());
   await login(page, "nigam");
   await menu(page, "Parshads");
   await page.getByLabel("Ward number, name or Parshad").fill("72");
@@ -243,6 +245,7 @@ test("Nagar Nigam: Parshads, time limits, holidays, data keeping and activity", 
   const card = page.locator("section").filter({ hasText: "Sent messages" });
   await expect(card.getByText("Not set: nothing is cleared")).toBeVisible();
   await card.getByRole("button", { name: "Save" }).click();
+  await sayYes(page);
   await expect(card.getByText("365", { exact: true })).toBeVisible();
   await menu(page, "Activity");
   await expect(page.getByRole("cell", { name: "Set a data-keeping time" }).first()).toBeVisible();

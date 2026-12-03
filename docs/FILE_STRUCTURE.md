@@ -7,7 +7,6 @@ This structure is optimized for clean separation of concerns between **Agent Cla
 ```text
 jaipur-nagar-nigam/
 ├── .claude/                              # Claude Code configuration & local agent skills
-│   ├── settings.local.json               # OmniRoute hybrid gateway & model combo config
 │   ├── commands/
 │   │   ├── goal.md                       # /goal autonomous nonstop execution command
 │   │   ├── qc-review.md                  # /qc-review PR inspection & main merge checklist
@@ -28,7 +27,8 @@ jaipur-nagar-nigam/
 │   ├── DATABASE.md                       # Database design
 │   ├── ARCHITECTURE.md                   # System Architecture, ERD, RLS & OWASP Security
 │   ├── FILE_STRUCTURE.md                 # This file
-│   ├── DESIGN.md                         # Shopify Polaris-inspired UI/UX & Motion Guide
+│   ├── DESIGN.md                         # Design rules: the Pink City look
+│   ├── UI_PLAN.md                        # Every screen of the website
 │   ├── ROADMAP.md                        # Phased Roadmap & Ticket Board (powers /dev)
 │   ├── RESEARCH.md                       # Jaipur JMC research, comparative analysis & AI stack
 │   ├── RULES.md                          # Coding, Git, Security & /goal standards
@@ -39,39 +39,30 @@ jaipur-nagar-nigam/
 │   └── MEMORY.md                         # Project status, MoM, decisions & open questions
 │
 ├── apps/
-│   ├── web/                              # [OWNER: Claude] Next.js 16 + TypeScript + Tailwind v4
+│   ├── web/                              # [OWNER: Claude] The website: Next.js 16, TypeScript, Tailwind 4
 │   │   ├── public/
-│   │   │   ├── geojson/jaipur_150_wards.geojson
-│   │   │   └── locales/                  # en.json, hi.json, hinglish.json
+│   │   │   ├── icon.svg, mic.js          # Website picture; microphone for Neha
+│   │   │   └── list.css                  # Scrollbar inside an open drop-down list
+│   │   ├── e2e/                          # Page tests with the real server (run on GitHub)
 │   │   ├── src/
 │   │   │   ├── app/
-│   │   │   │   ├── (public)/             # Guest-accessible pages (No login)
-│   │   │   │   │   ├── page.tsx          # Interactive Homepage + City Stats + Quick Complain
-│   │   │   │   │   ├── complain/page.tsx # 30-sec Guest Complaint Form + Auto Ward Lookup
-│   │   │   │   │   ├── track/page.tsx    # Live Ticket Tracker (ID / Mobile OTP)
-│   │   │   │   │   ├── approve/[token]/  # One-tap Citizen Closure Approval & Rating
-│   │   │   │   │   ├── ward/[wardNo]/    # Public Parshad Profile + Events Gallery
-│   │   │   │   │   ├── survey/[slug]/    # Public Citizen Survey Form
-│   │   │   │   │   └── talk-to-neha/     # Phase 2: Google Meet-style WebRTC Voice Call UI
-│   │   │   │   ├── (auth)/login/         # Role-based Admin / Parshad / Worker Login
-│   │   │   │   ├── (dashboard)/          # Shopify Polaris-themed Workspace Shell
-│   │   │   │   │   ├── layout.tsx        # Dark Sidebar + Top Command Bar + Light Canvas
-│   │   │   │   │   ├── nigam/            # Nagar Nigam Admin (150 Wards, Parshads, Surveys)
-│   │   │   │   │   ├── parshad/          # Parshad Dashboard (Kanban, List, Workers, Events, Directory)
-│   │   │   │   │   ├── worker/           # Mobile-first Field Worker Task Queue & Photo Upload
-│   │   │   │   │   └── messages/         # Real-time Internal Communication & Call Logs
-│   │   │   │   └── dev/                  # [DEV_ADMIN ONLY] Built-in Development Portal
-│   │   │   │       ├── page.tsx          # Live Roadmap, Phases & Ticket Board
-│   │   │   │       ├── design-guide/     # Interactive Polaris Component & Token Showcase
-│   │   │   │       ├── system/           # Health, RLS Verification, OmniRoute & Queue Metrics
-│   │   │   │       └── voice-lab/        # Phase 2: Hinglish Audio QA & Training Export
+│   │   │   │   ├── globals.css           # Colours, shapes, scrollbars, drop-down lists
+│   │   │   │   ├── page.tsx              # Home: the palace and its lit windows
+│   │   │   │   ├── complain/             # Complaint in four short steps
+│   │   │   │   ├── track/, approve/      # Follow a complaint; the citizen's answer
+│   │   │   │   ├── talk-to-neha/, call-back/
+│   │   │   │   ├── services/, wards/, ward/, events/, survey/, help/, about/, privacy/
+│   │   │   │   ├── login/                # Staff login
+│   │   │   │   ├── staff/                # Parshad and Nagar Nigam pages
+│   │   │   │   ├── worker/               # Worker pages
+│   │   │   │   └── dev/                  # Roadmap, style guide, health, voice lab (not on the live website)
 │   │   │   ├── components/
-│   │   │   │   ├── polaris/              # Polaris-styled Cards, IndexTable, Badges, Drawers, TopBar
-│   │   │   │   ├── kanban/               # Jira-style Drag-and-Drop Ticket Board (@dnd-kit)
-│   │   │   │   ├── map/                  # Interactive Jaipur 150-Ward MapLibre/Leaflet Picker
-│   │   │   │   └── voice/                # WebRTC Meet-style Audio Visualizer & Live Transcript
-│   │   │   ├── lib/                      # API client, Zod schemas, Auth hooks, i18n utils
-│   │   │   └── styles/globals.css        # Polaris Design Tokens & Tailwind theme
+│   │   │   │   ├── polaris/              # Shared parts: buttons, boxes, tables, question box, messages
+│   │   │   │   ├── palace.tsx, logo.tsx  # Pink City drawings
+│   │   │   │   ├── dropdown.tsx          # Menu in the head of the page
+│   │   │   │   └── theme.tsx             # Language and light or dark for the whole page
+│   │   │   ├── lib/                      # Server calls, small helpers and their tests
+│   │   │   └── locales/                  # Every word: en.json, hi.json
 │   │   ├── Dockerfile
 │   │   └── package.json
 │   │
@@ -108,7 +99,7 @@ jaipur-nagar-nigam/
 │   │   │   │   ├── sla_engine.py         # Reminder 1 -> Reminder 2 -> Parshad Escalation
 │   │   │   │   ├── notifications.py      # WhatsApp Cloud API + India DLT SMS adapter
 │   │   │   │   ├── storage.py            # SeaweedFS S3 pre-signed URLs + safe image sanitizer
-│   │   │   │   └── workbook_export.py    # Automated Excel / CSV / Google Sheets sync
+│   │   │   │   └── workbook_export.py    # Excel and CSV files
 │   │   │   └── workers/                  # Procrastinate async tasks & Beat scheduler
 │   │   ├── migrations/                   # Alembic SQL + RLS policy migrations
 │   │   ├── scripts/seed_jaipur.py        # Seeds official zones and wards (test data until received), Categories, Demo users

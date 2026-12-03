@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/icon";
-import { Button, Card, control } from "@/components/polaris/ui";
+import { Button, Check, control } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage } from "@/components/public-page";
 import { useText } from "@/lib/browser";
 import { CallSound, loudness } from "@/lib/sound";
@@ -133,49 +133,57 @@ export default function TalkPage() {
   ] as const;
   const moods = { listening: t.nehaListening, thinking: t.nehaThinking, speaking: t.nehaSpeaking };
   return (
-    <PublicPage title={t.nehaTitle} wide>
-      <p className="flex items-center gap-2 rounded-lg bg-[var(--delayed-bg)] px-3 py-2 text-sm text-[var(--delayed)]"><Icon name="warning" />{t.nehaEmergency}</p>
+    <PublicPage title={t.nehaTitle} help={t.nehaHelp} wide quiet>
+      <p className="flex items-center gap-3 rounded-2xl bg-[var(--delayed-bg)] px-4 py-3 text-sm font-medium text-[var(--delayed)]"><Icon name="warning" />{t.nehaEmergency}</p>
       <ErrorNote text={error} />
       {card?.code ? (
-        <Card title={t.receiptTitle}>
-          <p className="font-mono text-2xl font-semibold">{card.code}</p>
-          <Link className="underline" href="/track">{t.goTrack}</Link>
-        </Card>
+        <section aria-labelledby="neha-code" className="rise jaali flex flex-wrap items-center gap-4 overflow-hidden rounded-3xl border border-line bg-card p-5 shadow-lift">
+          <span className="grid size-14 place-items-center rounded-full bg-[var(--closed-bg)] text-[var(--closed)]"><Icon name="check" size={28} /></span>
+          <div className="flex-1"><h2 id="neha-code" className="text-sm text-ink-2">{t.receiptTitle}</h2><p className="font-mono text-2xl font-semibold text-brand">{card.code}</p></div>
+          <Link className="flex min-h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-medium text-on-brand hover:bg-[var(--brand-2)]" href={`/track#${card.code}`}>{t.followIt}<Icon name="arrow" size={18} /></Link>
+        </section>
       ) : null}
       {state === "before" || state === "ended" ? (
-        <Card title={state === "ended" ? t.nehaAgain : t.nehaStart}>
-          <form className="flex flex-col gap-3 text-sm" onSubmit={start}>
-            <p>{t.nehaAbout}</p>
-            <label className="flex gap-2"><input type="checkbox" name="consent" required /> {t.nehaConsent}</label>
-            <label className="flex gap-2"><input type="checkbox" name="recording" /> {t.nehaRecording}</label>
-            <label className="flex gap-2"><input type="checkbox" name="training" /> {t.nehaTraining}</label>
-            <div className="flex flex-wrap items-center gap-4">
-              <Button kind="primary" type="submit">{t.nehaCall}</Button>
-              <Link className="inline-flex min-h-11 items-center underline" href="/complain">{t.goComplain}</Link>
-              <Link className="inline-flex min-h-11 items-center underline" href="/call-back">{t.callTitle}</Link>
-            </div>
+        <div className="grid overflow-hidden rounded-3xl border border-line bg-card shadow-soft md:grid-cols-[1fr_1.3fr]">
+          <div aria-hidden="true" className="night flex flex-col items-center justify-center gap-6 p-6 sm:p-10">
+            <Lamp />
+            <ul className="hidden w-full flex-col gap-3 text-sm md:flex">
+              {[[t.nehaSay1, false], [t.nehaSay2, true], [t.nehaSay3, false]].map(([words, mine]) => (
+                <li key={String(words)} className={`max-w-[85%] rounded-2xl px-4 py-3 ${mine ? "self-end bg-[#f9cf74] text-[#380f20]" : "self-start bg-[#380f20]/70"}`}>{words}</li>
+              ))}
+            </ul>
+          </div>
+          <form className="flex flex-col gap-4 p-5 text-sm sm:p-8" onSubmit={start}>
+            <div><h2 className="font-display text-2xl text-brand">{state === "ended" ? t.nehaAgain : t.nehaStart}</h2><p className="mt-1 text-ink-2">{t.nehaAbout}</p></div>
+            <Check name="consent" required>{t.nehaConsent}</Check>
+            <Check name="recording">{t.nehaRecording}</Check>
+            <Check name="training">{t.nehaTraining}</Check>
+            <Button kind="primary" type="submit" className="min-h-14 text-base"><span className="flex items-center justify-center gap-2"><Icon name="phone" />{t.nehaCall}</span></Button>
+            <p className="flex flex-wrap gap-x-6">
+              <Link className="inline-flex min-h-11 items-center font-medium text-rose underline" href="/complain">{t.goComplain}</Link>
+              <Link className="inline-flex min-h-11 items-center font-medium text-rose underline" href="/call-back">{t.callTitle}</Link>
+            </p>
           </form>
-        </Card>
+        </div>
       ) : null}
-      {state === "connecting" ? <p>{t.wait}</p> : null}
+      {state === "connecting" ? <p role="status" className="shine py-10 text-center">{t.wait}</p> : null}
       {lines.length ? (
-        <div data-theme="dark" className="grid overflow-hidden rounded-2xl bg-[#141414] text-ink md:grid-cols-[1fr_19rem]">
+        <div data-theme="dark" className="grid overflow-hidden rounded-3xl bg-card text-ink shadow-lift md:grid-cols-[1fr_19rem]">
           <div className="flex min-w-0 flex-col">
             {state === "talking" ? (
-              <div className="flex flex-col items-center gap-3 px-4 pt-6">
-                <div className={`grid size-24 place-items-center rounded-full text-3xl font-semibold text-white ${mood === "listening" ? "" : "breathe"}`}
-                  style={{ background: "radial-gradient(circle at 35% 30%, #f08a72, #c84b31 60%, #7d2614)", boxShadow: mood === "speaking" ? "0 0 0 10px rgb(240 138 114 / 0.25)" : "none" }} aria-hidden="true">न</div>
-                <p role="status" className="text-sm text-ink-2">{moods[mood]}</p>
+              <div className="night flex flex-col items-center gap-4 px-4 py-6">
+                <Lamp mood={mood} />
+                <p role="status" className="rounded-full bg-[#380f20]/70 px-4 py-1 text-sm">{moods[mood]}</p>
                 {hasMic ? (
                   <div ref={bars} aria-hidden="true" className="flex h-10 items-center gap-1">
-                    {Array.from({ length: BARS }, (_, n) => <span key={n} className="w-1 rounded-full bg-brand" style={{ height: "8%" }} />)}
+                    {Array.from({ length: BARS }, (_, n) => <span key={n} className="w-1 rounded-full bg-[#f9cf74]" style={{ height: "8%" }} />)}
                   </div>
                 ) : null}
               </div>
             ) : null}
-            <ol aria-live="polite" aria-label={t.nehaCaptions} className="flex h-[38dvh] flex-col gap-2 overflow-y-auto p-4">
+            <ol aria-live="polite" aria-label={t.nehaCaptions} className="flex h-[38dvh] flex-col gap-3 overflow-y-auto p-4">
               {lines.map((x, n) => (
-                <li key={n} className={`rise max-w-[85%] rounded-2xl px-4 py-2 text-sm ${x.who === "YOU" ? "self-end bg-[var(--todo-bg)] text-[var(--todo)]" : "self-start bg-subdued"}`}>
+                <li key={n} className={`rise max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${x.who === "YOU" ? "self-end rounded-br-md bg-[#f9cf74] text-[#380f20]" : "self-start rounded-bl-md bg-subdued"}`}>
                   <strong className="block text-xs">{x.who === "YOU" ? t.youWord : t.neha}</strong>{x.words}
                 </li>
               ))}
@@ -184,27 +192,27 @@ export default function TalkPage() {
             {state === "talking" ? (
               <div className="flex flex-col gap-3 border-t border-line p-4">
                 <form className="flex gap-2" onSubmit={say}>
-                  <input aria-label={t.nehaType} placeholder={t.nehaType} className={`${control} min-h-12 w-full`} name="words" required maxLength={500} autoComplete="off" />
-                  <Button kind="primary" type="submit"><span className="flex items-center gap-2"><Icon name="send" size={16} />{t.send}</span></Button>
+                  <input aria-label={t.nehaType} placeholder={t.nehaType} className={`${control} min-h-13 w-full`} name="words" required maxLength={500} autoComplete="off" />
+                  <Button kind="primary" type="submit" className="min-h-13"><span className="flex items-center gap-2"><Icon name="send" size={16} />{t.send}</span></Button>
                 </form>
                 {note ? <p className="text-sm text-ink-2">{note}</p> : null}
                 <div className="flex flex-wrap justify-center gap-3">
                   {hasMic ? (
-                    <Button aria-pressed={muted} onClick={() => { if (sound.current) sound.current.muted = !muted; setMuted(!muted); wave(0); }}>
+                    <Button className="min-h-13" aria-pressed={muted} onClick={() => { if (sound.current) sound.current.muted = !muted; setMuted(!muted); wave(0); }}>
                       <span className="flex items-center gap-2"><Icon name={muted ? "micOff" : "mic"} size={18} />{muted ? t.unmute : t.mute}</span>
                     </Button>
                   ) : null}
-                  <Button kind="danger" onClick={() => socket.current?.send(JSON.stringify({ type: "stop" }))}><span className="flex items-center gap-2"><Icon name="phoneOff" size={18} />{t.nehaEnd}</span></Button>
+                  <Button kind="danger" className="min-h-13" onClick={() => socket.current?.send(JSON.stringify({ type: "stop" }))}><span className="flex items-center gap-2"><Icon name="phoneOff" size={18} />{t.nehaEnd}</span></Button>
                 </div>
               </div>
             ) : null}
           </div>
-          <aside aria-label={t.nehaCard} className="border-t border-line bg-[#1c1c1c] p-4 md:border-l md:border-t-0">
-            <h2 className="mb-3 font-semibold">{t.nehaCard}</h2>
-            <dl className="flex flex-col gap-3 text-sm">
+          <aside aria-label={t.nehaCard} className="border-t border-line bg-subdued p-5 md:border-l md:border-t-0">
+            <h2 className="mb-4 font-semibold">{t.nehaCard}</h2>
+            <dl className="flex flex-col gap-4 text-sm">
               {rows.map(([name, value]) => (
                 <div key={name} className="flex gap-3">
-                  <span aria-hidden="true" className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${value ? "bg-[var(--closed-bg)] text-[var(--closed)]" : "border border-line"}`}>{value ? <Icon name="check" size={14} /> : null}</span>
+                  <span aria-hidden="true" className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${value ? "bg-[var(--closed-bg)] text-[var(--closed)]" : "border border-[var(--line-strong)]"}`}>{value ? <Icon name="check" size={14} /> : null}</span>
                   <div className="min-w-0"><dt className="text-ink-2">{name}</dt><dd className="break-words">{value ?? "…"}</dd></div>
                 </div>
               ))}
@@ -213,5 +221,13 @@ export default function TalkPage() {
         </div>
       ) : null}
     </PublicPage>
+  );
+}
+
+/** Neha's place on the page: a window with a lamp, brighter while Neha speaks. */
+function Lamp({ mood = "listening" }: { mood?: "listening" | "thinking" | "speaking" }) {
+  return (
+    <div aria-hidden="true" className={`grid h-28 w-24 place-items-center rounded-t-full rounded-b-2xl pt-3 text-4xl font-semibold text-[#380f20] ${mood === "listening" ? "" : "breathe"}`}
+      style={{ background: "linear-gradient(180deg, #ffe7b3, #f9cf74 55%, #e0806f)", boxShadow: mood === "speaking" ? "0 0 0 10px rgb(249 207 116 / 0.22), 0 0 64px rgb(249 207 116 / 0.5)" : "0 0 40px rgb(249 207 116 / 0.2)" }}>न</div>
   );
 }

@@ -2,7 +2,8 @@
 
 import { useState, type ChangeEvent } from "react";
 import { Icon } from "@/components/icon";
-import { Button, Card } from "@/components/polaris/ui";
+import { useAsk } from "@/components/polaris/toast";
+import { Button, Card, FilePick } from "@/components/polaris/ui";
 import { api } from "@/lib/api";
 import { shrinkPhoto, useText } from "@/lib/browser";
 
@@ -11,6 +12,7 @@ type Props = { ward: number; photo: string | null; run: (work: () => Promise<unk
 /** The Parshad's own photo. Citizens see it on the ward page. */
 export function MyPhoto({ ward, photo, run, busy }: Props) {
   const { t } = useText();
+  const ask = useAsk();
   const [shown, setShown] = useState(photo);
 
   async function add(event: ChangeEvent<HTMLInputElement>) {
@@ -27,16 +29,14 @@ export function MyPhoto({ ward, photo, run, busy }: Props) {
   }
 
   return (
-    <Card title={t.myPhoto}>
+    <Card icon="camera" title={t.myPhoto}>
       <div className="flex flex-wrap items-center gap-4">
         <Face ward={ward} photo={shown} name={t.myPhoto} big />
         <div className="flex min-w-0 flex-1 basis-60 flex-col gap-3 text-sm">
           <p className="text-ink-2">{t.myPhotoHelp}</p>
-          <label className="flex flex-col gap-1"><span className="font-medium">{shown ? t.changePhoto : t.addPhoto}</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={(e) => void add(e)} />
-          </label>
+          <FilePick text={shown ? t.changePhoto : t.addPhoto} disabled={busy} onChange={(e) => void add(e)} />
           {shown ? (
-            <div><Button kind="danger" disabled={busy} onClick={() => { if (window.confirm(t.deletePhotoAsk)) void run(async () => { await api("/staff/profile/photo/delete", { login: true, method: "POST" }); setShown(null); }); }}>{t.deletePhoto}</Button></div>
+            <div><Button kind="danger" disabled={busy} onClick={async () => { if (await ask(t.deletePhotoAsk)) void run(async () => { await api("/staff/profile/photo/delete", { login: true, method: "POST" }); setShown(null); }); }}>{t.deletePhoto}</Button></div>
           ) : null}
         </div>
       </div>
@@ -44,10 +44,10 @@ export function MyPhoto({ ward, photo, run, busy }: Props) {
   );
 }
 
-/** A round photo, or a drawing of a person when there is none. */
+/** A photo in an arch, or a drawing of a person when there is none. */
 export function Face({ ward, photo, name, big = false }: { ward: number; photo: string | null; name: string; big?: boolean }) {
-  const size = big ? "size-24" : "size-16";
-  if (!photo) return <span aria-hidden="true" className={`grid ${size} shrink-0 place-items-center rounded-full bg-[var(--todo-bg)] text-[var(--todo)]`}><Icon name="user" size={big ? 44 : 30} /></span>;
+  const size = big ? "h-28 w-24" : "h-20 w-16";
+  if (!photo) return <span aria-hidden="true" className={`grid ${size} shrink-0 place-items-center rounded-t-full rounded-b-2xl bg-wall text-rose`}><Icon name="user" size={big ? 44 : 30} /></span>;
   // eslint-disable-next-line @next/next/no-img-element -- photos come from our own server
-  return <img src={`/api/v1/public/wards/${ward}/photo/${photo}`} alt={name} className={`${size} shrink-0 rounded-full object-cover`} />;
+  return <img src={`/api/v1/public/wards/${ward}/photo/${photo}`} alt={name} className={`${size} shrink-0 rounded-t-full rounded-b-2xl object-cover`} />;
 }

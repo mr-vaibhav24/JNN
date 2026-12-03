@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Badge, Button, Card, control, Empty, Field, Loading, PageHead, Table } from "@/components/polaris/ui";
+import { Badge, Button, Card, Check, Empty, Field, FormEnd, Loading, PageHead, Segment, control } from "@/components/polaris/ui";
+import { Table } from "@/components/polaris/table";
 import { useToast } from "@/components/polaris/toast";
 import { ErrorNote } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
@@ -86,22 +87,20 @@ export default function LimitsPage() {
       {!rules ? (error ? null : <Loading text={t.wait} />) : (
         <>
           {editing ? (
-            <Card title={`${nameOf(editing.category_id)} · ${t[`priority_${editing.priority}`]}`}>
-              <form key={editing.category_id + editing.priority} className="flex flex-col gap-3" onSubmit={saveLimit}>
-                <div className="grid gap-3 sm:grid-cols-2">
+            <Card icon="clock" title={`${nameOf(editing.category_id)} · ${t[`priority_${editing.priority}`]}`}>
+              <form key={editing.category_id + editing.priority} className="flex flex-col gap-4" onSubmit={saveLimit}>
+                <div className="grid gap-4 sm:grid-cols-2">
                   {fields.map(([name, text, value]) => <Field key={name} label={text}><input className={wide} name={name} type="number" min={name === "nigam" ? 1 : 0.5} max={720} step="any" required defaultValue={hours(value)} /></Field>)}
                 </div>
-                <label className="flex gap-2 text-sm"><input type="checkbox" name="clock" defaultChecked={editing.round_the_clock} /> {t.roundClock}</label>
-                <span className="flex gap-2"><Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{t.save}</Button><Button onClick={() => setEditing(null)}>{t.back}</Button></span>
+                <Check name="clock" defaultChecked={editing.round_the_clock}>{t.roundClock}</Check>
+                <FormEnd><Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{t.save}</Button><Button onClick={() => setEditing(null)}>{t.back}</Button></FormEnd>
               </form>
             </Card>
           ) : null}
-          <div role="group" aria-label={t.priority} className="flex flex-wrap self-start rounded-lg bg-[var(--neutral-bg)] p-1">
-            {priorities.map((p) => <Button key={p} aria-pressed={priority === p} kind={priority === p ? "primary" : "secondary"} onClick={() => { setPriority(p); setEditing(null); }}>{t[`priority_${p}`]}</Button>)}
-          </div>
+          <Segment label={t.priority} value={priority} onChange={(p) => { setPriority(p); setEditing(null); }} options={priorities.map((p) => [p, t[`priority_${p}`]])} className="flex-wrap self-start" />
           <Table label={t.limits} head={[t.category, t.firstReminder, t.secondReminder, t.toParshad, t.toNigam, "", ""]}>
             {rules.limits.filter((x) => x.priority === priority).map((x) => (
-              <tr key={x.category_id} className="border-t border-line tabular-nums">
+              <tr key={x.category_id} className="border-t border-line tabular-nums hover:bg-subdued">
                 <td className="px-4 py-2 font-medium">{nameOf(x.category_id)}</td>
                 <td className="px-4 py-2">{hours(x.reminder1_min)}</td><td className="px-4 py-2">{hours(x.reminder2_min)}</td><td className="px-4 py-2">{hours(x.escalate_min)}</td><td className="px-4 py-2">{hours(x.nigam_min)}</td>
                 <td className="px-4 py-2">{x.round_the_clock ? <Badge tone="approval">{t.roundClock}</Badge> : null}</td>
@@ -110,17 +109,17 @@ export default function LimitsPage() {
             ))}
           </Table>
           <div className="grid gap-4 md:grid-cols-2">
-            <Card title={t.workHours}>
+            <Card icon="clock" title={t.workHours}>
               <p className="mb-3 text-sm text-ink-2">{t.workHoursHelp}</p>
               <dl className="flex flex-col text-sm">
-                {rules.hours.map((h) => <div key={h.weekday} className="flex justify-between border-t border-line py-2"><dt>{dayName(h.weekday)}</dt><dd className="tabular-nums">{h.opens.slice(0, 5)} – {h.closes.slice(0, 5)}</dd></div>)}
+                {rules.hours.map((h) => <div key={h.weekday} className="flex justify-between border-t border-line py-2.5"><dt>{dayName(h.weekday)}</dt><dd className="tabular-nums">{h.opens.slice(0, 5)} – {h.closes.slice(0, 5)}</dd></div>)}
               </dl>
             </Card>
-            <Card title={t.holidays}>
+            <Card icon="calendar" title={t.holidays}>
               {rules.holidays.length === 0 ? <Empty icon="calendar" text={t.noHolidays} /> : (
                 <ul className="flex flex-col text-sm">
                   {rules.holidays.map((h) => (
-                    <li key={h.day} className="flex items-center justify-between gap-3 border-t border-line py-2">
+                    <li key={h.day} className="flex items-center justify-between gap-3 border-t border-line py-2.5">
                       <span><strong>{h.name}</strong><span className="block text-ink-2">{new Date(`${h.day}T00:00:00Z`).toLocaleDateString(tag, { timeZone: "UTC", dateStyle: "long" })}</span></span>
                       {may ? <Button disabled={busy} onClick={() => void save("holiday/remove", { day: h.day })}>{t.remove}</Button> : null}
                     </li>
@@ -128,7 +127,7 @@ export default function LimitsPage() {
                 </ul>
               )}
               {may ? (
-                <form className="mt-4 flex flex-col gap-3" onSubmit={addHoliday}>
+                <form className="mt-4 flex flex-col gap-4 border-t border-line pt-4" onSubmit={addHoliday}>
                   <Field label={t.dayWord}><input className={wide} name="day" type="date" required /></Field>
                   <Field label={t.holidayName}><input className={wide} name="name" required minLength={2} maxLength={100} /></Field>
                   <div><Button type="submit" disabled={busy}>{t.addHoliday}</Button></div>

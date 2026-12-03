@@ -9,7 +9,7 @@
 - **Project Name:** Jaipur Nagar Nigam (JNN) — Civic Grievance & AI Voice Redressal Platform
 - **Current Stage:** everything that can be built without the owner is built; the one-ward pilot waits for the owner
 - **Active Goal (`/goal`):** the owner's list in `docs/OWNER.md`
-- **Completion Progress:** `35 / 51 tickets` done, 3 ready for checking, 10 in progress, 3 not started. The list is in `ROADMAP.md`; do not repeat it here.
+- **Completion Progress:** `37 / 51 tickets` done, 3 ready for checking, 9 in progress, 2 not started. `JNN-003` was dropped and is not counted. The list is in `ROADMAP.md`; do not repeat it here.
 
 ---
 
@@ -32,6 +32,8 @@
 | Dec 2026 | `ADR-013` | A fifth limited account, `jnn_auth`, for login only. Updates ADR-008. | Other accounts can never read password hashes or codes. |
 | Dec 2026 | `ADR-014` | Claude takes over backend tickets `JNN-002` to `006`, `009`, `011`, `012`, `017`, `023` and `045`. | Project Owner's decision. |
 | Dec 2026 | `ADR-015` | Speech with **Faster-Whisper and Kokoro** on our own computer; MSG91, Meta and Exotel as companies. Updates ADR-005. | Free licences, no login needed, and no citizen's voice leaves our server. |
+| Dec 2026 | `ADR-016` | **Pink City look** for the whole website; complaint form in four steps. Updates ADR-002. | Project Owner's decision: elegant, easy, and clearly from Jaipur. |
+| Dec 2026 | `ADR-017` | **No OmniRoute and no Google Sheets.** Updates ADR-006. | Project Owner's decision: not needed, and no data goes to Google. |
 
 ---
 
@@ -133,3 +135,13 @@
 - **Found and fixed:** the first letter of a sentence was cut; a repeated sentence made Neha too slow; "seventy-two" was taken for a place; the permission sentence did not say that the sound is saved; the map button did not work on iPhones; wrong mobile numbers were refused only after the photos were sent.
 - **Not tested:** a real phone, real people's voices, a real message or call, a real server, a test by an outside security person.
 - **Known limit:** Neha answers after 3 to 5 seconds on a normal computer. One second needs a graphics card.
+
+### MoM #011 — Pink City look (4 Dec 2026)
+- **Decision:** Project Owner asked for an elegant website with the best user experience, and for better drop-down menus and scrollbars everywhere.
+- **Choices by the owner:** Pink City look; complaint form step by step; close Google Sheets (`027`); drop OmniRoute (`003`); the free font Rozha One may be used.
+- **JNN-052:** done. Every page has the new look, in English and Hindi, light and dark. The rules are in `DESIGN.md`.
+- **New:** a palace on the home page whose lit windows show solved complaints; four short steps for a complaint; a question box before anything that cannot be undone; cards instead of tables on phones and tablets; drop-down lists and scrollbars in our colours.
+- **Language and look** are now kept in two small cookies. A page opens at once in Hindi or in dark, without a flash of the other one.
+- **New tests:** words must be easy to read in light and dark; the four steps keep everything that was typed; "no" in the question box changes nothing.
+- **Tried with a stand-in server:** all pages on phone, tablet and computer. The page tests with the real server run on GitHub.
+- **Not tested:** a real phone (`051`), very old browsers, a person who uses a screen reader.

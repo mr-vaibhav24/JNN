@@ -1,4 +1,4 @@
-import { approvalLink, doWork, expect, file, login, menu, phone, smsCode, test, track } from "./helpers";
+import { approvalLink, doWork, expect, file, login, menu, phone, picture, smsCode, test, track } from "./helpers";
 
 test.use({ ...phone });
 
@@ -18,7 +18,7 @@ test("home: numbers, ward search, ward page and Hindi", async ({ page }) => {
 test("public pages: services, wards, news, help and a wrong address", async ({ page }) => {
   await page.goto("/services");
   await page.getByRole("link", { name: "Report this: Tree" }).click();
-  await expect(page.getByLabel("Type of problem").locator("option:checked")).toHaveText("Tree");
+  await expect(page.getByRole("radio", { name: "Tree", exact: true })).toBeChecked();
   await page.goto("/wards");
   await page.getByLabel("Ward number or name").fill("44");
   await expect(page.getByText("Wards: 1", { exact: true })).toBeVisible();
@@ -37,14 +37,63 @@ test("public pages: services, wards, news, help and a wrong address", async ({ p
   await expect(page.getByRole("heading", { level: 1, name: "Ward 72" })).toBeVisible();
   await page.goto("/events");
   await expect(page.getByRole("heading", { level: 1, name: "News from the wards" })).toBeVisible();
+  const list = page.getByRole("navigation", { name: "Menu" });
   await page.getByLabel("Open menu").click();
-  await page.getByRole("navigation", { name: "Menu" }).getByRole("link", { name: "Help" }).click();
+  await expect(list).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
+  await page.getByLabel("Open menu").click();
+  await list.getByRole("link", { name: "Help" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
+  await expect(list).toHaveCount(0); // the menu closes after a choice
   await page.getByText("Do I need an account?").click();
   await expect(page.getByText("Your complaint number is enough", { exact: false })).toBeVisible();
   await page.goto("/about");
   await expect(page.getByRole("heading", { name: "Who does what" })).toBeVisible();
   await page.goto("/no-such-page");
   await expect(page.getByRole("heading", { name: "This page does not exist" })).toBeVisible();
+});
+
+test("the complaint form goes step by step and keeps everything", async ({ page }) => {
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  const step = (name: string) => expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
+  await page.goto("/complain");
+  await page.getByRole("radio", { name: "Garbage", exact: true }).waitFor();
+  await next.click(); // nothing is chosen yet
+  await step("What is the problem?");
+  await page.getByRole("radio", { name: "Garbage", exact: true }).check();
+  await page.locator("[name=description]").fill("TEST heap at the corner");
+  await page.locator("[name=photos]").setInputFiles([picture, picture]);
+  await page.getByRole("button", { name: "Remove photo 2" }).click();
+  await expect(page.getByRole("button", { name: /^Remove photo/ })).toHaveCount(1);
+  await next.click();
+  await step("Where is it?");
+  await next.click();
+  await expect(page.getByText("Please choose the ward first.")).toBeVisible();
+  await page.goBack(); // the phone's back button goes one step back
+  await step("What is the problem?");
+  await expect(page.locator("[name=description]")).toHaveValue("TEST heap at the corner");
+  await next.click();
+  await page.getByRole("searchbox", { name: "Colony, ward name or ward number" }).fill("44");
+  await page.getByRole("button", { name: /^Ward 44(?!\d)/ }).click();
+  await page.locator("[name=address]").fill("TEST street 9");
+  await next.click();
+  await step("How can we reach you?");
+  await page.locator("[name=name]").fill("TEST Steps");
+  await page.locator("[name=mobile]").fill("6955554444");
+  await page.locator("[name=consent]").check();
+  await next.click();
+  await step("Check and send");
+  await expect(page.getByText("TEST heap at the corner").last()).toBeVisible();
+  await page.getByRole("button", { name: "Change: Place" }).click();
+  await page.locator("[name=address]").fill("TEST street 10");
+  await page.getByRole("button", { name: "Back to check" }).click();
+  await expect(page.getByText("TEST street 10")).toBeVisible();
+  await page.getByRole("button", { name: "Send complaint" }).click();
+  await expect(page.getByRole("heading", { name: "Complaint received" })).toBeVisible();
+  await page.getByRole("button", { name: "Report another problem" }).click();
+  await step("What is the problem?");
+  await expect(page.locator("[name=description]")).toHaveValue("");
 });
 
 test("a complaint is filed, worked on, and closed by the citizen", async ({ page, browser }) => {

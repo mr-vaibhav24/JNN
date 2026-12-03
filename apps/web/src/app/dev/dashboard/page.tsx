@@ -1,4 +1,4 @@
-import { Badge, Card, Kpi, Progress, type Tone } from "@/components/polaris/ui";
+import { Badge, Card, Kpi, KpiRow, PageHead, Progress, type Tone } from "@/components/polaris/ui";
 import { SampleTable } from "./sample-table";
 
 // Made-up rows. Real data comes with JNN-017 and JNN-018.
@@ -14,15 +14,14 @@ export default function SampleDashboard() {
   const count = (tone: Tone) => rows.filter((r) => r.tone === tone).length;
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold">Ward dashboard</h1>
-      <p><Badge tone="progress">Sample only: this is made-up data</Badge></p>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Kpi label="All complaints" value={rows.length} />
-        <Kpi label="In progress" value={count("progress")} />
-        <Kpi label="Waiting for citizen" value={count("approval")} />
-        <Kpi label="Delayed" value={count("delayed")} />
-        <Kpi label="Closed" value={count("closed")} />
-      </div>
+      <PageHead title="Ward dashboard"><Badge tone="progress">Sample only: this is made-up data</Badge></PageHead>
+      <KpiRow>
+        <Kpi icon="list" label="All complaints" value={rows.length} />
+        <Kpi icon="tools" tone="progress" label="In progress" value={count("progress")} />
+        <Kpi icon="user" tone="approval" label="Waiting for citizen" value={count("approval")} />
+        <Kpi icon="clock" tone="delayed" label="Delayed" value={count("delayed")} />
+        <Kpi icon="check" tone="closed" label="Closed" value={count("closed")} />
+      </KpiRow>
       <Card title="Closed complaints">
         <Progress value={Math.round((count("closed") / rows.length) * 100)} label="Closed complaints" />
       </Card>

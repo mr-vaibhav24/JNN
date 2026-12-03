@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Badge, Button, Card, control } from "@/components/polaris/ui";
+import { Icon } from "@/components/icon";
+import { Badge, Button, Card, Check, control, Empty, PageHead } from "@/components/polaris/ui";
 import { ErrorNote, showTime } from "@/components/public-page";
 import { api, errorText, loadFile } from "@/lib/api";
 import { useText } from "@/lib/browser";
@@ -55,23 +56,22 @@ export default function VoiceLabPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Voice lab</h1>
-      <p className="text-sm">Only calls whose callers agreed to training. Long numbers are hidden. Remove names and addresses before saving. Every opening and download is recorded.</p>
+      <PageHead title="Voice lab" help="Only calls whose callers agreed to training. Long numbers are hidden. Remove names and addresses before saving. Every opening and download is recorded." />
       <ErrorNote text={error} />
-      <span className="flex gap-2">
-        <Button kind="primary" disabled={busy} onClick={() => run(load)}>Open calls</Button>
-        <Button disabled={busy} onClick={download}>Download corrected calls</Button>
+      <span className="flex flex-wrap gap-2">
+        <Button kind="primary" disabled={busy} onClick={() => run(load)}><span className="flex items-center gap-2"><Icon name="phone" size={18} />Open calls</span></Button>
+        <Button disabled={busy} onClick={download}><span className="flex items-center gap-2"><Icon name="download" size={18} />Download corrected calls</span></Button>
       </span>
-      {calls?.length === 0 ? <p>No calls yet.</p> : null}
+      {calls?.length === 0 ? <Empty icon="phone" text="No calls yet." /> : null}
       {calls?.map((c) => (
         <Card key={c.id} title={showTime(c.at, locale)}>
           <form key={c.corrected} className="flex flex-col gap-3 text-sm" onSubmit={(e) => save(e, c.id)}>
             <span><Badge tone={c.usable === null ? "todo" : c.usable ? "closed" : "neutral"}>{c.usable === null ? "Not checked" : c.usable ? "Good for training" : "Do not use"}</Badge></span>
-            {sounds[c.id] ? <audio controls src={sounds[c.id]} /> : c.has_audio ? <div><Button disabled={busy} onClick={() => play(c.id)}>Listen</Button></div> : null}
-            <p className="whitespace-pre-wrap rounded-lg bg-subdued p-3">{c.transcript}</p>
-            <textarea aria-label="Corrected words" className={`${control} w-full py-2`} name="words" rows={8} required maxLength={40000} defaultValue={c.corrected ?? c.transcript} />
-            <label className="flex gap-2"><input type="checkbox" name="usable" defaultChecked={c.usable ?? false} /> Good for training</label>
-            <div><Button type="submit" disabled={busy}>Save</Button></div>
+            {sounds[c.id] ? <audio controls src={sounds[c.id]} className="w-full" /> : c.has_audio ? <div><Button disabled={busy} onClick={() => play(c.id)}>Listen</Button></div> : null}
+            <p className="whitespace-pre-wrap rounded-2xl bg-subdued p-4">{c.transcript}</p>
+            <textarea aria-label="Corrected words" className={`${control} w-full py-2.5`} name="words" rows={8} required maxLength={40000} defaultValue={c.corrected ?? c.transcript} />
+            <Check name="usable" defaultChecked={c.usable ?? false}>Good for training</Check>
+            <div><Button kind="primary" type="submit" disabled={busy}>Save</Button></div>
           </form>
         </Card>
       ))}

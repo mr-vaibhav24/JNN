@@ -19,7 +19,7 @@ flowchart TB
         WAF["Reverse Proxy + Rate Limiter + TLS 1.3"]
     end
 
-    subgraph Frontend ["Frontend App (apps/web - Next.js 16 + Shopify Polaris Theme)"]
+    subgraph Frontend ["Frontend App (apps/web - Next.js 16, Pink City look)"]
         PUB["Public Homepage & Ward Microsites"]
         ADMIN["Nagar Nigam Admin Console"]
         PARSHAD["Parshad Dashboard (Kanban + List + Directory)"]
@@ -39,7 +39,7 @@ flowchart TB
     subgraph VoiceAI ["Phase 2: Voice AI Microservice (apps/voice-ai - Pipecat / LiveKit)"]
         SIP["Exotel / Plivo SIP & WebSocket Bridge"]
         STT["Open-Source STT<br/>(IndicConformer / Faster-Whisper)"]
-        LLM["Conversational LLM + Tool Calling<br/>(OmniRoute / Groq / Local vLLM)"]
+        LLM["Conversational LLM + Tool Calling<br/>(a model on our own server)"]
         TTS["Open-Source Hinglish TTS<br/>(Indic-Speak or IndicF5, after tests)"]
         TRAIN["Voice Fine-Tuning Dataset Pipeline"]
     end
@@ -96,7 +96,7 @@ The full, tested design is in [DATABASE.md](DATABASE.md) and [database/](../data
 | **A07: Identification & Auth Failures** | Brute-forcing Parshad logins or guessing 6-digit OTPs. | Short-lived Access JWT (`15 min`) + `HttpOnly; Secure; SameSite=Strict` Refresh Cookies; OTP max 3 attempts + 5-min expiry + exponential account lockout. |
 | **A08: Software & Data Integrity Failures** | Malicious file upload disguised as complaint photo; unauthorized AI agent pushing directly to `main`. | Magic-byte MIME verification + Pillow image re-encoding (strips malicious EXIF/scripts); GitHub branch protection where ONLY Claude QC + green CI can merge to `main`. |
 | **A09: Security Logging & Monitoring** | Undetected mass export of citizen directory by a compromised account. | Immutable `audit_logs` table recording every directory view/export, Parshad impersonation, role change, and escalation override; anomaly alerts to `DEV_ADMIN`. |
-| **A10: Server-Side Request Forgery (SSRF)** | Abusing webhook/survey/map URLs to probe internal Docker network. | Outbound HTTP egress allowlist (only Meta WhatsApp API, SMS gateway, Plivo/Exotel, OmniRoute); block RFC1918/metadata IPs (`169.254.169.254`). |
+| **A10: Server-Side Request Forgery (SSRF)** | Abusing webhook/survey/map URLs to probe internal Docker network. | Outbound HTTP egress allowlist (only Meta WhatsApp API, SMS gateway, Exotel); block RFC1918/metadata IPs (`169.254.169.254`). |
 | **India DPDP Act 2023** | Unconsented collection of citizen phone numbers & voice recordings. | Explicit Hindi/English consent checkbox on forms & verbal consent notice at start of Neha calls; Citizen data-erasure request workflow. |
 
 ---
@@ -112,4 +112,4 @@ Everything runs reproducibly via `docker compose up -d`:
 6. `jnn-postgres`: PostgreSQL 18 + PostGIS 3.6
 7. `jnn-redis`: Redis 7 Alpine
 8. `jnn-seaweedfs`: SeaweedFS S3 Object Storage
-9. `jnn-omniroute` *(Dev Profile)*: Local OmniRoute LLM Gateway (Port `20128`) for credit-saving AI coding
+9. `jnn-omniroute`: not used (`JNN-003` was dropped on 4 December 2026)

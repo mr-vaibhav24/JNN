@@ -1,35 +1,51 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/components/icon";
 import { MobileInput } from "@/components/mobile-input";
-import { Button, Card, control, Field } from "@/components/polaris/ui";
+import { ArchIcon, Button, Check, control, Field, StepRow, Ways } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
-import { getPlace, shrinkPhoto, useText, type Place } from "@/lib/browser";
+import { shrinkPhoto, useText } from "@/lib/browser";
+import { kindIcon } from "@/lib/kinds";
+import type { Ward } from "@/lib/wards";
+import { PhotoPicker, type Photo } from "./photos";
+import { PlaceFinder, type Spot } from "./place";
 
 type Category = { id: number; parent_id: number | null; name_en: string; name_hi: string };
-type Ward = { id: number; ward_no: number; name: string };
-type Match = { ward_id: number; ward_no: number; name: string | null; name_hi: string | null };
 type Catalog = { categories: Category[]; wards: Ward[] };
 
-const wide = `${control} w-full`;
+const wide = `${control} min-h-12 w-full`;
+const LAST = 3;
+const empty = { description: "", address: "", landmark: "", name: "", mobile: "", consent: false, directory: false };
 
 export default function ComplainPage() {
+  const [round, setRound] = useState(0);
+  function again() {
+    window.history.replaceState(null, "", window.location.pathname);
+    window.scrollTo(0, 0);
+    setRound(round + 1); // a new form, with nothing in it
+  }
+  return <ComplainForm key={round} again={again} />;
+}
+
+/** Four short steps. All of them stay on the page, so nothing that was typed is lost. */
+function ComplainForm({ again }: { again: () => void }) {
   const { t, locale } = useText();
   const [catalog, setCatalog] = useState<Catalog>({ categories: [], wards: [] });
-  const [chosen, setChosen] = useState<number[]>([]); // category, sub-category, sub-sub-category
-  const [ward, setWard] = useState("");
-  const [colony, setColony] = useState("");
-  const [matches, setMatches] = useState<Match[]>([]);
-  const [place, setPlace] = useState<Place | null>(null);
-  const [info, setInfo] = useState("");
+  const [step, setStep] = useState(0);
+  const [checked, setChecked] = useState(false); // the last step was reached once
+  const [chosen, setChosen] = useState<number[]>([]); // kind, finer kind, finest kind
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const [text, setText] = useState(empty);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"" | "place" | "colony" | "send">("");
+  const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState("");
-  const [pictures, setPictures] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const moved = useRef(false);
   const key = useRef(""); // same key on every retry, so two presses make one complaint
 
   useEffect(() => {
@@ -47,65 +63,66 @@ export default function ComplainPage() {
     return () => { active = false; };
   }, [t]);
 
-  useEffect(() => () => pictures.forEach((url) => URL.revokeObjectURL(url)), [pictures]);
+  // The phone's back button goes one step back, not away from the form.
+  useEffect(() => {
+    const numberInAddress = () => Number(/^#step-([2-4])$/.exec(window.location.hash)?.[1] ?? 1) - 1;
+    if (numberInAddress() > 0) window.history.replaceState(window.history.state, "", window.location.pathname); // a reload starts again
+    const back = () => setStep(numberInAddress());
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+
+  // A screen reader hears the name of the new step, and the top of it is shown.
+  useEffect(() => {
+    if (moved.current) form.current?.querySelector<HTMLElement>(`[data-step="${step}"] h2`)?.focus();
+    moved.current = true;
+  }, [step]);
 
   const nameOf = (c: Category) => (locale === "hi" ? c.name_hi : c.name_en);
-  const levels = [null, ...chosen].slice(0, 3)
-    .map((parent) => catalog.categories.filter((c) => c.parent_id === parent))
-    .filter((options) => options.length > 0);
+  const kinds = catalog.categories.filter((c) => c.parent_id === null);
+  const finer = chosen.slice(0, 2).map((parent) => catalog.categories.filter((c) => c.parent_id === parent)).filter((list) => list.length > 0);
+  const picked = chosen.map((id) => catalog.categories.find((c) => c.id === id)).filter((c) => c !== undefined);
+  const put = (change: Partial<typeof empty>) => setText((old) => ({ ...old, ...change }));
 
-  async function findByPlace() {
-    setBusy("place");
-    setInfo("");
-    try {
-      const here = await getPlace();
-      const found = await api<Match[]>("/public/ward", { body: here });
-      const first = found[0];
-      if (!first) throw new Error("no ward");
-      setPlace(here);
-      setWard(String(first.ward_id));
-      setInfo(t.locationFound + first.ward_no);
-    } catch {
-      setPlace(null);
-      setInfo(t.locationFailed);
-    }
-    setBusy("");
+  function go(to: number) {
+    setError(null);
+    if (to === LAST) setChecked(true);
+    window.history.pushState(null, "", to ? `#step-${to + 1}` : window.location.pathname);
+    setStep(to);
   }
 
-  async function findByColony() {
-    setBusy("colony");
-    setInfo("");
-    try {
-      const found = await api<Match[]>("/public/ward", { body: { colony } });
-      setMatches(found);
-      if (found.length === 0) setInfo(t.noColony);
-    } catch (e) {
-      setInfo(errorText(e, t));
+  /** The first problem in a step is shown next to its box. */
+  function isReady(n: number): boolean {
+    if (n === 1 && !spot) {
+      setError(t.wardFirst);
+      return false;
     }
-    setBusy("");
+    const boxes = form.current?.querySelectorAll<HTMLInputElement>(`[data-step="${n}"] :is(input, textarea)`) ?? [];
+    return [...boxes].every((box) => box.reportValidity());
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const value = (name: string) => String(form.get(name) ?? "").trim();
-    setBusy("send");
     setError(null);
+    if (step < LAST) {
+      if (isReady(step)) go(checked ? LAST : step + 1);
+      return;
+    }
+    if (!spot || busy) return;
+    setBusy(true);
     key.current ||= crypto.randomUUID();
     try {
       const body = new FormData();
       body.set("data", JSON.stringify({
         key: key.current,
-        name: value("name"), mobile: value("mobile"), ward_id: Number(ward),
+        name: text.name.trim(), mobile: text.mobile.trim(), ward_id: spot.ward.id,
         category_id: chosen[0], subcategory1_id: chosen[1] ?? null, subcategory2_id: chosen[2] ?? null,
-        description: value("description"), colony: colony.trim() || null, address: value("address"),
-        landmark: value("landmark") || null, lat: place?.lat ?? null, lon: place?.lon ?? null,
-        consent: form.get("consent") === "on", directory: form.get("directory") === "on", language: locale,
+        description: text.description.trim(), colony: spot.colony, address: text.address.trim(),
+        landmark: text.landmark.trim() || null, lat: spot.place?.lat ?? null, lon: spot.place?.lon ?? null,
+        consent: text.consent, directory: text.directory, language: locale,
       }));
-      const photos = form.getAll("photos").filter((p): p is File => p instanceof File && p.size > 0);
-      if (photos.length > 3) throw new Error("photos");
-      for (const photo of photos) {
-        const small = await shrinkPhoto(photo).catch(() => null);
+      for (const { file } of photos) {
+        const small = await shrinkPhoto(file).catch(() => null);
         if (!small) throw new Error("photos");
         body.append("photos", small, "photo.jpg");
       }
@@ -114,113 +131,144 @@ export default function ComplainPage() {
     } catch (e) {
       setError(e instanceof Error && e.message === "photos" ? t.error_photo : errorText(e, t));
     }
-    setBusy("");
+    setBusy(false);
   }
 
   if (receipt) {
     return (
-      <PublicPage title={t.receiptTitle}>
-        <Card>
-          <div className="rise flex flex-col items-center gap-4 py-4 text-center">
-            <span className="grid size-16 place-items-center rounded-full bg-[var(--closed-bg)] text-[var(--closed)]"><Icon name="check" size={32} /></span>
-            <p>{t.receiptText}</p>
-            <p className="font-mono text-3xl font-semibold">{receipt}</p>
-            <Button onClick={() => void navigator.clipboard?.writeText(receipt).then(() => setCopied(true), () => undefined)}>{copied ? t.copied : t.copy}</Button>
-            <Link className="underline" href="/track">{t.goTrack}</Link>
+      <PublicPage title={t.receiptTitle} quiet>
+        <section className="rise jaali flex flex-col items-center gap-4 overflow-hidden rounded-3xl border border-line bg-card p-6 text-center shadow-lift sm:p-10">
+          <span className="grid size-20 place-items-center rounded-full bg-[var(--closed-bg)] text-[var(--closed)]"><Icon name="check" size={40} /></span>
+          <p className="text-ink-2">{t.receiptText}</p>
+          <p className="rounded-2xl bg-wall px-6 py-3 font-mono text-3xl font-semibold text-brand sm:text-4xl">{receipt}</p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button onClick={() => void navigator.clipboard?.writeText(receipt).then(() => setCopied(true), () => undefined)}><span className="flex items-center gap-2"><Icon name={copied ? "check" : "copy"} size={18} />{copied ? t.copied : t.copy}</span></Button>
+            <Link href={`/track#${receipt}`} className="flex min-h-11 items-center gap-2 rounded-xl bg-brand px-5 text-sm font-medium text-on-brand hover:bg-[var(--brand-2)]">{t.followIt}<Icon name="arrow" size={18} /></Link>
           </div>
-        </Card>
+        </section>
+        <section aria-labelledby="after" className="flex flex-col gap-3 pt-2">
+          <h2 id="after" className="font-display text-2xl text-brand">{t.afterTitle}</h2>
+          <ol className="grid gap-3 sm:grid-cols-3">
+            {([["tools", t.after1], ["search", t.after2], ["check", t.after3]] as const).map(([icon, words]) => <li key={icon} className="flex items-center gap-3 rounded-2xl border border-line bg-card p-4 text-sm sm:flex-col sm:items-start"><ArchIcon icon={icon} size={40} />{words}</li>)}
+          </ol>
+        </section>
+        <div className="self-center"><Button onClick={again}>{t.another}</Button></div>
       </PublicPage>
     );
   }
 
+  const names = [t.step1, t.step2, t.step3, t.step4];
   return (
-    <PublicPage title={t.complainTitle}>
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <Card title={t.problem}>
-          <div className="flex flex-col gap-3">
-            {levels.map((options, level) => (
-              <Field key={level} label={level === 0 ? t.category : t.subcategory}>
-                <select
-                  className={wide}
-                  required={level === 0}
-                  value={chosen[level] ?? ""}
-                  onChange={(e) => setChosen([...chosen.slice(0, level), ...(e.target.value ? [Number(e.target.value)] : [])])}
-                >
-                  <option value="">{t.choose}</option>
-                  {options.map((c) => <option key={c.id} value={c.id}>{nameOf(c)}</option>)}
-                </select>
-              </Field>
-            ))}
-            <Field label={t.description}>
-              <textarea className={`${wide} py-2`} name="description" rows={3} required minLength={5} maxLength={2000} />
-            </Field>
-            <Field label={t.photos}>
-              <input className={`${wide} py-2`} name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(e) => setPictures([...(e.target.files ?? [])].slice(0, 3).map((f) => URL.createObjectURL(f)))} />
-            </Field>
-            {pictures.length ? (
-              <ul aria-label={t.pickedPhotos} className="grid grid-cols-3 gap-2">
-                {/* Photos on this phone, not from a server. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {pictures.map((url, n) => <li key={url}><img src={url} alt={`${t.pickedPhotos} ${n + 1}`} className="aspect-square w-full rounded-lg object-cover" /></li>)}
-              </ul>
-            ) : null}
-          </div>
-        </Card>
+    <PublicPage title={t.complainTitle} wide quiet>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <form ref={form} onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-5 rounded-3xl border border-line bg-card p-4 shadow-soft sm:p-8">
+          <StepRow label={t.stepsName} names={names} done={step} at={step} onPick={go} />
 
-        <Card title={t.where}>
-          <div className="flex flex-col gap-3">
-            <Button loading={busy === "place"} loadingLabel={t.wait} onClick={findByPlace}>{t.useLocation}</Button>
-            <Field label={t.colony}>
-              <input className={wide} value={colony} maxLength={100} onChange={(e) => { setColony(e.target.value); setMatches([]); }} />
-            </Field>
-            <Button loading={busy === "colony"} loadingLabel={t.wait} disabled={colony.trim().length < 2} onClick={findByColony}>
-              {t.searchColony}
-            </Button>
-            {matches.length > 0 ? (
-              <ul className="flex flex-col gap-1">
-                {matches.map((m) => (
-                  <li key={`${m.ward_id}-${m.name}`}>
-                    <Button
-                      className="w-full text-left"
-                      onClick={() => {
-                        setWard(String(m.ward_id));
-                        setColony(m.name ?? colony);
-                        setPlace(null);
-                        setMatches([]);
-                      }}
-                    >
-                      {(locale === "hi" && m.name_hi) || m.name} · {t.ward} {m.ward_no}
-                    </Button>
-                  </li>
+          <Part n={0} at={step} title={t.step1Title}>
+            <fieldset>
+              <legend className="sr-only">{t.category}</legend>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
+                {kinds.map((c) => (
+                  <label key={c.id} className="lift relative flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-line bg-card p-2 text-center text-xs font-medium has-[:checked]:border-brand has-[:checked]:bg-wall has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand sm:text-sm">
+                    <input type="radio" name="kind" required className="absolute inset-0 !m-0 !size-full cursor-pointer opacity-0" checked={chosen[0] === c.id} onChange={() => setChosen([c.id])} />
+                    <ArchIcon icon={kindIcon(c.name_en)} size={48} />{nameOf(c)}
+                  </label>
                 ))}
-              </ul>
-            ) : null}
-            <p aria-live="polite" className="text-sm text-ink-2">{info}</p>
-            <Field label={t.ward}>
-              <select className={wide} required value={ward} onChange={(e) => { setWard(e.target.value); setPlace(null); setInfo(""); }}>
-                <option value="">{t.choose}</option>
-                {catalog.wards.map((w) => <option key={w.id} value={w.id}>{w.ward_no} · {w.name}</option>)}
-              </select>
+              </div>
+            </fieldset>
+            {finer.map((list, level) => (
+              <fieldset key={level} className="rise text-sm">
+                <legend className="mb-2 font-medium">{t.closest}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {[...list.map((c) => ({ id: c.id, name: nameOf(c) })), { id: 0, name: t.notSure }].map((c) => (
+                    <label key={c.id} className="flex min-h-11 items-center gap-2 rounded-full border border-line bg-card py-1 pl-3 pr-4 hover:border-rose has-[:checked]:border-brand has-[:checked]:bg-wall has-[:checked]:font-medium">
+                      <input type="radio" className="!mt-0" name={`finer${level}`} checked={(chosen[level + 1] ?? 0) === c.id} onChange={() => setChosen([...chosen.slice(0, level + 1), ...(c.id ? [c.id] : [])])} />{c.name}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+            <Field label={t.description} help={t.descriptionHelp}>
+              <textarea className={`${wide} py-3`} name="description" rows={4} required minLength={5} maxLength={2000} value={text.description} onChange={(e) => put({ description: e.target.value })} />
             </Field>
-            <Field label={t.address}><input className={wide} name="address" required minLength={3} maxLength={300} /></Field>
-            <Field label={t.landmark}><input className={wide} name="landmark" maxLength={200} /></Field>
-          </div>
-        </Card>
+            <PhotoPicker photos={photos} onChange={setPhotos} />
+          </Part>
 
-        <Card title={t.you}>
-          <div className="flex flex-col gap-3">
-            <Field label={t.name}><input className={wide} name="name" autoComplete="name" required minLength={2} maxLength={100} /></Field>
-            <Field label={t.mobile} help={t.mobileHelp}>
-              <MobileInput name="mobile" />
-            </Field>
-            <p className="text-sm">{t.privacyWhat} <Link className="underline" href="/privacy" target="_blank">{t.goPrivacy}</Link></p>
-            <label className="flex gap-2 text-sm"><input type="checkbox" name="consent" required /> {t.consent}</label>
-            <label className="flex gap-2 text-sm"><input type="checkbox" name="directory" /> {t.directory}</label>
+          <Part n={1} at={step} title={t.step2Title}>
+            <PlaceFinder wards={catalog.wards} spot={spot} onPick={(next) => { setSpot(next); setError(null); }} />
+            <Field label={t.address} help={t.addressHelp}><input className={wide} name="address" required minLength={3} maxLength={300} value={text.address} onChange={(e) => put({ address: e.target.value })} /></Field>
+            <Field label={t.landmark} help={t.landmarkHelp}><input className={wide} name="landmark" maxLength={200} value={text.landmark} onChange={(e) => put({ landmark: e.target.value })} /></Field>
+          </Part>
+
+          <Part n={2} at={step} title={t.step3Title}>
+            <Field label={t.name}><input className={wide} name="name" autoComplete="name" required minLength={2} maxLength={100} value={text.name} onChange={(e) => put({ name: e.target.value })} /></Field>
+            <Field label={t.mobile} help={t.mobileHelp}><MobileInput name="mobile" value={text.mobile} onChange={(e) => put({ mobile: e.target.value })} /></Field>
+            <p className="flex gap-3 rounded-xl bg-subdued p-4 text-sm text-ink-2"><span className="text-rose"><Icon name="lock" /></span><span>{t.privacyWhat} <Link className="underline" href="/privacy" target="_blank">{t.goPrivacy}</Link></span></p>
+            <Check name="consent" required checked={text.consent} onChange={(e) => put({ consent: e.target.checked })}>{t.consent}</Check>
+            <Check name="directory" checked={text.directory} onChange={(e) => put({ directory: e.target.checked })}>{t.directory}</Check>
+          </Part>
+
+          <Part n={LAST} at={step} title={t.step4Title} help={t.step4Help}>
+            <Told title={t.step1} change={t.edit} onChange={() => go(0)}>
+              <p className="flex items-center gap-3">{picked[0] ? <ArchIcon icon={kindIcon(picked[0].name_en)} size={40} /> : null}<strong>{picked.map(nameOf).join(" · ")}</strong></p>
+              <p className="whitespace-pre-wrap break-words">{text.description}</p>
+              {photos.length ? (
+                <ul className="flex gap-2">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- photos on this phone, not from a server */}
+                  {photos.map((p, n) => <li key={p.url}><img src={p.url} alt={`${t.pickedPhotos} ${n + 1}`} className="size-16 rounded-xl object-cover" /></li>)}
+                </ul>
+              ) : <p className="text-ink-2">{t.noPhotos}</p>}
+            </Told>
+            <Told title={t.step2} change={t.edit} onChange={() => go(1)}>
+              {spot ? <p><strong>{t.ward} {spot.ward.ward_no}</strong> · {[spot.colony, spot.ward.name].filter(Boolean).join(" · ")}</p> : null}
+              <p className="break-words">{text.address}{text.landmark ? <span className="block text-ink-2">{text.landmark}</span> : null}</p>
+            </Told>
+            <Told title={t.step3} change={t.edit} onChange={() => go(2)}>
+              <p><strong>{text.name}</strong> · <span className="tabular-nums">{text.mobile}</span></p>
+              {text.directory ? <p className="text-ink-2">{t.directory}</p> : null}
+            </Told>
+          </Part>
+
+          <ErrorNote text={error} />
+          <div className="sticky bottom-0 -mx-4 -mb-4 flex gap-3 rounded-b-3xl border-t border-line bg-card p-4 sm:-mx-8 sm:-mb-8 sm:px-8 sm:py-5">
+            {step > 0 ? <Button className="min-h-13" onClick={() => go(step - 1)}>{t.back}</Button> : null}
+            <Button kind="primary" type="submit" className="min-h-13 flex-1 text-base" loading={busy} loadingLabel={t.wait}>{step === LAST ? t.submit : checked ? t.backToCheck : t.next}</Button>
           </div>
-        </Card>
-        <ErrorNote text={error} />
-        <Button kind="primary" type="submit" loading={busy === "send"} loadingLabel={t.wait}>{t.submit}</Button>
-      </form>
+        </form>
+        <aside className="hidden flex-col gap-4 lg:sticky lg:top-24 lg:flex">
+          <h2 className="font-display text-xl text-brand">{t.callInstead}</h2>
+          <Ways items={[["/talk-to-neha", "mic", t.nehaTitle], ["/call-back", "phone", t.callTitle]]} />
+          <ul className="jaali flex flex-col gap-4 overflow-hidden rounded-2xl bg-wall p-5 text-sm">
+            {([["camera", t.trust1, t.trust1Text], ["bell", t.trust2, t.trust2Text], ["lock", t.trust3, t.trust3Text]] as const).map(([icon, name, words]) => (
+              <li key={name} className="flex gap-3"><span className="text-rose"><Icon name={icon} /></span><span><strong className="block">{name}</strong><span className="text-ink-2">{words}</span></span></li>
+            ))}
+          </ul>
+        </aside>
+      </div>
     </PublicPage>
+  );
+}
+
+function Part({ n, at, title, help, children }: { n: number; at: number; title: string; help?: string; children: ReactNode }) {
+  return (
+    <div data-step={n} hidden={n !== at} className="flex flex-col gap-5 [&[hidden]]:hidden">
+      <div>
+        <h2 tabIndex={-1} className="scroll-mt-24 font-display text-2xl text-brand outline-none sm:text-3xl">{title}</h2>
+        {help ? <p className="mt-1 text-sm text-ink-2">{help}</p> : null}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Told({ title, change, onChange, children }: { title: string; change: string; onChange: () => void; children: ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-line p-4 text-sm">
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <h3 className="text-ink-2">{title}</h3>
+        <button type="button" aria-label={`${change}: ${title}`} onClick={onChange} className="flex min-h-11 items-center gap-2 rounded-xl px-3 font-medium text-rose hover:bg-subdued"><Icon name="edit" size={16} />{change}</button>
+      </div>
+      <div className="flex flex-col gap-2">{children}</div>
+    </section>
   );
 }

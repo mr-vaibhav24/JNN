@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Card, Empty, Loading, PageHead } from "@/components/polaris/ui";
+import { Icon } from "@/components/icon";
+import { Button, Card, Empty, Fact, Loading, PageHead } from "@/components/polaris/ui";
 import { ErrorNote, showTime } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
 import { useText } from "@/lib/browser";
@@ -52,18 +53,18 @@ export default function CallBacksPage() {
       <ul className="grid gap-3 md:grid-cols-2">
         {items?.map((x) => (
           <li key={x.id}>
-            <Card title={x.name}>
+            <Card icon="user" title={x.name}>
               <div className="flex flex-col gap-3 text-sm">
-                <p className="text-ink-2">{t.ward} {x.ward_no} · {x.language === "hi" ? "हिन्दी" : "English"} · {showTime(x.created_at, locale)} · {t.triesWord}: {x.tries}/3</p>
+                <p className="flex flex-wrap gap-x-4 gap-y-1.5 text-ink-2"><Fact icon="map">{t.ward} {x.ward_no}</Fact><Fact icon="language">{x.language === "hi" ? "हिन्दी" : "English"}</Fact><Fact icon="clock">{showTime(x.created_at, locale)}</Fact><Fact icon="phone">{t.triesWord}: {x.tries}/3</Fact></p>
                 {numbers[x.id] ? (
                   <>
-                    <a className="inline-flex min-h-11 items-center text-lg font-semibold underline" href={`tel:${numbers[x.id]}`}>{numbers[x.id]}</a>
-                    <span className="flex gap-2">
+                    <a className="inline-flex min-h-13 items-center gap-3 self-start rounded-xl bg-wall px-4 text-lg font-semibold text-brand" href={`tel:${numbers[x.id]}`}><Icon name="phone" />{numbers[x.id]}</a>
+                    <span className="flex flex-wrap gap-2">
                       <Button kind="primary" disabled={busy} onClick={() => finish(x.id, true)}>{t.reached}</Button>
                       <Button disabled={busy} onClick={() => finish(x.id, false)}>{t.noAnswer}</Button>
                     </span>
                   </>
-                ) : <div><Button disabled={busy} onClick={() => show(x.id)}>{t.showNumber}</Button></div>}
+                ) : <div><Button kind="primary" disabled={busy} onClick={() => show(x.id)}><span className="flex items-center gap-2"><Icon name="phone" size={18} />{t.showNumber}</span></Button></div>}
               </div>
             </Card>
           </li>
