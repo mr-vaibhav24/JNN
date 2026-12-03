@@ -18,6 +18,7 @@ from app.alerts import send_waiting
 from app.config import Settings
 from app.database import check_account, make_engine
 from app.exports import save_daily_exports
+from app.phone import make_phone, make_reminder_calls
 from app.photos import S3Storage
 from app.privacy import clear_private_data
 from app.security import Vault
@@ -89,6 +90,21 @@ async def alerts(timestamp: int) -> None:
         await engine.dispose()
 
 
+@app.periodic(cron="* * * * *")
+@app.task(queueing_lock="calls")
+async def calls(timestamp: int) -> None:
+    """Reminder calls. Without a phone company nothing is called."""
+    async with make_client() as client:
+        phone = make_phone(settings, client)
+        if phone is None:
+            return
+        engine = await _open()
+        try:
+            await make_reminder_calls(engine, phone)
+        finally:
+            await engine.dispose()
+
+
 @app.periodic(cron="*/5 * * * *")
 @app.task(queueing_lock="auto_close")
 async def auto_close(timestamp: int) -> None:
@@ -123,5 +139,6 @@ async def export(timestamp: int) -> None:
 @app.task(queueing_lock="clean")
 async def clean(timestamp: int) -> None:
     await _call("clean_login_data")
+    await _call("callbacks_clear")
     await _call("run_retention")
     await app.job_manager.delete_old_jobs(nb_hours=48, include_failed=True)

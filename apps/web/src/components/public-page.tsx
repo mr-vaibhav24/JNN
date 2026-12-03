@@ -12,7 +12,7 @@ export function PublicPage({ title, wide = false, children }: { title: string; w
   const other = locale === "en" ? "hi" : "en";
   const width = wide ? "max-w-5xl" : "max-w-xl";
   const top = [["/complain", t.goComplain], ["/track", t.goTrack], ["/talk-to-neha", t.nehaTitle]] as const;
-  const bottom = [["/privacy", t.goPrivacy], ["/worker", t.goWorker], ["/staff", t.goStaff]] as const;
+  const bottom = [["/call-back", t.callTitle], ["/privacy", t.goPrivacy], ["/worker", t.goWorker], ["/staff", t.goStaff]] as const;
   return (
     <div lang={locale} className="flex min-h-dvh flex-col">
       <a href="#page" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-card focus:p-3">{t.skip}</a>

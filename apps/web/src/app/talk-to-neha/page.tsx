@@ -146,6 +146,7 @@ export default function TalkPage() {
             <div className="flex flex-wrap items-center gap-4">
               <Button kind="primary" type="submit">{t.nehaCall}</Button>
               <Link className="underline" href="/complain">{t.goComplain}</Link>
+              <Link className="underline" href="/call-back">{t.callTitle}</Link>
             </div>
           </form>
         </Card>

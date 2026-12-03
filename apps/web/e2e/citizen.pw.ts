@@ -1,4 +1,4 @@
-import { approvalLink, doWork, expect, file, phone, smsCode, test, track } from "./helpers";
+import { approvalLink, doWork, expect, file, login, menu, phone, smsCode, test, track } from "./helpers";
 
 test.use({ ...phone });
 
@@ -68,4 +68,21 @@ test("a citizen's details are deleted", async ({ page }) => {
     await track(page, code);
     await expect(page.getByText("Closed", { exact: true })).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 150_000, intervals: [10_000] });
+});
+
+test("a citizen asks for a call, and the Parshad calls", async ({ page }) => {
+  await page.goto("/call-back");
+  await page.locator("[name=name]").fill("TEST Call Me");
+  await page.locator("[name=mobile]").fill("6977778888");
+  await page.locator("[name=ward]").selectOption({ label: "72 · TEST Ward 72" });
+  await page.locator("[name=consent]").check();
+  await page.getByRole("button", { name: "Ask for a call" }).click();
+  await expect(page.getByText("Saved. We will try to call you.")).toBeVisible();
+  await login(page, "parshad72");
+  await menu(page, "Call-backs");
+  const card = page.getByRole("listitem").filter({ hasText: "TEST Call Me" });
+  await card.getByRole("button", { name: "Show number" }).click();
+  await expect(card.getByText("+916977778888")).toBeVisible();
+  await card.getByRole("button", { name: "Reached" }).click();
+  await expect(card).toHaveCount(0);
 });

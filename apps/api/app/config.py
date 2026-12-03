@@ -32,3 +32,7 @@ class Settings(BaseSettings):
     sms_templates: str | None = None  # JSON: {"REMINDER_1": "registered number", ...}
     whatsapp_phone_id: str | None = None
     whatsapp_key: SecretStr | None = None
+    # Reminder calls (JNN-033). Empty means off.
+    phone_url: str | None = None
+    phone_key: SecretStr | None = None
+    phone_number: str | None = None

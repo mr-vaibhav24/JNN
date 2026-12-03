@@ -336,5 +336,17 @@
   "leftHours": "h left",
   "overHours": "h late",
   "share": "Where the work stands",
-  "pickedPhotos": "Photos chosen"
+  "pickedPhotos": "Photos chosen",
+  "callTitle": "Ask us to call you",
+  "callAbout": "Cannot type? Leave your number. Your ward office will call you.",
+  "callConsent": "You may call this number about my problem. It is deleted after the call.",
+  "callSend": "Ask for a call",
+  "callSaved": "Saved. We will try to call you.",
+  "callbacks": "Call-backs",
+  "callbacksHelp": "Call these people. A request is deleted when you reach the person, after 3 tries, or after 30 days.",
+  "noCallbacks": "Nobody is waiting for a call.",
+  "showNumber": "Show number",
+  "reached": "Reached",
+  "noAnswer": "No answer",
+  "triesWord": "Tries"
 }
