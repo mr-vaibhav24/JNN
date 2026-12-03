@@ -1,6 +1,6 @@
 import { expect, file, login, menu, test } from "./helpers";
 
-test.use({ permissions: ["microphone"], launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } });
+test.use({ permissions: ["geolocation", "microphone"], launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } });
 
 test("staff chat: news arrives without reloading the page", async ({ page, browser }) => {
   const filed = await file(page);
