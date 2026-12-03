@@ -105,6 +105,18 @@ jobs:
           }
       - name: Check the live server
         run: bash scripts/live-test.sh
+      - name: Neha's speech program in the same closed box (without the big models)
+        run: |
+          $LIVE --profile speech build -q speech
+          $LIVE --profile speech run --rm --no-deps -T speech python -c '
+          import os
+          import ctranslate2, onnxruntime, speech.main
+          from misaki.espeak import EspeakG2P
+          assert os.getuid() == 10001
+          said, _ = EspeakG2P(language="hi")("नमस्ते")
+          print(said); assert len(said) > 4
+          '
+          test "$(docker run --rm --entrypoint sh jnn-speech -c 'find / -xdev -name ".env*" 2>/dev/null')" = ""
   docker-and-postgres-18:
     runs-on: ubuntu-latest
     timeout-minutes: 35

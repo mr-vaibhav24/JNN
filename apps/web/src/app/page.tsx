@@ -6,6 +6,7 @@ import { Icon } from "@/components/icon";
 import { NewsCard, type News } from "@/components/news-card";
 import { Card, control } from "@/components/polaris/ui";
 import { PublicPage } from "@/components/public-page";
+import { WardMap } from "@/components/ward-map";
 import { api } from "@/lib/api";
 import { useText } from "@/lib/browser";
 import { findWards, type Ward } from "@/lib/wards";
@@ -83,6 +84,7 @@ export default function Home() {
       <Card title={t.findWard}>
         <input aria-label={t.wardSearch} placeholder={t.wardSearch} className={`${control} min-h-12 w-full`} value={search} maxLength={60} onChange={(e) => setSearch(e.target.value)} />
         <p role="status" className="sr-only">{catalog ? `${t.ward}: ${found.length}` : ""}</p>
+        <div className="mt-3"><WardMap marked={search.trim() ? new Set(found.map((w) => w.ward_no)) : null} /></div>
         <ul className="mt-2 grid max-h-72 grid-cols-2 gap-2 overflow-y-auto p-1 sm:grid-cols-3 md:grid-cols-5">
           {found.map((w) => (
             <li key={w.id}>

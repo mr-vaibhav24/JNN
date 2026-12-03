@@ -96,6 +96,19 @@ To achieve ultra-natural, low-latency (`< 800ms` end-to-end turn latency) Hindi/
 | **India Telephony (PSTN)** | **Plivo** or **Exotel** (Indian DID / Virtual Number + SIP Trunking) | Twilio / Ozonetel / Vobiz | Native bidirectional WebSocket audio streaming into Pipecat/LiveKit for inbound helpline + outbound reminder calls |
 | **SMS & WhatsApp** | **Meta WhatsApp Cloud API** (Official) + **MSG91 / Fast2SMS** (DLT-compliant India SMS) | Gupshup / Interakt | Mandatory DLT registration in India for citizen OTP, ticket ID, and closure approval links |
 
+**Chosen and measured on 3 December 2026 (`JNN-029`).** Everything runs on our own computer.
+
+| Part | Choice | Licence |
+| :--- | :--- | :--- |
+| Hearing | Whisper large-v3-turbo with faster-whisper | MIT |
+| Speaking | Kokoro 82M, voices `hf_alpha` (Hindi) and `af_heart` (English) | Apache 2.0 |
+| Knowing voices from noise | Silero v6 | MIT |
+| Pronunciation | espeak-ng and phonemizer | GPLv3. Used only inside `apps/speech` on our own server. Giving that program to others would need the GPLv3 rules |
+
+- On an i7-8700 without a graphics card, Neha answers after 3 to 5 seconds. Under one second needs a graphics card.
+- Wrongly heard words, with a **computer voice**: 13% on clear sound, 17% on a phone line. Real voices are not tested yet.
+- IndicConformer (AI4Bharat) may hear Hindi better. Its download needs the owner's own Hugging Face login.
+
 ---
 
 ## 4. Open-Source GitHub Repositories to Leverage

@@ -80,10 +80,46 @@ services:
       JNN_LLM_URL:
       JNN_LLM_MODEL:
       JNN_LLM_KEY:
+      # Hearing, speaking and the telephone. Empty means callers type on the website.
+      JNN_SPEECH_URL:
+      JNN_SPEECH_KEY:
+      JNN_VAD_MODEL: ${JNN_SPEECH_URL:+/models/silero_vad_v6.onnx}
+      JNN_PHONE_STREAM_KEY:
+    volumes: ["../models:/models:ro"]
     depends_on: { api: { condition: service_healthy } }
     healthcheck:
       <<: *python-health
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/health', timeout=4)"]
+
+  speech: # only with "--profile speech"; needs the models folder (infra/README.md)
+    <<: *own
+    profiles: [speech]
+    image: jnn-speech
+    build: { context: .., dockerfile: apps/speech/Dockerfile }
+    tmpfs: ["/tmp:exec"] # the pronunciation library is copied there
+    environment:
+      JNN_SPEECH_KEY:
+      JNN_SPEECH_MODELS: /models
+      JNN_SPEECH_EARS: ${JNN_SPEECH_EARS:-whisper-turbo}
+      JNN_SPEECH_DEVICE: ${JNN_SPEECH_DEVICE:-cpu}
+    volumes: ["../models:/models:ro"]
+    healthcheck:
+      <<: *python-health
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8002/health', timeout=4)"]
+      start_period: 90s
+
+  models: # run once: downloads the speech models (2 GB)
+    <<: *own
+    profiles: [models]
+    image: jnn-speech
+    build: { context: .., dockerfile: apps/speech/Dockerfile }
+    restart: "no"
+    user: "0" # the folder belongs to the owner of the server
+    command: ["python", "-m", "speech.models"]
+    environment:
+      JNN_SPEECH_MODELS: /models
+      JNN_SPEECH_EARS: ${JNN_SPEECH_EARS:-whisper-turbo}
+    volumes: ["../models:/models"]
 
   web:
     <<: *own

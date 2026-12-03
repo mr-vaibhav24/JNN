@@ -21,7 +21,7 @@ Rule for all of them: works on a phone, in Hindi and English, with the keyboard,
 | `/complain`, `/track`, `/approve/…` | Complaint, tracking, citizen's answer | Built |
 | `/talk-to-neha`, `/call-back` | Neha, ask for a call | Built |
 | `/services` | All problem types with the planned time | New |
-| `/wards`, `/ward/[no]` | All wards by zone, one ward | New list; ward page improved |
+| `/wards`, `/ward/[no]` | All wards by zone with a map, one ward with the Parshad's photo | Built |
 | `/events` | News from all wards | New |
 | `/help` | Common questions | New |
 | `/about` | How the service works, languages and access | New |
@@ -44,7 +44,7 @@ Rule for all of them: works on a phone, in Hindi and English, with the keyboard,
 
 | Address | Screen | State |
 | :--- | :--- | :--- |
-| `/staff/city` | Zones, wards, goals | Built |
+| `/staff/city` | Zones, ward map coloured by delay, wards, goals | Built |
 | `/staff/parshads` | All Parshads and empty wards | New |
 | `/staff/limits` | Deadlines for each problem type, working hours, holidays | New |
 | `/staff/keeping` | How long data is kept | New |
@@ -60,5 +60,5 @@ Rule for all of them: works on a phone, in Hindi and English, with the keyboard,
 
 ## Not planned without the project owner
 
-Ward map (official borders), terms and consent wording, real phone numbers and office addresses,
+Official ward borders (the map shows test squares until then), terms and consent wording, real phone numbers and office addresses,
 official logo, and anything that says this is an official website.

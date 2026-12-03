@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { MobileInput } from "@/components/mobile-input";
 import { Button, Card, control, Field } from "@/components/polaris/ui";
 import { useToast } from "@/components/polaris/toast";
 import { ErrorNote } from "@/components/public-page";
@@ -48,7 +49,7 @@ export function WardForm({ row, close, saved }: { row: CityRow; close: () => voi
       <div className="mt-2 grid gap-6 md:grid-cols-2">
         <form className="flex flex-col gap-3" onSubmit={saveParshad}>
           <Field label={`${t.parshadWord}: ${t.nameShort}`}><input className={wide} name="name" required minLength={2} maxLength={100} defaultValue={row.parshad ?? ""} /></Field>
-          <Field label={t.mobile}><input className={wide} name="mobile" type="tel" required maxLength={16} defaultValue={row.parshad_phone ?? ""} /></Field>
+          <Field label={t.mobile}><MobileInput name="mobile" defaultValue={row.parshad_phone ?? ""} /></Field>
           <Button kind="primary" type="submit" disabled={busy}>{t.saveParshad}</Button>
           {row.parshad ? <Button kind="danger" disabled={busy} onClick={() => { if (window.confirm(t.endParshadAsk)) void save("parshad/end"); }}>{t.endParshad}</Button> : null}
         </form>

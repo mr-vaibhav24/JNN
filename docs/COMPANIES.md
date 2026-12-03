@@ -49,10 +49,22 @@ WhatsApp is tried first. If it fails, the SMS is sent. Login codes always go by 
 
 Calls go only to workers and Parshads, only from 8 in the morning to 9 in the evening. The words never change, so a call can never say anything about a citizen.
 
-**Not built yet:** citizens calling a phone number and talking to Neha (JNN-032). It needs real speech first (JNN-029).
+## 4. Exotel (citizens call Neha)
 
-## 4. Try it
+Neha must be able to hear and speak first: see "Neha's voice" in `infra/README.md`.
+
+1. Make a long random word (32 letters or more). Put it in `JNN_PHONE_STREAM_KEY` in `.env` and start the server again.
+2. Ask Exotel to turn on **Voicebot** (streaming in both directions) for the account.
+3. Make a call flow with one **Voicebot** part. Its address is:
+   `wss://exotel:THE-RANDOM-WORD@YOUR-DOMAIN/voice/phone?sample-rate=16000`
+4. Connect the phone number to this flow.
+
+What a caller hears: Neha says that she is a computer, says what is kept, and asks for a yes (or key 1; key 2 is English). Without a yes nothing is kept. The mobile number can be spoken or typed on the keys. Phone calls are **not recorded**, and what is said is not written down. Only the complaint is kept.
+
+The caller's number and all details are read back, and a complaint is saved only after a clear yes.
+
+## 5. Try it
 
 Send one message and one call to your own phone before turning them on for everyone. Nothing here has been tried with a real company yet: the tests use made-up ones.
 
-Where the formats come from (read on 3 December 2026): MSG91 "Send SMS" (`docs.msg91.com/sms/send-sms`) and Exotel "Connect to flow" (`developer.exotel.com/docs/voice-v1/api-reference/connect-to-flow`).
+Where the formats come from (read on 3 December 2026): MSG91 "Send SMS" (`docs.msg91.com/sms/send-sms`) and Exotel "Connect to flow" (`developer.exotel.com/docs/voice-v1/api-reference/connect-to-flow`), and Exotel "Voicebot" streaming (`developer.exotel.com`).

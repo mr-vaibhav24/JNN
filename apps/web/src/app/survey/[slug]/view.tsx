@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { MobileInput } from "@/components/mobile-input";
 import { Button, Card, control, Field } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage } from "@/components/public-page";
 import { api, ApiError, errorText } from "@/lib/api";
@@ -83,7 +84,7 @@ export function SurveyView({ slug }: { slug: string }) {
               {join ? (
                 <>
                   <Field label={t.name}><input className={wide} name="name" required minLength={2} maxLength={100} autoComplete="name" /></Field>
-                  <Field label={t.mobile}><input className={wide} name="mobile" type="tel" required maxLength={20} autoComplete="tel" /></Field>
+                  <Field label={t.mobile}><MobileInput name="mobile" /></Field>
                   <Field label={t.colony}><input className={wide} name="colony" maxLength={100} /></Field>
                   <label className="flex gap-2"><input type="checkbox" name="consent" required /> {t.surveyConsent}</label>
                   <a className="underline" href="/privacy">{t.surveyDelete}</a>

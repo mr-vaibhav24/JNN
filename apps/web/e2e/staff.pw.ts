@@ -148,6 +148,23 @@ test("a ward event with a photo becomes public, and can be deleted", async ({ pa
   await about.fill("TEST about me");
   await about.locator("xpath=..").getByRole("button", { name: "Save" }).click();
   await ok(page, "Saved.");
+  // The photo is public at once, and gone at once.
+  const mine = page.locator("section").filter({ has: page.getByRole("heading", { name: "My photo (public)" }) });
+  await mine.getByLabel("Add photo").setInputFiles(picture);
+  const face = mine.getByRole("img");
+  await expect.poll(() => face.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  const citizen = await page.context().newPage();
+  await citizen.goto("/ward/72");
+  const shown = citizen.getByRole("img", { name: "TEST Parshad 72" });
+  await expect.poll(() => shown.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await mine.getByLabel("Change photo").setInputFiles(picture);
+  await ok(page, "Saved.");
+  await mine.getByRole("button", { name: "Delete photo" }).click();
+  await expect(face).toHaveCount(0);
+  await citizen.reload();
+  await expect(citizen.getByText("TEST Parshad 72")).toBeVisible();
+  await expect(shown).toHaveCount(0);
+  await citizen.close();
   await page.getByRole("button", { name: "Add event" }).click();
   await page.getByLabel("Title").fill("TEST Park cleaned");
   await page.getByLabel("What was done?").fill("TEST words");

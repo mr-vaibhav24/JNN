@@ -48,3 +48,5 @@ dialog { margin: auto; }
 dialog::backdrop { background: rgb(0 0 0 / 0.45); }
 @media print { aside, footer, .no-print { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* Big enough for a thumb. */
+input[type="file"]::file-selector-button { min-height: 44px; margin-right: 12px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font-weight: 500; cursor: pointer; }

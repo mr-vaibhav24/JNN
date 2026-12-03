@@ -113,26 +113,26 @@ jaipur-nagar-nigam/
 │   │   ├── Dockerfile
 │   │   └── pyproject.toml
 │   │
-│   └── voice-ai/                         # [OWNER: Antigravity + Claude UI] Phase 2 "Neha" AI
+│   ├── speech/                           # Neha's hearing and speaking (own program, port 8002)
+│   │   ├── speech/                       # ears.py, voice.py, models.py (download), measure.py
+│   │   └── tests/
+│   │
+│   └── voice-ai/                         # Neha (port 8001)
 │       ├── agent/
-│       │   ├── neha_pipeline.py          # Pipecat / LiveKit real-time Hinglish voice loop
-│       │   ├── prompts/neha_hinglish.md  # System prompt, Rajasthani warmth, guardrails
-│       │   ├── tools.py                  # Strictly scoped tools (create_ticket, lookup_ward)
-│       │   ├── stt_service.py            # AI4Bharat IndicConformer / Faster-Whisper wrapper
-│       │   ├── tts_service.py            # Indic-Speak or IndicF5, after tests wrapper
-│       │   └── outbound_reminder.py      # Automated one-way Worker/Parshad reminder dialer
-│       ├── telephony/
-│       │   └── plivo_exotel_bridge.py    # PSTN SIP / WebSocket telephony connector
-│       ├── training/
-│       │   ├── curate_dataset.py         # Export QA-verified Jaipur audio -> HF dataset
-│       │   └── finetune_lora.py          # Periodic STT/TTS adaptation script
-│       ├── Dockerfile
-│       └── pyproject.toml
+│       │   ├── main.py                   # One live connection for each call
+│       │   ├── line.py                   # The website and the telephone (Exotel)
+│       │   ├── neha.py                   # The conversation; saves only after a clear yes
+│       │   ├── tools.py                  # The only three tools
+│       │   ├── hindi.py                  # Numbers and yes/no in Hindi, Hinglish and English
+│       │   ├── turns.py                  # When the caller starts and stops speaking
+│       │   ├── speech.py, record.py      # Link to apps/speech; sound recordings
+│       │   ├── llm.py                    # Optional language model on our own server
+│       │   └── training.py               # Training files from checked calls
+│       └── tests/
 │
 ├── infra/
 │   ├── docker-compose.yml                # Full stack (web, api, worker, pg, redis, seaweedfs)
-│   ├── docker-compose.dev.yml            # Local hot-reload + OmniRoute gateway
-│   ├── docker-compose.voice.yml          # Phase 2 Voice AI + optional GPU profile
+│   ├── docker-compose.live.yml           # The live server
 │   └── traefik/                          # Reverse proxy, TLS, OWASP security headers
 │
 ├── .env.example                          # Documented environment template (NO secrets!)

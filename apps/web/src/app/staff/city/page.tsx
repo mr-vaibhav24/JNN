@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, control, Kpi, Loading, PageHead, Progress, Table } from "@/components/polaris/ui";
 import { ErrorNote } from "@/components/public-page";
+import { WardMap } from "@/components/ward-map";
 import { api, errorText } from "@/lib/api";
 import { useText } from "@/lib/browser";
 import { byZone, goalPercent, heat, type CityRow } from "@/lib/wards";
@@ -61,6 +62,14 @@ export default function CityPage() {
                 );
               })}
             </div>
+          </Card>
+          <Card title={t.mapTitle}>
+            <WardMap tones={new Map(all.map((r) => [r.ward_no, heat(r.open, r.late)]))} marked={zone || text ? new Set(shown.map((r) => r.ward_no)) : null}
+              about={(w) => {
+                const row = all.find((r) => r.ward_no === w.ward_no);
+                return row ? <span className="flex flex-wrap items-center gap-3">{row.parshad ?? t.noParshad} · {t.openWork}: {row.open} · {t.late}: {row.late} <Button onClick={() => void openWard(row.id)}>{t.openWard}</Button></span> : null;
+              }} />
+            <p className="mt-2 flex flex-wrap gap-2 text-sm"><Badge tone="closed">{t.mapNoLate}</Badge><Badge tone="progress">{t.mapSomeLate}</Badge><Badge tone="delayed">{t.mapManyLate}</Badge></p>
           </Card>
           {editing ? <WardForm key={editing.id} row={editing} close={() => setEditing(null)} saved={() => { setEditing(null); setAgain((n) => n + 1); }} /> : null}
           <input aria-label={t.citySearch} placeholder={t.citySearch} className={control} value={search} onChange={(e) => setSearch(e.target.value)} />

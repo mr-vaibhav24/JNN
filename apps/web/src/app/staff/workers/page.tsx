@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { MobileInput } from "@/components/mobile-input";
 import { Badge, Button, Card, control, Empty, Field, Loading, PageHead, Progress } from "@/components/polaris/ui";
 import { useToast } from "@/components/polaris/toast";
 import { ErrorNote } from "@/components/public-page";
@@ -72,7 +73,7 @@ export default function WorkersPage() {
         <Card title={now ? now.name : t.addWorker}>
           <form key={now?.id ?? "new"} className="flex flex-col gap-3" onSubmit={save}>
             <Field label={t.nameShort}><input className={wide} name="name" required minLength={2} maxLength={100} defaultValue={now?.name} /></Field>
-            {now ? null : <Field label={t.mobile}><input className={wide} name="mobile" type="tel" inputMode="numeric" required maxLength={16} /></Field>}
+            {now ? null : <Field label={t.mobile}><MobileInput name="mobile" /></Field>}
             <Field label={t.maxOpen}><input className={wide} name="max_open" type="number" min={1} max={200} required defaultValue={now?.max_open ?? 20} /></Field>
             <fieldset className="text-sm">
               <legend className="mb-1 font-medium">{t.skills}</legend>

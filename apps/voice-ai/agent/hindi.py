@@ -64,6 +64,28 @@ IN_PHONE = {plain(w): n for w, n in (
     ("शुन्य", 0), ("शून्या", 0), ("शूनिया", 0), ("ओ", 0), ("एक", 1), ("इक", 1), ("चर", 4), ("पाज", 5),
 )}  # fmt: skip
 VALUES.update({plain(w): n for w, n in (("saath", 60), ("sath", 60), ("saat", 7))})
+# Sounds that speech models mix up, and signs that they add or drop.
+ALIKE = str.maketrans("खघछझटठडढथधफभष", "कगचजततददतदपबश", "ािीुूेैोौंँः्ृॉॅआअइईउऊएऐओऔ़")
+
+
+def sounds(word: str) -> str:
+    """Only the hard sounds of a Hindi word: शूनिये and शून्य are the same."""
+    word = unicodedata.normalize("NFD", word.strip(".,!?।:;\"'()"))
+    return "" if word.isascii() else re.sub(r"(.)+", r"", word.translate(ALIKE))
+
+
+def by_sound(numbers: range) -> dict[str, int]:
+    """Words of one sound only (दो, नौ) are left out: too many other words sound like them."""
+    found: dict[str, set[int]] = {}
+    for n in numbers:
+        for word in NUMBERS[n].split():
+            if len(key := sounds(word)) > 1:
+                found.setdefault(key, set()).add(n)
+    return {key: values.pop() for key, values in found.items() if len(values) == 1}
+
+
+DIGIT_SOUNDS, NUMBER_SOUNDS = by_sound(range(10)), by_sound(range(100))
+NUMBER_SOUNDS.update({sounds(w): -1 for w in ("वार्ड", "नंबर", "नम्बर", "नहीं")})  # not numbers
 
 
 def digits(text: str) -> str:
@@ -71,10 +93,28 @@ def digits(text: str) -> str:
     return "".join(str(int(c)) if c.isdigit() and not c.isascii() else c for c in text)
 
 
+TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split()
+ONES = "one two three four five six seven eight nine".split()
+
+
+def split(text: str) -> list[str]:
+    """The words, with English "seventy two" and "seventy-two" as 72."""
+    out: list[str] = []
+    before = ""
+    for word in re.sub(r"[-,]", " ", digits(text)).split():
+        bare = word.lower().strip(".,!?")
+        if before in TENS and bare in ONES:
+            out[-1] = str(20 + 10 * TENS.index(before) + ONES.index(bare) + 1)
+        else:
+            out.append(word)
+        before = bare
+    return out
+
+
 def number_words(text: str) -> list[int]:
     """Every number in the text, in order."""
     found: list[int] = []
-    for word in digits(text).replace("-", " ").split():
+    for word in split(text):
         if re.fullmatch(r"\+?\d+[.,।]?", word):
             found.append(int(re.sub(r"\D", "", word)))
         elif plain(word) in VALUES:
@@ -84,7 +124,8 @@ def number_words(text: str) -> list[int]:
 
 def ward_number(text: str) -> int | None:
     """ "ward bahetar" is 72, "वार्ड एक सौ पाँच" is 105. None if it is not clear."""
-    words = digits(text).replace("-", " ").split()
+    words = split(text)
+    said_ward = any(plain(w) in ("ward", "vard", "वारड", "वॉरड") for w in words)
     total, seen = 0, False
     for n, word in enumerate(words):
         key = plain(word)
@@ -92,7 +133,9 @@ def ward_number(text: str) -> int | None:
             total, seen = max(total, 1) * 100, True
             continue
         value = int(key) if key.isascii() and key.isdigit() else VALUES.get(key)
-        if value is None:
+        if value is None and said_ward:  # without "ward" it may be the name of a place
+            value = NUMBER_SOUNDS.get(sounds(word))
+        if value is None or value < 0:
             continue
         # "no 72" and "number 72" say number first; "no" alone is not a ward.
         if key in ("no", "do", "ek") and not seen and n + 1 < len(words):
@@ -108,7 +151,7 @@ def ward_number(text: str) -> int | None:
 def phone_number(text: str) -> str | None:
     """A mobile number said in digits, pairs or words: "nau aath double saat ..."."""
     out, repeat = "", 1
-    for word in re.sub(r"[-,]", " ", digits(text)).split():
+    for word in split(text):
         key = plain(word)
         if key in REPEAT:
             repeat = REPEAT[key]
@@ -117,6 +160,8 @@ def phone_number(text: str) -> str | None:
             part = key.lstrip("+")
         elif key in IN_PHONE or key in VALUES:
             part = str(IN_PHONE.get(key, VALUES.get(key)))
+        elif sounds(word) in DIGIT_SOUNDS:
+            part = str(DIGIT_SOUNDS[sounds(word)])
         else:
             continue
         out += part * repeat
@@ -143,7 +188,7 @@ def ticket_code(text: str) -> str | None:
 
 def spoken(code: str) -> str:
     """Reads a complaint number digit by digit."""
-    return " ".join(code.replace("-", " ").replace("JNN", "J N N"))
+    return " ".join(c for c in code if c.isalnum())
 
 
 CATEGORY_WORDS = {

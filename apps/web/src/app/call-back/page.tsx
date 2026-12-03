@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { MobileInput } from "@/components/mobile-input";
 import { Button, Card, control, Field } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
@@ -45,7 +46,7 @@ export default function CallBackPage() {
           <form className="flex flex-col gap-3" onSubmit={submit}>
             <p>{t.callAbout}</p>
             <Field label={t.name}><input className={wide} name="name" autoComplete="name" required minLength={2} maxLength={100} /></Field>
-            <Field label={t.mobile}><input className={wide} name="mobile" type="tel" inputMode="numeric" autoComplete="tel-national" required maxLength={16} /></Field>
+            <Field label={t.mobile}><MobileInput name="mobile" /></Field>
             <Field label={t.ward}>
               <select className={wide} name="ward" required defaultValue="">
                 <option value="">{t.choose}</option>

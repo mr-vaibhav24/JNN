@@ -67,8 +67,13 @@ class SpeechServer:
         self._client, self._url = client, checked(url)
         self._headers = {"Authorization": f"Bearer {key}"}
         self._kept: dict[tuple[Language, str], bytes] = {}
+        self._callers = 0  # waiting for an answer just now
+        self._free = asyncio.Event()
+        self._free.set()
 
     async def hear(self, sound: bytes, language: Language) -> str:
+        self._callers += 1
+        self._free.clear()
         try:
             answer = await self._client.post(
                 f"{self._url}/v1/audio/transcriptions",
@@ -83,6 +88,10 @@ class SpeechServer:
             raise SpeechError(type(error).__name__) from None
         except (KeyError, TypeError, ValueError):
             raise SpeechError("bad answer") from None
+        finally:
+            self._callers -= 1
+            if not self._callers:
+                self._free.set()
 
     async def speak(self, words: str, language: Language) -> bytes:
         kept = self._kept.get((language, words))
@@ -108,6 +117,7 @@ class SpeechServer:
         for language, fixed in FIXED.items():
             for words in fixed:
                 for _ in range(30):
+                    await self._free.wait()  # people come first
                     try:
                         await self.speak(words, language)
                         break

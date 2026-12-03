@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { MobileInput } from "@/components/mobile-input";
 import { Button, Card, control, Field } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
@@ -63,7 +64,7 @@ export default function PrivacyPage() {
               </>
             )}
             <Field label={t.mobile}>
-              <input className={wide} type="tel" inputMode="numeric" value={mobile} required maxLength={16}
+              <MobileInput value={mobile}
                 onChange={(e) => { setMobile(e.target.value); setSent(false); }} />
             </Field>
             {sent ? (

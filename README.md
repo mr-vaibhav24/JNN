@@ -6,7 +6,8 @@ A complaint system planned for Jaipur. **It is at an early stage and is not an o
 | :--- | :--- |
 | `apps/web` | Website (Next.js) |
 | `apps/api` | Main server (FastAPI) |
-| `apps/voice-ai` | Neha voice service (port 8001; typed calls for now) |
+| `apps/voice-ai` | Neha voice service (port 8001) |
+| `apps/speech` | Neha's hearing and speaking (port 8002; optional) |
 | `database` | Database design and tests |
 | `docs` | Project documents: start with `MEMORY.md` and `ROADMAP.md` |
 | `archive` | First version of the documents |
@@ -23,7 +24,7 @@ Node 22+, pnpm, Python 3.12+ and [uv](https://docs.astral.sh/uv/).
     pnpm build
     pnpm test:db    # no Docker needed
 
-## Server (same checks for apps/voice-ai)
+## Server (same checks for apps/voice-ai and apps/speech)
     cd apps/api
     uv sync
     uv run uvicorn app.main:app --reload    # http://localhost:8000/health
@@ -41,6 +42,21 @@ Node 22+, pnpm, Python 3.12+ and [uv](https://docs.astral.sh/uv/).
     uv run uvicorn app.main:app                                  # server
     uv run python -m procrastinate --app=app.jobs.app worker     # reminders, in a second window
     uv run --env-file ../../.env python -m app.dev_messages      # shows waiting alerts and links
+
+## Neha's voice on this PC (optional)
+Without this, callers type to Neha. The models need 2 GB of disk and 3 GB of memory.
+
+    cd apps/speech
+    uv sync
+    uv run python -m speech.models       # once: downloads the models
+    uv run uvicorn --factory speech.main:create_app --host 127.0.0.1 --port 8002
+
+Then set `JNN_SPEECH_URL` and `JNN_VAD_MODEL` in `.env` (see `.env.example`) and start Neha in a second window:
+
+    cd apps/voice-ai
+    uv run uvicorn agent.main:app --host 127.0.0.1 --port 8001
+
+`uv run python -m speech.measure -v` counts wrongly heard words.
 
 ## Backups
 Run these from `apps/api`. The backup folder must be on another computer or disk.

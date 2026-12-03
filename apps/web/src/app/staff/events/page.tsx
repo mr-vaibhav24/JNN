@@ -7,8 +7,10 @@ import { ErrorNote } from "@/components/public-page";
 import { api, errorText, loadFile } from "@/lib/api";
 import { shrinkPhoto, useText } from "@/lib/browser";
 import { useStaff } from "../context";
+import { MyPhoto } from "./my-photo";
 
 type Event = { id: string; title: string; description: string; event_date: string; photos: string[]; ward_no: number; is_published: boolean };
+type Profile = { about: string; photo: string | null };
 const wide = `${control} w-full`;
 const MOST_PHOTOS = 6;
 
@@ -17,7 +19,7 @@ export default function EventsPage() {
   const { me, admin, query, ward } = useStaff();
   const toast = useToast();
   const [list, setList] = useState<Event[] | null>(null);
-  const [about, setAbout] = useState<string | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [editing, setEditing] = useState<Event | "new" | null>(null);
   const [again, setAgain] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -28,9 +30,9 @@ export default function EventsPage() {
     let active = true;
     Promise.all([
       api<Event[]>(`/staff/events?${query}`, { login: true }),
-      parshad ? api<{ about: string }>("/staff/profile", { login: true }) : null,
+      parshad ? api<Profile>("/staff/profile", { login: true }) : null,
     ]).then(
-      ([events, profile]) => { if (active) { setList(events); setAbout(profile?.about ?? null); } },
+      ([events, mine]) => { if (active) { setList(events); setProfile(mine); } },
       (e: unknown) => { if (active) setError(errorText(e, t)); });
     return () => { active = false; };
   }, [query, parshad, again, t]);
@@ -81,10 +83,11 @@ export default function EventsPage() {
         {!editing && !(admin && !ward) ? <Button kind="primary" onClick={() => setEditing("new")}>{t.addEvent}</Button> : null}
       </PageHead>
       <ErrorNote text={error} />
-      {about !== null ? (
+      {profile && me.ward_no ? <MyPhoto ward={me.ward_no} photo={profile.photo} run={run} busy={busy} /> : null}
+      {profile ? (
         <Card title={t.aboutMe}>
           <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); const text = String(new FormData(e.currentTarget).get("about")); void run(() => api("/staff/profile", { login: true, body: { about: text } })); }}>
-            <textarea aria-label={t.aboutMe} className={wide} name="about" rows={4} maxLength={1000} defaultValue={about} />
+            <textarea aria-label={t.aboutMe} className={wide} name="about" rows={4} maxLength={1000} defaultValue={profile.about} />
             <p className="text-sm text-ink-2">{t.publicWarning}</p>
             <div><Button type="submit" disabled={busy}>{t.save}</Button></div>
           </form>

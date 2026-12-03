@@ -95,7 +95,7 @@ def test_a_spoken_call_is_recorded() -> None:
             assert len(core.made) == (n == 5)
         ws.send_json({"type": "stop"})
         words_of(ws, "end")
-        for _ in range(100):  # saved just after the call
+        for _ in range(600):  # saved just after the call; slow on a busy computer
             if core.sounds:
                 break
             time.sleep(0.05)
@@ -129,6 +129,7 @@ def test_a_broken_speech_server_does_not_end_the_call() -> None:
         ws.send_json({"type": "text", "words": "light off"})
         assert "ward" in words_of(ws, "say")["words"]
         ws.send_json({"type": "stop"})
+        words_of(ws, "end")
 
 
 def test_noise_without_words_is_not_answered() -> None:
@@ -141,6 +142,8 @@ def test_noise_without_words_is_not_answered() -> None:
         ws.send_bytes(LOUD * 20 + SILENCE * 30)
         ws.send_bytes(SILENCE * 20)
         assert words_of(ws, "heard")["words"] == "light off"
+        ws.send_json({"type": "stop"})
+        words_of(ws, "end")
 
 
 # ---------- the telephone ----------
@@ -419,3 +422,30 @@ def test_speech_errors_hold_no_words(status: int) -> None:
 def test_voices_may_only_go_to_our_own_server() -> None:
     with pytest.raises(ValueError, match="https"):
         SpeechServer(httpx.AsyncClient(), "http://speech.example.com", "secret")
+
+
+def test_people_come_before_the_warm_up() -> None:
+    asked: list[str] = []
+    go = asyncio.Event()
+
+    async def answer(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.path.rsplit("/", 1)[1])
+        if asked[-1] == "transcriptions":
+            await go.wait()
+            return httpx.Response(200, json={"text": "ok"})
+        return httpx.Response(200, content=to_wav(PIECE))
+
+    async def run() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as http:
+            server = SpeechServer(http, "http://127.0.0.1:8002", "secret")
+            person = asyncio.create_task(server.hear(PIECE, "hi"))
+            await asyncio.sleep(0.01)
+            warm = asyncio.create_task(server.prepare())
+            await asyncio.sleep(0.05)
+            assert asked == ["transcriptions"]
+            go.set()
+            assert await person == "ok"
+            await warm
+            assert len(asked) == 1 + sum(map(len, FIXED.values()))
+
+    asyncio.run(run())

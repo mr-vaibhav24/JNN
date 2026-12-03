@@ -545,5 +545,21 @@
   "tabDone": "Finished",
   "noTasksTab": "Nothing here.",
   "tasksShort": "Tasks",
-  "action_LAB_HEARD": "Listened to a call in the voice lab"
+  "action_LAB_HEARD": "Listened to a call in the voice lab",
+  "mapTitle": "Map of all wards",
+  "mapTest": "Test map: these squares are not the real ward borders.",
+  "mapHelp": "Press a ward to see its name. The list has the same wards.",
+  "mapDrag": "Drag the map to move it.",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "wholeCity": "Whole city",
+  "openWardPage": "Open this ward",
+  "myPhoto": "My photo (public)",
+  "myPhotoHelp": "Everyone can see it on the ward page. Use a clear photo of your own face.",
+  "changePhoto": "Change photo",
+  "action_PHOTO_SET": "Added or changed the Parshad's photo",
+  "action_PHOTO_REMOVED": "Removed the Parshad's photo",
+  "mapNoLate": "Nothing late",
+  "mapSomeLate": "Less than a quarter late",
+  "mapManyLate": "A quarter or more late"
 }

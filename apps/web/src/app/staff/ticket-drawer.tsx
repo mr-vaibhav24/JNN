@@ -183,7 +183,7 @@ export function TicketDrawer({ ticket, start, canMove, close, changed }: Props) 
         <p className="flex gap-2"><Icon name="user" size={18} /><span>{t.workerName}: {detail?.worker ?? t.noWorker}</span></p>
         {ticket.escalate_at && isOpen(ticket.status) ? <p className="flex gap-2"><Icon name="clock" size={18} /><span>{t.deadline}: {showTime(ticket.escalate_at, locale)}</span></p> : null}
         {detail?.rating ? <p>{t.ratingShort}: {detail.rating}/5 {detail.feedback}</p> : null}
-        {contact ? <p>{contact.name} · <a className="underline" href={`tel:${contact.mobile}`}>{contact.mobile}</a></p> : (
+        {contact ? <p>{contact.name} · <a className="inline-flex min-h-11 items-center underline" href={`tel:${contact.mobile}`}>{contact.mobile}</a></p> : (
           <div><Button onClick={showContact}>{t.showContact}</Button> <span className="text-ink-2">{t.viewRecorded}</span></div>
         )}
         <div><Button onClick={openChat}>{t.chatAbout}</Button></div>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/icon";
+import { MobileInput } from "@/components/mobile-input";
 import { Button, Card, control, Field } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
@@ -210,7 +211,7 @@ export default function ComplainPage() {
           <div className="flex flex-col gap-3">
             <Field label={t.name}><input className={wide} name="name" autoComplete="name" required minLength={2} maxLength={100} /></Field>
             <Field label={t.mobile} help={t.mobileHelp}>
-              <input className={wide} name="mobile" type="tel" inputMode="numeric" autoComplete="tel-national" required maxLength={16} />
+              <MobileInput name="mobile" />
             </Field>
             <p className="text-sm">{t.privacyWhat} <Link className="underline" href="/privacy" target="_blank">{t.goPrivacy}</Link></p>
             <label className="flex gap-2 text-sm"><input type="checkbox" name="consent" required /> {t.consent}</label>

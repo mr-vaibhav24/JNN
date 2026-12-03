@@ -49,9 +49,9 @@ SAY: dict[Language, dict[str, str]] = {
         "mobile_again": "नंबर समझ नहीं आया। कृपया दस अंक एक-एक करके बताएँ।",
         "confirm": (
             "कृपया जाँच लें: समस्या {description}। वार्ड {ward}। पता {address}। नाम {name}।"
-            " मोबाइल {mobile}। क्या यह सही है? हाँ या नहीं?"
+            " मोबाइल {mobile}। सही है तो बोलें: हाँ जी, सही है। नहीं तो बोलें: नहीं।"
         ),
-        "yes_no": "कृपया हाँ या नहीं बोलें। क्या मैं यह शिकायत दर्ज करूँ?",
+        "yes_no": "दर्ज करने के लिए बोलें: हाँ जी, सही है। रोकने के लिए बोलें: नहीं।",
         "done": "शिकायत दर्ज हो गई। आपका नंबर है {code}। धन्यवाद।",
         "changed": "ठीक है, कुछ दर्ज नहीं किया। फिर से बताइए, समस्या क्या है?",
         "already": "इस कॉल में शिकायत दर्ज हो चुकी है। नंबर है {code}।",
@@ -62,7 +62,7 @@ SAY: dict[Language, dict[str, str]] = {
         "again": "माफ़ कीजिए, समझ नहीं आया। कृपया फिर से बताएँ।",
         "phone": (
             "नमस्ते, मैं नेहा हूँ, कंप्यूटर सहायक। शिकायत दर्ज करने के लिए आपका नाम, नंबर और पता"
-            " रखा जाएगा। क्या आप सहमत हैं? हाँ बोलें या एक दबाएँ। अंग्रेज़ी के लिए दो दबाएँ।"
+            " रखा जाएगा। क्या आप सहमत हैं? हाँ जी बोलें या एक दबाएँ। अंग्रेज़ी के लिए दो दबाएँ।"
         ),
         "phone_bye": "ठीक है, कुछ भी नहीं रखा गया। धन्यवाद।",
     },
@@ -243,9 +243,9 @@ class Conversation:
         c = self.card
         return self.text(
             "confirm",
-            description=c.description,
+            description=(c.description or "").rstrip(" .।"),
             ward=c.ward_no,
-            address=c.address,
+            address=(c.address or "").rstrip(" .।"),
             name=c.name,
             mobile=" ".join(c.mobile or ""),
         )
@@ -294,7 +294,7 @@ class Guided:
             return talk.text("name")
         if card.name is None:
             name = re.sub(r"^(mera naam|my name is|मेरा नाम)\s+", "", words, flags=re.IGNORECASE)
-            name = re.sub(r"\s+(hai|है)[.।]?$", "", name)[:100]
+            name = re.sub(r"\s+(hai|है)$", "", name.rstrip(" .।"))[:100]
             if len(name) < 2 or any(c.isdigit() for c in name):
                 return talk.text("name")
             card.name = name

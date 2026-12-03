@@ -2,9 +2,11 @@
 
 Whisper always works on 30 seconds, also when the caller says only "yes". On a computer without a
 graphics card that takes about 10 seconds. So only a short piece is given to it (about 2.5 seconds
-of work). Very short pieces make Whisper repeat itself; then the full 30 seconds are used.
+of work). Very short pieces make Whisper repeat itself: one copy is kept. If that is not possible,
+the full 30 seconds are used.
 """
 
+import re
 import zlib
 from typing import Any, Literal
 
@@ -54,6 +56,8 @@ class Whisper:
             )
             for language in HINTS
         }
+        # The first use is slow. It happens here, so no caller waits for it.
+        self._try(np.zeros(RATE, dtype=np.float32), "hi", self._least * RATE)
 
     def hear(self, sound: Sound, language: Language) -> str:
         sound = sound[: FULL_SECONDS * RATE]
@@ -88,10 +92,21 @@ class Whisper:
             return_no_speech_prob=True,
         )[0]
         ids = result.sequences_ids[0]
-        words = str(coder.decode(ids)).strip()
+        said = str(coder.decode(ids)).strip()
+        words = once(said)
         if result.no_speech_prob > 0.6 and result.scores[0] < -0.8:
             return "", False
-        return clean(words), len(ids) >= most or repeats(words)
+        return clean(words), words == said and (len(ids) >= most or repeats(words))
+
+
+def once(words: str) -> str:
+    """ "Ward two. Ward two. Ward" is "Ward two." Digits are left alone: they may be a number."""
+    parts = [p for p in re.split(r"(?<=[.?!।])\s+", words) if p]
+    first = parts[0] if parts else ""
+    if len(parts) < 2 or re.fullmatch(r"[\d.,\s]*", first):
+        return words
+    same = all(p == first for p in parts[1:-1]) and first.startswith(parts[-1].rstrip(".?!।"))
+    return first if same else words
 
 
 def repeats(words: str) -> bool:

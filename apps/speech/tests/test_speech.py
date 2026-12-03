@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from speech import measure, wav
-from speech.ears import Whisper, clean, repeats
+from speech.ears import Whisper, clean, once, repeats
 from speech.main import create_app
 from speech.models import MODELS
 from speech.settings import Settings
@@ -198,3 +198,19 @@ def test_counting_wrong_words() -> None:
     assert measure.wrong_words(["a", "b", "c"], ["a", "x", "c", "d"]) == 2
     assert measure.plain("हाँ जी, सही है।") == ["हाँ", "जी", "सही", "है"]
     assert len(measure.phone_line(TONE, 1)) == len(TONE)
+
+
+@pytest.mark.parametrize(
+    ("said", "words"),
+    [
+        ("Ward number seventy-two. Ward number seventy-two. Ward", "Ward number seventy-two."),
+        ("Yes. Yes. Yes.", "Yes."),
+        ("वार्ड बहत्तर। वार्ड बहत्तर।", "वार्ड बहत्तर।"),
+        ("9. 9. 9.", "9. 9. 9."),
+        ("Yes. No.", "Yes. No."),
+        ("The light is off. The road is bad. The light is off.",) * 2,
+        ("", ""),
+    ],
+)
+def test_one_copy_is_kept(said: str, words: str) -> None:
+    assert once(said) == words

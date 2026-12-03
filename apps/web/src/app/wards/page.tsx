@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { control, Empty, Loading } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage } from "@/components/public-page";
+import { WardMap } from "@/components/ward-map";
 import { api, errorText } from "@/lib/api";
 import { useText } from "@/lib/browser";
 import { findWards } from "@/lib/wards";
@@ -28,6 +29,7 @@ export default function WardsPage() {
   const zones = [...new Map((wards ?? []).map((w) => [w.zone, (hindi && w.zone_hi) || w.zone]))].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
   const found = findWards((wards ?? []).map((w) => ({ ...w, name: (hindi && w.name_hi) || w.name })), search);
   const groups = zones.filter(([code]) => !zone || code === zone).map(([code, name]) => ({ code, name, wards: found.filter((w) => w.zone === code) })).filter((g) => g.wards.length > 0);
+  const marked = search.trim() || zone ? new Set(groups.flatMap((g) => g.wards.map((w) => w.ward_no))) : null;
   return (
     <PublicPage title={t.wardsTitle} help={t.wardsHelp} wide>
       <ErrorNote text={error} />
@@ -41,6 +43,7 @@ export default function WardsPage() {
             </select>
           </div>
           <p role="status" className="text-sm text-ink-2">{t.wardsWord}: {groups.reduce((n, g) => n + g.wards.length, 0)}</p>
+          <WardMap marked={marked} />
           {groups.length === 0 ? <Empty icon="map" text={t.noData} /> : null}
           {groups.map((g) => (
             <section key={g.code} aria-label={g.name} className="flex flex-col gap-2">

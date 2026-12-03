@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Face } from "@/app/staff/events/my-photo";
 import { Icon } from "@/components/icon";
 import { Card, Empty, Kpi, Loading } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage, showDay } from "@/components/public-page";
@@ -11,7 +12,7 @@ import { useText } from "@/lib/browser";
 type Event = { id: string; title: string; description: string; event_date: string; photos: string[] };
 type Ward = {
   ward_no: number; name: string; name_hi: string | null; zone: string; zone_hi: string | null;
-  parshad: string | null; about: string | null;
+  parshad: string | null; about: string | null; photo: string | null;
   total: number; open: number; closed: number; avg_hours: number | null; events: Event[];
 };
 
@@ -37,7 +38,7 @@ export function WardView({ number }: { number: string }) {
           <div className="grid gap-4 md:grid-cols-2">
             <Card title={t.parshadWord}>
               <div className="flex items-center gap-3">
-                <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--todo-bg)] text-[var(--todo)]"><Icon name="user" size={28} /></span>
+                <Face ward={ward.ward_no} photo={ward.photo} name={ward.parshad ?? t.parshadWord} />
                 <p className="text-lg font-medium">{ward.parshad ?? t.noParshad}</p>
               </div>
               {ward.about ? <p className="mt-3 whitespace-pre-wrap text-sm">{ward.about}</p> : null}

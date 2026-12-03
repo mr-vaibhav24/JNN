@@ -57,7 +57,7 @@ export default function CallBacksPage() {
                 <p className="text-ink-2">{t.ward} {x.ward_no} · {x.language === "hi" ? "हिन्दी" : "English"} · {showTime(x.created_at, locale)} · {t.triesWord}: {x.tries}/3</p>
                 {numbers[x.id] ? (
                   <>
-                    <a className="text-lg font-semibold underline" href={`tel:${numbers[x.id]}`}>{numbers[x.id]}</a>
+                    <a className="inline-flex min-h-11 items-center text-lg font-semibold underline" href={`tel:${numbers[x.id]}`}>{numbers[x.id]}</a>
                     <span className="flex gap-2">
                       <Button kind="primary" disabled={busy} onClick={() => finish(x.id, true)}>{t.reached}</Button>
                       <Button disabled={busy} onClick={() => finish(x.id, false)}>{t.noAnswer}</Button>

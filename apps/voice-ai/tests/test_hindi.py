@@ -99,3 +99,42 @@ def test_phone_numbers_of_speech_models(words: str) -> None:
 )
 def test_yes_and_no_of_speech_models(words: str, said: bool | None) -> None:
     assert hindi.yes_or_no(words) is said
+
+
+def test_odd_spellings_of_a_real_spoken_call() -> None:
+    """Written by Whisper for "नौ आठ सात छह पाँच चार तीन दो एक शून्य"."""
+    heard = "नो, आट, साथ, छेह, पांच, चार, तीन, दो, एक, शूनिये।"
+    assert hindi.phone_number(heard) == "9876543210"
+    assert hindi.phone_number(f"मेरा नंबर है {heard} धन्यवाद") == "9876543210"
+    assert hindi.phone_number("मेरा नाम सुनीता शर्मा है") is None
+
+
+@pytest.mark.parametrize(
+    ("words", "number"),
+    [("वार्ड पेंटालीस", 45), ("वार्ड नंबर बहोत्तर", 72), ("वॉर्ड नंबर सैंतालिस", 47),
+     ("वार्ड नंबर नहीं पता", None), ("सांगानेर", None), ("मानसरोवर", None)],
+)  # fmt: skip
+def test_odd_ward_numbers(words: str, number: int | None) -> None:
+    assert hindi.ward_number(words) == number
+
+
+def test_a_sound_never_means_two_numbers() -> None:
+    for found in (hindi.DIGIT_SOUNDS, hindi.NUMBER_SOUNDS):
+        for number, words in enumerate(hindi.NUMBERS):
+            for word in words.split():
+                if hindi.sounds(word) in found and hindi.sounds(word) and number < 10:
+                    assert found[hindi.sounds(word)] in (number, -1)
+
+
+@pytest.mark.parametrize(
+    ("words", "number"),
+    [("Ward number seventy-two.", 72), ("ward twenty one", 21), ("Ward one hundred five", 105),
+     ("ward ninety", 90), ("ward number 72", 72)],
+)  # fmt: skip
+def test_english_ward_numbers(words: str, number: int) -> None:
+    assert hindi.ward_number(words) == number
+
+
+def test_english_phone_number_in_pairs() -> None:
+    words = "ninety-eight seventy six fifty four thirty two one zero"
+    assert hindi.phone_number(words) == "9876543210"

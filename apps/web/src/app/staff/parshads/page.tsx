@@ -59,7 +59,7 @@ export default function ParshadsPage() {
                     <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-[var(--todo-bg)] font-semibold tabular-nums text-[var(--todo)]">{r.ward_no}</span>
                     <span className="min-w-0 flex-1"><strong className="block truncate">{r.parshad ?? t.noParshad}</strong><span className="text-ink-2">{t.ward} {r.ward_no} · {r.zone}</span></span>
                   </div>
-                  {r.parshad_phone ? <a className="underline" href={`tel:${r.parshad_phone}`}>{r.parshad_phone}</a> : null}
+                  {r.parshad_phone ? <a className="inline-flex min-h-11 items-center underline" href={`tel:${r.parshad_phone}`}>{r.parshad_phone}</a> : null}
                   <span className="flex flex-wrap gap-2"><Badge>{t.openWork}: {r.open}</Badge><Badge tone={heat(r.open, r.late)}>{t.late}: {r.late}</Badge></span>
                   <span className="flex flex-col gap-1"><span>{t.goal}: {r.closed_this_month}/{r.goal ?? "–"}</span>{percent === null ? null : <Progress value={percent} label={`${t.ward} ${r.ward_no}: ${t.goal}`} />}</span>
                   <span className="mt-auto flex flex-wrap items-center gap-2">

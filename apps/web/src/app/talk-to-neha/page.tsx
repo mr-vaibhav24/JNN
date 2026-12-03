@@ -145,8 +145,8 @@ export default function TalkPage() {
             <label className="flex gap-2"><input type="checkbox" name="training" /> {t.nehaTraining}</label>
             <div className="flex flex-wrap items-center gap-4">
               <Button kind="primary" type="submit">{t.nehaCall}</Button>
-              <Link className="underline" href="/complain">{t.goComplain}</Link>
-              <Link className="underline" href="/call-back">{t.callTitle}</Link>
+              <Link className="inline-flex min-h-11 items-center underline" href="/complain">{t.goComplain}</Link>
+              <Link className="inline-flex min-h-11 items-center underline" href="/call-back">{t.callTitle}</Link>
             </div>
           </form>
         </Card>

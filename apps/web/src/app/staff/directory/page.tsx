@@ -45,7 +45,7 @@ export default function DirectoryPage() {
               {found.people.map((p) => (
                 <tr key={`${p.ward_no}-${p.mobile}`} className="border-t border-line">
                   <td className="px-4 py-3">{p.ward_no}</td><td className="px-4 py-3">{p.name}</td>
-                  <td className="whitespace-nowrap px-4 py-3"><a className="underline" href={`tel:${p.mobile}`}>{p.mobile}</a></td>
+                  <td className="whitespace-nowrap px-4 py-3"><a className="inline-flex min-h-11 items-center underline" href={`tel:${p.mobile}`}>{p.mobile}</a></td>
                   <td className="px-4 py-3">{p.colony}</td><td className="px-4 py-3">{p.address}</td><td className="px-4 py-3">{p.complaints}</td>
                 </tr>
               ))}
