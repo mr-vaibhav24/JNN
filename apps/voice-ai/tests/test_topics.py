@@ -28,3 +28,11 @@ def test_the_more_exact_choice_wins() -> None:
     found = topics.match("safai karwani hai")
     assert found is not None and found[0].name == "cleaning" and found[1] is None
     assert topics.match("namaste") is None
+
+
+def test_street_light_is_the_thing_not_the_whole_street() -> None:
+    for said in ("street light रात भर बंद रहती है", "स्ट्रीट लाइट रात भर बंद रहती है"):
+        found = topics.match(said)
+        assert found is not None and found[1] is not None and found[1].code == "N148_225"
+    found = topics.match("पूरी गली की लाइट बंद है")  # the whole lane
+    assert found is not None and found[1] is not None and found[1].code == "N148_232"

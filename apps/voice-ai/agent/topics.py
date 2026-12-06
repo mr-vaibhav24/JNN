@@ -10,6 +10,7 @@ How Neha uses it:
 3. The answer is matched against that topic's choices only. Nothing fits: the topic's "Other".
 """
 
+import re
 import unicodedata
 from dataclasses import dataclass
 
@@ -418,8 +419,12 @@ TOPICS: tuple[Topic, ...] = (
 BY_NAME = {t.name: t for t in TOPICS}
 
 
+# "street light" is the name of the thing; its "street" does not mean the whole street.
+NAMES = re.compile(r"(?<!\w)(street|स्ट्रीट)\s+(lights?|लाइट|लाईट)", re.IGNORECASE)
+
+
 def heard(text: str) -> set[str]:
-    text = unicodedata.normalize("NFC", text.lower())
+    text = NAMES.sub("streetlight", unicodedata.normalize("NFC", text.lower()))
     return {w.strip(".,!?।\"'()") for w in text.split()} - {""}
 
 

@@ -37,7 +37,7 @@ Place names that Whisper nearly heard right (`मालवी नगर`) are wr
 |---|---|---|
 | Clear Hindi | 30.2% → 2.9% | 30.3% → 27.3% |
 | Telephone | 35.9% → 17.3% | 40.8% → 34.7% |
-| Mixed | 36.7% → 13.9% | 4.2% → 0.0% |
+| Mixed | 36.7% → 12.0% (13.9% before the near-match of English words, JNN-057) | 4.2% → 0.0% |
 | Places | 35.3% → 10.3% | 16.0% → 16.0% |
 
 Things to know:
