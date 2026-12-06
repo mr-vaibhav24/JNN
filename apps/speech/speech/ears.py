@@ -10,7 +10,7 @@ import math
 import re
 import zlib
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
@@ -18,6 +18,9 @@ from speech.models import folder
 from speech.places import fix_places
 from speech.settings import Settings
 from speech.wav import RATE, Sound
+
+if TYPE_CHECKING:
+    from speech.conformer import Conformer
 
 Language = Literal["en", "hi"]
 FULL_SECONDS = 30
@@ -176,3 +179,12 @@ def repeats(words: str) -> bool:
 
 def clean(words: str) -> str:
     return "" if any(x in words.lower() for x in INVENTED) else words
+
+
+def make_ears(settings: Settings, name: str) -> "Whisper | Conformer":  # pragma: no cover - models
+    """The listener with this name, from the models folder."""
+    if name == "indic-conformer":
+        from speech.conformer import Conformer
+
+        return Conformer(settings)
+    return Whisper(settings.model_copy(update={"speech_ears": name}))

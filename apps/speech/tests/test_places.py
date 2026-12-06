@@ -13,6 +13,7 @@ from speech.places import closest, distance, fix_places, key, places
         ("मानसरोबर सेक्टर पांच", "मानसरोवर सेक्टर पांच"),
         ("(वैसाली नगर)", "(वैशाली नगर)"),
         ("civil line ke paas", "civil lines ke paas"),
+        ("वैशालीनगर सेक्टर फोर", "वैशाली नगर सेक्टर फोर"),  # joined into one word
     ],
 )
 def test_a_nearly_right_place_is_written_as_on_the_list(heard: str, fixed: str) -> None:

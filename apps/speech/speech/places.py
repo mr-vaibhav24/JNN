@@ -103,8 +103,8 @@ def fix_places(text: str) -> str:
             place = closest(bare)
             if place is None:
                 continue
-            if key(bare) == place.key:
-                out.extend(group)  # already right
+            if key(bare) == place.key and len(group) == place.words:
+                out.extend(group)  # already right; "वैशालीनगर" is still split as on the list
             else:
                 start = group[0][: len(group[0]) - len(group[0].lstrip(EDGES))]
                 ending = group[-1][len(group[-1].rstrip(EDGES)) :]

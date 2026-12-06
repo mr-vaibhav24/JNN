@@ -70,18 +70,18 @@ def create_app(
     settings = settings or Settings()
     key = settings.speech_key.get_secret_value() if settings.speech_key else ""
     if ears is None:
-        from speech.ears import Whisper
+        from speech.ears import make_ears
 
-        ears = Whisper(settings)
+        ears = make_ears(settings, settings.speech_ears)
     if voice is None:
         from speech.voice import Kokoro
 
         voice = Kokoro(settings)
     trial_name = settings.speech_trial if settings.speech_trial != settings.speech_ears else None
     if trial is None and trial_name is not None:
-        from speech.ears import Whisper
+        from speech.ears import make_ears
 
-        trial = Whisper(settings.model_copy(update={"speech_ears": trial_name}))
+        trial = make_ears(settings, trial_name)
     if trial is None:
         trial_name = None
     hearing, speaking, trying = ears, voice, trial

@@ -220,14 +220,14 @@ def run(hear: Hear, folder: Path = FOLDER) -> dict[str, Scores]:
 
 
 def model_ears(ears: str) -> Hear:  # pragma: no cover - needs the models
-    from speech.ears import Whisper
+    from speech.ears import make_ears
     from speech.measure import phone_line
     from speech.settings import Settings
     from speech.voice import Kokoro
     from speech.wav import read
 
-    settings = Settings(speech_ears=ears)  # type: ignore[arg-type]
-    voice, whisper = Kokoro(settings), Whisper(settings)
+    settings = Settings()
+    voice, listener = Kokoro(settings), make_ears(settings, ears)
 
     def hear(row: Row) -> str:
         if row.say:
@@ -236,7 +236,7 @@ def model_ears(ears: str) -> Hear:  # pragma: no cover - needs the models
             sound = read((FOLDER / row.audio).read_bytes())
         if row.phone:
             sound = phone_line(sound, len(row.text))
-        return whisper.hear(sound, "en" if row.language == "en" else "hi")
+        return listener.hear(sound, "en" if row.language == "en" else "hi")
 
     return hear
 

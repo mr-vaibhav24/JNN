@@ -28,3 +28,22 @@ Place names that Whisper nearly heard right (`मालवी नगर`) are wr
 ## Results
 
 `python -m speech.gate run <model> testsets/results/<model>.json` writes one file per hearing model into `results/`. The developer page `/dev/voice-test` shows them side by side, next to a place to hear Neha's voice and to test her hearing with your own voice. Only scores are kept there, never sound or text.
+
+### The second listener: IndicConformer (`JNN-053`, 6 December 2026)
+
+`indic-conformer` (AI4Bharat, MIT, 600M, run on this computer without a graphics card) passed the gate against `whisper-turbo`. Both with the place fix:
+
+| Set | Words wrong: turbo → IndicConformer | Places and numbers wrong: turbo → IndicConformer |
+|---|---|---|
+| Clear Hindi | 30.2% → 2.9% | 30.3% → 27.3% |
+| Telephone | 35.9% → 17.9% | 40.8% → 40.8% |
+| Mixed | 36.7% → 13.9% | 4.2% → 0.0% |
+| Places | 35.3% → 10.3% | 16.0% → 16.0% |
+
+Things to know:
+
+- It always writes Hindi letters, also for English words. The gate counts `स्ट्रीट लाइट` as `street light`.
+- Spoken numbers stay words (`नौ आठ सात`). Telephone sound is still hard for both listeners.
+- Hearing all 100 test sounds took about a minute on this computer.
+- It needs PyTorch (`uv sync --group conformer`), and the owner's Hugging Face sign-in to download (`HF_TOKEN` in `.env`, then `JNN_SPEECH_TRIAL=indic-conformer python -m speech.models`).
+- A joined place name (`वैशालीनगर`) is now written as on the list (`वैशाली नगर`). Turbo's results did not change with this.

@@ -1,4 +1,6 @@
-"""The speech models, at fixed versions. Licences: Whisper MIT, Kokoro Apache 2.0.
+"""The speech models, at fixed versions.
+
+Licences: Whisper MIT, Kokoro Apache 2.0, IndicConformer MIT.
 
 Download them once (about 2.5 GB):  python -m speech.models
 No caller's voice is ever sent anywhere: the models run on this computer.
@@ -16,6 +18,7 @@ class Model:
     repo: str
     version: str
     files: tuple[str, ...]
+    signed_in: bool = False  # the owner must accept its terms; HF_TOKEN in .env
 
 
 WHISPER = ("model.bin", "config.json", "tokenizer.json", "vocabulary.*", "preprocessor_config.json")
@@ -29,6 +32,13 @@ MODELS = {
     # Faster, more mistakes: about 0.5 GB
     "whisper-small": Model(
         "Systran/faster-whisper-small", "536b0662742c02347bc0e980a01041f333bce120", WHISPER
+    ),
+    # The second listener (JNN-053): trained on Indian speech, about 2.4 GB. Needs PyTorch.
+    "indic-conformer": Model(
+        "ai4bharat/indic-conformer-600m-multilingual",
+        "2a77d305038dfc502fd9464e7d028b90381976cb",
+        ("assets/*", "config.json", "README.md"),
+        signed_in=True,
     ),
     "kokoro": Model(
         "onnx-community/Kokoro-82M-v1.0-ONNX",
@@ -61,7 +71,7 @@ def main() -> None:
             revision=model.version,
             allow_patterns=list(model.files),
             local_dir=target,
-            token=False,
+            token=None if model.signed_in else False,
         )
         print(f"{name} is ready in {target}")
     # Knows voices from noise (Silero, MIT). It comes with the Whisper library.

@@ -3,15 +3,18 @@ from typing import Literal
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# IndicConformer needs PyTorch: uv sync --group conformer
+EarsName = Literal["whisper-turbo", "whisper-small", "indic-conformer"]
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="JNN_", env_file="../../.env", extra="ignore")
 
     speech_key: SecretStr | None = None  # shared with Neha's service
     speech_models: str = "../../models"
-    speech_ears: Literal["whisper-turbo", "whisper-small"] = "whisper-turbo"
+    speech_ears: EarsName = "whisper-turbo"
     # A second hearing model on trial (JNN-056): Neha compares it, and lets it hear a few calls.
-    speech_trial: Literal["whisper-turbo", "whisper-small"] | None = None
+    speech_trial: EarsName | None = None
     speech_device: Literal["cpu", "cuda"] = "cpu"
     # Nearly-right Jaipur place names are written as on the list (JNN-053). Off only to measure.
     speech_fix_places: bool = True

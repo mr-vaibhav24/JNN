@@ -19,11 +19,22 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=9.2,<10", "ruff>=0.17,<0.18", "mypy>=2.4,<3", "httpx>=0.28.1,<0.30"]
+# Only for the second listener, IndicConformer (JNN-053): uv sync --group conformer
+conformer = ["torch>=2.9,<3"]
 
 [tool.uv]
 # A new release waits a week: hacked releases are usually found by then.
 exclude-newer = "7 days"
 package = false
+
+# PyTorch without graphics-card parts (about 200 MB instead of 2 GB)
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
