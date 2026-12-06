@@ -7,6 +7,7 @@ The made-up caller is a test person: no real number or name.
 
     set -a; . ./.env; set +a
     apps/voice-ai/.venv/Scripts/python scripts/phone_call_test.py --save call.wav
+    apps/voice-ai/.venv/Scripts/python scripts/phone_call_test.py --calls 5   (5 calls at once)
 
 Needs Neha (port 8001) with JNN_PHONE_STREAM_KEY, the speech server (8002) and the main server.
 """
@@ -21,6 +22,7 @@ import statistics
 import sys
 import time
 import wave
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 import httpx
@@ -146,10 +148,81 @@ class Call:
         raise TimeoutError("Neha did not answer")
 
 
+async def one_call(
+    n: int,
+    client: httpx.AsyncClient,
+    lines: list[bytes],
+    neha: str,
+    login: str,
+    talk: Callable[[str], Awaitable[None]] | None,
+    save: Path | None = None,
+) -> list[float]:
+    """One whole call. `talk` prints what was said; None for many calls at once (quiet)."""
+    speech_url, speech_key = (
+        os.environ.get("JNN_SPEECH_URL", "http://127.0.0.1:8002"),
+        os.environ.get("JNN_SPEECH_KEY", ""),
+    )
+    waits: list[float] = []
+
+    async def heard(who: str, sound: bytes) -> None:
+        if talk:
+            await talk(f"{who}: {await words_of(client, speech_url, speech_key, sound)}")
+
+    async with websockets.connect(
+        neha, additional_headers={"Authorization": login}, max_size=2**22, open_timeout=60
+    ) as socket:
+        call = Call(socket)
+        sid = f"TEST-S{n}"
+        await call.send({"event": "connected"})
+        start = {
+            "stream_sid": sid, "call_sid": f"TEST-C{n}", "account_sid": "TEST",
+            "from": f"+9190000{n:05d}", "to": "1",
+            "media_format": {"encoding": "raw", "sample_rate": str(RATE), "bit_rate": "16"},
+        }  # fmt: skip
+        await call.send({"event": "start", "stream_sid": sid, "start": start})
+        listening = asyncio.create_task(call.listen())
+        try:
+            began = time.monotonic()
+            await call.neha_done()
+            await heard("Neha", bytes(call.neha))
+            if talk:
+                await talk(f"  (she said hello after {(call.first_sound or began) - began:.1f} s)")
+            for words, sound in zip(CALLER, lines, strict=True):
+                ended = await call.say(sound)
+                await call.neha_done()
+                wait = (call.first_sound or ended) - ended
+                waits.append(wait)
+                if talk:
+                    await talk(f"Caller: {words}")
+                await heard("Neha", bytes(call.neha))
+                if talk:
+                    await talk(f"  (she started answering after {wait:.1f} s)")
+            # 1 means yes on the telephone: the complaint is filed.
+            await call.send({"event": "dtmf", "stream_sid": sid, "dtmf": {"digit": "1"}})
+            call.first_sound, call.neha = None, bytearray()
+            await call.neha_done()
+            if talk:
+                await talk("Caller presses 1 (yes)")
+            await heard("Neha", bytes(call.neha))
+            await call.send({"event": "stop", "stop": {"reason": "callended"}})
+        finally:
+            listening.cancel()
+            if save:
+                await asyncio.to_thread(save.write_bytes, wav_of(bytes(call.heard)))
+                print(f"The whole call is in {save}")
+    return waits
+
+
+def share(waits: list[float], part: float) -> float:
+    ordered = sorted(waits)
+    return ordered[min(int(len(ordered) * part), len(ordered) - 1)]
+
+
 async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--neha", default="ws://127.0.0.1:8001/voice/phone")
     parser.add_argument("--save", type=Path, help="a WAV file with the whole call")
+    parser.add_argument("--calls", type=int, default=1, help="calls at the same moment (quiet)")
     given = parser.parse_args()
     key = os.environ.get("JNN_PHONE_STREAM_KEY", "")
     speech_key = os.environ.get("JNN_SPEECH_KEY", "")
@@ -158,54 +231,35 @@ async def main() -> int:
         print("Set JNN_PHONE_STREAM_KEY and JNN_SPEECH_KEY first (from .env).")
         return 2
     login = "Basic " + base64.b64encode(f"exotel:{key}".encode()).decode()
-    waits: list[float] = []
+
+    async def talk(line: str) -> None:
+        print(line)
+
     async with httpx.AsyncClient(trust_env=False) as client:
         lines = [await caller_voice(client, speech_url, speech_key, w) for w in CALLER]
-        async with websockets.connect(
-            given.neha, additional_headers={"Authorization": login}, max_size=2**22
-        ) as socket:
-            call = Call(socket)
-            await call.send({"event": "connected"})
-            start = {
-                "stream_sid": "TEST-S1", "call_sid": "TEST-C1", "account_sid": "TEST",
-                "from": "+919000000001", "to": "1",
-                "media_format": {"encoding": "raw", "sample_rate": str(RATE), "bit_rate": "16"},
-            }  # fmt: skip
-            await call.send({"event": "start", "stream_sid": "TEST-S1", "start": start})
-            listening = asyncio.create_task(call.listen())
-            try:
-                began = time.monotonic()
-                await call.neha_done()
-                hello = (call.first_sound or began) - began
-                print(f"Neha: {await words_of(client, speech_url, speech_key, bytes(call.neha))}")
-                print(f"  (she said hello after {hello:.1f} s)")
-                for words, sound in zip(CALLER, lines, strict=True):
-                    ended = await call.say(sound)
-                    await call.neha_done()
-                    wait = (call.first_sound or ended) - ended
-                    waits.append(wait)
-                    print(f"Caller: {words}")
-                    print(
-                        f"Neha: {await words_of(client, speech_url, speech_key, bytes(call.neha))}"
-                    )
-                    print(f"  (she started answering after {wait:.1f} s)")
-                # 1 means yes on the telephone: the complaint is filed.
-                await call.send({"event": "dtmf", "stream_sid": "TEST-S1", "dtmf": {"digit": "1"}})
-                call.first_sound, call.neha = None, bytearray()
-                await call.neha_done()
-                print("Caller presses 1 (yes)")
-                print(f"Neha: {await words_of(client, speech_url, speech_key, bytes(call.neha))}")
-                await call.send({"event": "stop", "stop": {"reason": "callended"}})
-            finally:
-                listening.cancel()
-                if given.save:
-                    given.save.write_bytes(wav_of(bytes(call.heard)))
-                    print(f"The whole call is in {given.save}")
+        if given.calls == 1:
+            waits = await one_call(1, client, lines, given.neha, login, talk, given.save)
+            broken = 0
+        else:
+            began = time.monotonic()
+            found = await asyncio.gather(
+                *(
+                    one_call(n, client, lines, given.neha, login, None)
+                    for n in range(1, given.calls + 1)
+                ),
+                return_exceptions=True,
+            )
+            broken = sum(isinstance(f, BaseException) for f in found)
+            waits = [w for f in found if not isinstance(f, BaseException) for w in f]
+            print(
+                f"{given.calls} calls at once in {time.monotonic() - began:.0f} s; broken: {broken}"
+            )
     if waits:
         print(
-            f"Neha's answer time: middle {statistics.median(waits):.1f} s, longest {max(waits):.1f} s"
+            f"Neha's answer time: middle {statistics.median(waits):.1f} s, "
+            f"95 of 100 within {share(waits, 0.95):.1f} s, longest {max(waits):.1f} s"
         )
-    return 0
+    return 1 if broken else 0
 
 
 if __name__ == "__main__":
