@@ -639,5 +639,11 @@
   "wardComing": "Coming up",
   "wardPast": "Recent work and events",
   "wardGallery": "Pictures",
-  "wardCopy": "Copy link"
+  "wardCopy": "Copy link",
+  "myCovers": "Pictures at the top of your ward page",
+  "myCoversHelp": "Up to 4 pictures. Everyone can see them on your ward's own page.",
+  "addCover": "Add a picture",
+  "deleteCoverAsk": "Remove this picture from the ward page?",
+  "seeWardPage": "See my ward's page",
+  "action_COVERS_SET": "Changed the pictures of the ward page"
 }

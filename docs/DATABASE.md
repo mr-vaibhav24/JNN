@@ -19,6 +19,7 @@ The real design is the SQL in [database/](../database/). If this page and the SQ
 | `database/13_calls.sql` | Call-back requests and reminder calls |
 | `database/14_office.sql` | Deadlines, working hours and holidays that an admin may change |
 | `database/15_phone_and_photo.sql` | Phone calls, sound of calls, photo of the Parshad, ward map |
+| `database/16_ward_covers.sql` | Cover pictures of a ward's own page, chosen by its Parshad |
 | `database/tests/isolation_test.sql` | Tests, using made-up data that is removed afterwards |
 | `database/tests/run.mjs` | Runs the tests without Docker |
 

@@ -61,6 +61,10 @@ class Profile(BaseModel):
 
 class ProfileShown(Profile):
     photo: str | None
+    covers: list[str] = []
+
+
+MOST_COVERS = 4
 
 
 class MapWard(BaseModel):
@@ -120,6 +124,7 @@ class PublicWard(Stats):
     parshad: str | None
     about: str | None
     photo: str | None
+    covers: list[str] = []
     events: list[Event]
 
 
@@ -240,15 +245,18 @@ async def profile(user: UserDep, services: ServicesDep) -> ProfileShown:
         row = (
             await db.execute(
                 text(
-                    "SELECT t.profile ->> 'about' AS about, t.profile ->> 'photo' AS photo"
-                    " FROM jnn.parshad_terms t"
+                    "SELECT t.profile ->> 'about' AS about, t.profile ->> 'photo' AS photo,"
+                    " ARRAY(SELECT jsonb_array_elements_text("
+                    "coalesce(t.profile -> 'covers', '[]')))"
+                    " AS covers FROM jnn.parshad_terms t"
                     " WHERE t.user_id = jnn.ctx_user() AND t.during @> jnn.today_ist()"
                 )
             )
         ).first()
     if row is None:
         return ProfileShown(about="", photo=None)
-    return ProfileShown(about=row.about or "", photo=photo_id(row.photo))
+    covers = [c for c in map(photo_id, row.covers) if c]
+    return ProfileShown(about=row.about or "", photo=photo_id(row.photo), covers=covers)
 
 
 def photo_id(key: str | None) -> str | None:
@@ -282,6 +290,45 @@ async def set_parshad_photo(
 async def drop_parshad_photo(user: UserDep, services: ServicesDep) -> Status:
     async with session(services.engines.app, user) as db:
         await db.execute(text("SELECT jnn.set_parshad_photo(NULL)"))
+    return Status(status="OK")
+
+
+async def my_covers(db: AsyncSession) -> list[str]:
+    found = await db.execute(
+        text(
+            "SELECT ARRAY(SELECT jsonb_array_elements_text(coalesce(profile -> 'covers', '[]')))"
+            " FROM jnn.parshad_terms WHERE user_id = jnn.ctx_user() AND during @> jnn.today_ist()"
+        )
+    )
+    return list(found.scalar() or [])
+
+
+@router.post("/staff/profile/covers", status_code=201)
+async def add_cover(
+    photo: Annotated[UploadFile, File()], user: UserDep, services: ServicesDep
+) -> Status:
+    """A cover picture for the ward's own page. Everyone can see it."""
+    async with session(services.engines.app, user) as db:
+        if await manager(db) != "PARSHAD":
+            raise HTTPException(403, "not_allowed")
+        if len(await my_covers(db)) >= MOST_COVERS:
+            raise HTTPException(422, "too_many_photos")
+    content = await photo.read(MAX_BYTES + 1)
+    key, _, _ = await services.save_photo("parshads", secrets.token_bytes(16), content)
+    async with session(services.engines.app, user) as db:
+        keys = [*await my_covers(db), key][-MOST_COVERS:]
+        await db.execute(text("SELECT jnn.set_parshad_covers(:keys)"), {"keys": keys})
+    return Status(status="OK")
+
+
+@router.post("/staff/profile/covers/{photo}/delete")
+async def drop_cover(photo: PhotoId, user: UserDep, services: ServicesDep) -> Status:
+    async with session(services.engines.app, user) as db:
+        keys = await my_covers(db)
+        if f"parshads/{photo}.jpg" not in keys:
+            raise HTTPException(404, "not_found")
+        keys.remove(f"parshads/{photo}.jpg")
+        await db.execute(text("SELECT jnn.set_parshad_covers(:keys)"), {"keys": keys})
     return Status(status="OK")
 
 
@@ -451,9 +498,11 @@ async def public_ward(
             {"id": row.id},
         )
         photo = await db.execute(text("SELECT jnn.parshad_photo(:no)"), {"no": number})
+        covers = await db.execute(text("SELECT jnn.parshad_covers(:no)"), {"no": number})
         return PublicWard(
             **row._mapping,
             photo=photo_id(photo.scalar()),
+            covers=[c for c in map(photo_id, covers.scalar() or []) if c],
             events=[Event(**e._mapping) for e in rows],
         )
 
@@ -466,6 +515,19 @@ async def public_parshad_photo(
     async with session(services.engines.public) as db:
         key = (await db.execute(text("SELECT jnn.parshad_photo(:no)"), {"no": number})).scalar()
     if key != f"parshads/{photo}.jpg":
+        raise HTTPException(404, "not_found")
+    return await picture(services, key)
+
+
+@router.get("/public/wards/{number}/covers/{photo}")
+async def public_cover(
+    number: Annotated[int, Path(gt=0, lt=10_000)], photo: PhotoId, services: ServicesDep
+) -> Response:
+    """Only the cover pictures that the ward page shows now."""
+    async with session(services.engines.public) as db:
+        keys = (await db.execute(text("SELECT jnn.parshad_covers(:no)"), {"no": number})).scalar()
+    key = f"parshads/{photo}.jpg"
+    if key not in (keys or []):
         raise HTTPException(404, "not_found")
     return await picture(services, key)
 

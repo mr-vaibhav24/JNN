@@ -162,6 +162,34 @@ def test_parshad_photo(api: TestClient) -> None:
     sql("DELETE FROM jnn.files_to_delete WHERE object_key LIKE 'parshads/%'")
 
 
+def test_ward_cover_pictures(api: TestClient) -> None:
+    parshad, url = login(api, "parshad72"), f"{S}/profile/covers"
+    one = {"photo": ("a.jpg", photo(gps=True), "image/jpeg")}
+    for name in ("nigam", "worker721"):
+        assert api.post(url, headers=login(api, name), files=one).status_code == 403
+    for _ in range(4):
+        assert api.post(url, headers=parshad, files=one).status_code == 201
+    many = api.post(url, headers=parshad, files=one)
+    assert (many.status_code, many.json()["detail"]) == (422, "too_many_photos")
+    covers = api.get(f"{P}/wards/72").json()["covers"]
+    assert len(covers) == 4 and api.get(f"{S}/profile", headers=parshad).json()["covers"] == covers
+    shown = api.get(f"{P}/wards/72/covers/{covers[0]}")
+    assert shown.content[:2] == b"\xff\xd8" and b"SECRET-CAMERA" not in shown.content
+    for wrong_place in (f"{P}/wards/44/covers/{covers[0]}", f"{P}/wards/72/covers/{'a' * 64}"):
+        assert api.get(wrong_place).status_code == 404
+    assert api.post(f"{url}/{covers[0]}/delete", headers=login(api, "parshad44")).status_code == 404
+    for cover in covers:
+        assert api.post(f"{url}/{cover}/delete", headers=parshad).status_code == 200
+    assert api.post(f"{url}/{covers[0]}/delete", headers=parshad).status_code == 404
+    assert api.get(f"{P}/wards/72").json()["covers"] == []
+    assert api.get(f"{P}/wards/72/covers/{covers[0]}").status_code == 404
+    gone = sql("SELECT object_key FROM jnn.files_to_delete WHERE object_key LIKE 'parshads/%'")
+    assert {k for (k,) in gone} == {f"parshads/{c}.jpg" for c in covers}
+    sql("DELETE FROM jnn.files_to_delete WHERE object_key LIKE 'parshads/%'")
+    with pytest.raises(Exception, match="not allowed"):  # only a Parshad, through the server
+        sql("SELECT jnn.set_parshad_covers(ARRAY['complaints/x.jpg'])")
+
+
 def test_ward_map(api: TestClient) -> None:
     answer = api.get(f"{P}/map")
     assert answer.status_code == 200, answer.text

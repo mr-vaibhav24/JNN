@@ -12,7 +12,7 @@ import { useText } from "@/lib/browser";
 type Event = { id: string; title: string; description: string; event_date: string; photos: string[] };
 type Ward = {
   ward_no: number; name: string; name_hi: string | null; zone: string; zone_hi: string | null;
-  parshad: string | null; about: string | null; photo: string | null;
+  parshad: string | null; about: string | null; photo: string | null; covers?: string[];
   total: number; open: number; closed: number; avg_hours: number | null; events: Event[];
 };
 
@@ -41,6 +41,16 @@ export function WardView({ number }: { number: string }) {
       <ErrorNote text={error} />
       {!ward ? (error ? null : <Loading text={t.wait} />) : (
         <>
+          {(ward.covers ?? []).length > 0 ? (
+            <ul aria-label={t.wardGallery} className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
+              {(ward.covers ?? []).map((c, n) => (
+                <li key={c} className="w-[85%] shrink-0 snap-start sm:w-[48%]">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- photos come from our own server */}
+                  <img src={`/api/v1/public/wards/${ward.ward_no}/covers/${c}`} alt={`${t.ward} ${ward.ward_no} · ${n + 1}`} className="aspect-video w-full rounded-3xl object-cover shadow-soft" />
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <div className="grid gap-4 md:grid-cols-2">
             <Card title={t.parshadWord}>
               <div className="flex items-center gap-4">

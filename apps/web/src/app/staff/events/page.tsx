@@ -7,10 +7,11 @@ import { ErrorNote, showDay } from "@/components/public-page";
 import { api, errorText, loadFile } from "@/lib/api";
 import { shrinkPhoto, useText } from "@/lib/browser";
 import { useStaff } from "../context";
+import { MyCovers } from "./my-covers";
 import { MyPhoto } from "./my-photo";
 
 type Event = { id: string; title: string; description: string; event_date: string; photos: string[]; ward_no: number; is_published: boolean };
-type Profile = { about: string; photo: string | null };
+type Profile = { about: string; photo: string | null; covers?: string[] };
 const wide = `${control} w-full`;
 const MOST_PHOTOS = 6;
 
@@ -85,6 +86,7 @@ export default function EventsPage() {
       </PageHead>
       <ErrorNote text={error} />
       {profile && me.ward_no ? <MyPhoto ward={me.ward_no} photo={profile.photo} run={run} busy={busy} /> : null}
+      {profile && me.ward_no ? <MyCovers ward={me.ward_no} covers={profile.covers ?? []} run={run} busy={busy} /> : null}
       {profile ? (
         <Card icon="user" title={t.aboutMe}>
           <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); const text = String(new FormData(e.currentTarget).get("about")); void run(() => api("/staff/profile", { login: true, body: { about: text } })); }}>
