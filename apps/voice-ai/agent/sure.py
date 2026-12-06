@@ -115,10 +115,16 @@ class Calibration:
 
 def fit(pairs: Iterable[Pair]) -> Calibration:
     """Isotonic fit (pool adjacent violators): a higher score never means a lower chance."""
-    ordered = sorted(pairs)
+    groups: list[list[float]] = []  # [score, right, count]; the same score is always one step
+    for raw, right in sorted(pairs):
+        if groups and groups[-1][0] == raw:
+            groups[-1][1] += float(right)
+            groups[-1][2] += 1.0
+        else:
+            groups.append([raw, float(right), 1.0])
     blocks: list[list[float]] = []  # [top score, right, count]
-    for raw, right in ordered:
-        blocks.append([raw, float(right), 1.0])
+    for group in groups:
+        blocks.append(group)
         while len(blocks) > 1 and blocks[-2][1] / blocks[-2][2] >= blocks[-1][1] / blocks[-1][2]:
             top, ok, n = blocks.pop()
             blocks[-1] = [top, blocks[-1][1] + ok, blocks[-1][2] + n]

@@ -7,6 +7,7 @@ No real caller is in them.
 
     python -m speech.gate run whisper-small results-small.json     (hears all four sets)
     python -m speech.gate compare results-small.json results-turbo.json
+    python -m speech.gate signals indic-conformer signals.jsonl   (for Neha's score, JNN-054)
 
 A new model passes only if it is not worse on any set (a small tolerance) and better on at least
 one. Wrong ward numbers, mobile numbers and place names count most.
@@ -19,9 +20,13 @@ import unicodedata
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, astuple, dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from speech.mixed import english_letters
 from speech.numbers import as_digits
+
+if TYPE_CHECKING:
+    from speech.ears import Hearing
 
 SETS = ("clean_hindi", "telephone", "mixed", "places")
 FOLDER = Path(__file__).parent.parent / "testsets"
@@ -216,6 +221,7 @@ def gate(old: dict[str, Scores], new: dict[str, Scores]) -> Verdict:
 
 # ---------- running a model ----------
 Hear = Callable[[Row], str]
+Listen = Callable[[Row], "Hearing"]
 
 
 def run(hear: Hear, folder: Path = FOLDER) -> dict[str, Scores]:
@@ -226,7 +232,7 @@ def run(hear: Hear, folder: Path = FOLDER) -> dict[str, Scores]:
     return results
 
 
-def model_ears(ears: str) -> Hear:  # pragma: no cover - needs the models
+def model_listen(ears: str) -> Listen:  # pragma: no cover - needs the models
     from speech.ears import make_ears
     from speech.measure import phone_line
     from speech.settings import Settings
@@ -236,16 +242,57 @@ def model_ears(ears: str) -> Hear:  # pragma: no cover - needs the models
     settings = Settings()
     voice, listener = Kokoro(settings), make_ears(settings, ears)
 
-    def hear(row: Row) -> str:
+    def listen(row: Row) -> "Hearing":
         if row.say:
             sound = voice.speak(row.say, row.voice)
         else:
             sound = read((FOLDER / row.audio).read_bytes())
         if row.phone:
             sound = phone_line(sound, len(row.text))
-        return listener.hear(sound, "en" if row.language == "en" else "hi")
+        return listener.listen(sound, "en" if row.language == "en" else "hi")
 
-    return hear
+    return listen
+
+
+def model_ears(ears: str) -> Hear:  # pragma: no cover - needs the models
+    listen = model_listen(ears)
+    return lambda row: listen(row).text
+
+
+# ---------- data for Neha's score (JNN-054) ----------
+VOICES = ("hf_alpha", "hf_beta")
+
+
+def heard_right(row: Row, heard: str) -> bool:
+    """What Neha needs: every ward, mobile number and place, or else nearly every word."""
+    if row.entities:
+        return all(entity.found_in(heard) for entity in row.entities)
+    return match_rate(word_edits(row.text, heard)) <= 0.2
+
+
+def variants(rows: Iterable[Row]) -> Iterable[Row]:
+    """Each made-up row in both Hindi voices, as it is and through a telephone line."""
+    for row in rows:
+        if not row.say or row.language == "en":
+            yield row
+            continue
+        for voice in VOICES:
+            for phone in sorted({row.phone, True}):
+                yield Row(row.text, row.say, row.audio, voice, row.language, phone, row.entities)
+
+
+def signal_rows(listen: Listen, folder: Path = FOLDER) -> Iterable[dict[str, object]]:
+    """How sure the listener was, and whether it was right. No words are kept."""
+    for name in SETS:
+        for row in variants(read_set(folder / f"{name}.jsonl")):
+            heard = listen(row)
+            yield {
+                "set": name, "voice": row.voice, "phone": row.phone,
+                "avg_logprob": heard.avg_logprob, "no_speech_prob": heard.no_speech_prob,
+                "compression_ratio": heard.compression_ratio,
+                "words": [round(chance, 4) for _, chance in heard.words],
+                "right": heard_right(row, heard.text),
+            }  # fmt: skip
 
 
 def load(path: str) -> dict[str, Scores]:
@@ -258,6 +305,11 @@ def main(args: list[str]) -> int:  # pragma: no cover - a command
         Path(args[2]).write_text(json.dumps({k: asdict(v) for k, v in results.items()}, indent=1))
         for name, s in results.items():
             print(f"{name}: words {s.wer:.1%}, letters {s.cer:.1%}, places/numbers {s.entity:.1%}")
+        return 0
+    if len(args) == 3 and args[0] == "signals":
+        with Path(args[2]).open("w", encoding="utf-8") as out:
+            for found in signal_rows(model_listen(args[1])):
+                out.write(json.dumps(found) + "\n")
         return 0
     if len(args) == 3 and args[0] == "compare":
         verdict = gate(load(args[1]), load(args[2]))

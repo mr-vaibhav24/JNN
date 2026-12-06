@@ -112,3 +112,38 @@ def test_an_english_word_in_hindi_letters_is_the_same_word() -> None:
     assert gate.plain("स्ट्रीट लाइट ऑफ़ है।") == "street light off है"
     edits = gate.word_edits("मेरे घर के पास street light off है", "मेरे घर के पास स्ट्रीट लाइट ऑफ है")
     assert edits.wrong == 0
+
+
+def test_data_for_nehas_score_keeps_no_words(tmp_path: Path) -> None:
+    from speech.ears import Hearing
+
+    ward = Entity("ward", ("72", "बहत्तर"))
+    rows = [
+        {"text": "वार्ड नंबर बहत्तर", "say": "वार्ड नंबर बहत्तर", "entities": [asdict_entity(ward)]},
+        {"text": "पानी नहीं आ रहा है", "say": "पानी नहीं आ रहा है", "phone": True},
+        {"text": "hello", "say": "hello", "language": "en"},
+    ]
+    for name in gate.SETS:
+        (tmp_path / f"{name}.jsonl").write_text(
+            "\n".join(json.dumps(r, ensure_ascii=False) for r in rows), encoding="utf-8"
+        )
+
+    def listen(row: Row) -> Hearing:
+        heard = "वार्ड नंबर 72" if row.voice == "hf_alpha" else "वार्ड नंबर बासठ"
+        if not row.entities:
+            heard = row.text
+        return Hearing(heard, avg_logprob=-0.2, words=[("वार्ड", 0.9), ("72", 0.61234)])
+
+    found = list(gate.signal_rows(listen, tmp_path))
+    # Hindi: two voices, clear and by telephone (a telephone row only by telephone); English once
+    assert len(found) == 4 * (4 + 2 + 1)
+    first = found[0]
+    assert first["right"] is True and first["words"] == [0.9, 0.6123] and first["phone"] is False
+    assert [f["right"] for f in found[:4]] == [True, True, False, False]  # बासठ is not 72
+    assert all("text" not in f and "heard" not in f for f in found)
+    assert gate.heard_right(Row("पानी दो दिन से नहीं आ रहा", "x"), "पानी दो दिन से नई आ रहा") is True
+    assert gate.heard_right(Row("पानी नहीं आ रहा", "x"), "खाना") is False
+
+
+def asdict_entity(entity: Entity) -> dict[str, object]:
+    return {"kind": entity.kind, "forms": list(entity.forms)}
