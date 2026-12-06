@@ -172,12 +172,17 @@ def test_voice_lab(api: TestClient) -> None:
         assert api.get("/api/v1/dev/calls", headers=who).status_code == 403
         assert api.post("/api/v1/dev/calls/export", headers=who).status_code == 403
     review = "REVIEW: unsure hearing, 2 turns, lowest 0.30"
-    unsure, unsure_ticket = whole_call(api, words=f"TEST ward [?62]\n{review}")
+    unsure, unsure_ticket = whole_call(
+        api, words=f"TEST ward [?62]\nSECOND: TEST ward 52\n{review}"
+    )
     listed = api.get("/api/v1/dev/calls", headers=dev).json()
     calls = {c["id"]: c for c in listed}
     assert calls[good]["transcript"] == "TEST call ##########" and private not in calls
     # Unsure calls come first on the check list (JNN-055).
     assert listed[0]["id"] == unsure and calls[unsure]["check"] == "unsure"
+    assert "SECOND: TEST ward 52" in calls[unsure]["transcript"]  # only the voice lab sees it
+    staff = api.get(f"/api/v1/staff/tickets/{unsure_ticket}/calls", headers=login(api, "parshad72"))
+    assert staff.json()[0]["transcript"] == "TEST ward 62"  # no marks, notes or second words
     assert calls[good]["check"] in (None, "sample")
     assert calls[good]["has_audio"] is False
     storage.files["calls/lab.ogg"] = b"TEST lab sound"
@@ -200,7 +205,7 @@ def test_voice_lab(api: TestClient) -> None:
     body = {"transcript": "TEST ward 72", "usable": True}
     assert api.post(f"/api/v1/dev/calls/{unsure}/review", headers=dev, json=body).status_code == 200
     lines = api.post("/api/v1/dev/calls/export", headers=dev).text.splitlines()
-    assert json.loads(lines[-1])["heard"] == "TEST ward 62"  # no marks, no REVIEW line
+    assert json.loads(lines[-1])["heard"] == "TEST ward 62"  # no marks, notes or second words
     sql("SELECT jnn._erase_ticket(%s)", unsure_ticket)
     # Deleting the citizen's details also deletes the corrected copy.
     sql("SELECT jnn._erase_ticket(%s)", number)

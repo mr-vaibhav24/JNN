@@ -64,6 +64,7 @@ class Signals:
     words: tuple[float, ...] = ()  # each word's chance, 0..1
     listeners_agree: float | None = None  # 0..1, from a second listener (JNN-053)
     unsure_words: tuple[str, ...] = ()  # words the ears were not sure of, marked for the check list
+    second_words: str | None = None  # what the second listener heard, for the check list
 
 
 @dataclass(frozen=True)

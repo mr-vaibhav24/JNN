@@ -60,8 +60,10 @@ class HeardFully(Heard):
     language: str
     segments: list[Segment]
     words: list[Word]
-    # Only with ears="both": how much the trial listener agrees with the main one, 0 to 1.
+    # Only with ears="both": how much the trial listener agrees with the main one, 0 to 1,
+    # and its own words, for the check list (JNN-055).
     agreement: float | None = None
+    second_text: str | None = None
 
 
 def create_app(
@@ -131,7 +133,7 @@ def create_app(
             raise HTTPException(422, "no_trial")
         if ears == "trial" and trying is not None:
             listener = trying
-        agrees = None
+        agrees, second = None, None
         async with can_hear:
             if ears == "both" and trying is not None:
                 # Both hear the same sound at once: the caller waits only for the slower one.
@@ -139,7 +141,7 @@ def create_app(
                     asyncio.to_thread(hearing.listen, sound, language),
                     asyncio.to_thread(trying.listen, sound, language),
                 )
-                agrees = round(agreement(heard.text, other.text), 3)
+                agrees, second = round(agreement(heard.text, other.text), 3), other.text
             else:
                 heard = await asyncio.to_thread(listener.listen, sound, language)
         if response_format == "json":
@@ -156,6 +158,7 @@ def create_app(
             segments=[segment],
             words=[Word(word=w, probability=p) for w, p in heard.words],
             agreement=agrees,
+            second_text=second,
         )
 
     @app.post("/v1/audio/speech", dependencies=guard)

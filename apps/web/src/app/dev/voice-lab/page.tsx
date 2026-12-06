@@ -7,7 +7,7 @@ import { ErrorNote, showTime } from "@/components/public-page";
 import { api, errorText, loadFile } from "@/lib/api";
 import { useText } from "@/lib/browser";
 import { getMessages } from "@/lib/messages";
-import { pieces, plainWords, reviewNote, unsureCount } from "@/lib/voice-lab";
+import { pieces, plainWords, reviewNote, secondWords, unsureCount } from "@/lib/voice-lab";
 
 type Call = { id: string; at: string; transcript: string; corrected: string | null; usable: boolean | null; has_audio: boolean; check: "unsure" | "sample" | null };
 
@@ -60,7 +60,7 @@ export default function VoiceLabPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHead title="Voice lab" help="Only calls whose callers agreed to training. Calls where Neha was unsure come first, with unsure words marked, and a random 3 of 100 sure calls. Long numbers are hidden. Remove names and addresses before saving. Every opening and download is recorded." />
+      <PageHead title="Voice lab" help="Only calls whose callers agreed to training. Calls where Neha was unsure or her two listeners disagreed come first, with unsure words marked and the second listener's words below, and a random 3 of 100 sure calls. Long numbers are hidden. Remove names and addresses before saving. Every opening and download is recorded." />
       <ErrorNote text={error} />
       <span className="flex flex-wrap gap-2">
         <Button kind="primary" disabled={busy} onClick={() => run(load)}><span className="flex items-center gap-2"><Icon name="phone" size={18} />Open calls</span></Button>
@@ -73,7 +73,7 @@ export default function VoiceLabPage() {
           <form key={c.corrected} className="flex flex-col gap-3 text-sm" onSubmit={(e) => save(e, c.id)}>
             <span className="flex flex-wrap gap-2"><Badge tone={c.usable === null ? "todo" : c.usable ? "closed" : "neutral"}>{c.usable === null ? "Not checked" : c.usable ? "Good for training" : "Do not use"}</Badge>{c.check === "unsure" ? <Badge tone="delayed">Neha was unsure{unsureCount(c.transcript) ? ` (${unsureCount(c.transcript)} ${unsureCount(c.transcript) === 1 ? "word" : "words"})` : ""}</Badge> : null}{c.check === "sample" ? <Badge tone="progress">Random check</Badge> : null}</span>
             {sounds[c.id] ? <audio controls src={sounds[c.id]} className="w-full" /> : c.has_audio ? <div><Button disabled={busy} onClick={() => play(c.id)}>Listen</Button></div> : null}
-            <p className="whitespace-pre-wrap rounded-2xl bg-subdued p-4">{c.transcript.split("\n").filter((line) => !line.startsWith("REVIEW:")).map((line, i) => <span key={i} className="block">{pieces(line).map((p, j) => p.unsure ? <mark key={j} title="Neha was not sure of this word" className="rounded bg-[var(--delayed-bg)] px-0.5 text-[var(--delayed)] underline decoration-dotted">{p.text}</mark> : <span key={j}>{p.text}</span>)}</span>)}</p>
+            <p className="whitespace-pre-wrap rounded-2xl bg-subdued p-4">{c.transcript.split("\n").filter((line) => !line.startsWith("REVIEW:")).map((line, i) => secondWords(line) !== null ? <span key={i} className="block pl-4 text-ink-2" title="What the second listener heard">Second listener: {secondWords(line)}</span> : <span key={i} className="block">{pieces(line).map((p, j) => p.unsure ? <mark key={j} title="Neha was not sure of this word" className="rounded bg-[var(--delayed-bg)] px-0.5 text-[var(--delayed)] underline decoration-dotted">{p.text}</mark> : <span key={j}>{p.text}</span>)}</span>)}</p>
             {reviewNote(c.transcript) ? <p className="text-ink-2">{reviewNote(c.transcript)}</p> : null}
             <textarea aria-label="Corrected words" className={`${control} w-full py-2.5`} name="words" rows={8} required maxLength={40000} defaultValue={c.corrected ?? plainWords(c.transcript)} />
             <Check name="usable" defaultChecked={c.usable ?? false}>Good for training</Check>

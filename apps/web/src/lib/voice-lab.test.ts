@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { pieces, plainWords, reviewNote, unsureCount } from "./voice-lab";
+import { pieces, plainWords, reviewNote, secondWords, unsureCount } from "./voice-lab";
 
-const CALL = "CALLER: वार्ड [?बासठ] में लाइट\nNEHA: ठीक है\nREVIEW: unsure hearing, 2 turns, lowest 0.30";
+const CALL = "CALLER: वार्ड [?बासठ] में लाइट\nSECOND: वार्ड बावन में लाइट\nNEHA: ठीक है\nREVIEW: unsure hearing, 2 turns, lowest 0.30";
 
 describe("the check list for unsure calls", () => {
   it("splits a line so unsure words can be marked", () => {
@@ -21,5 +21,10 @@ describe("the check list for unsure calls", () => {
     expect(reviewNote(CALL)).toBe("REVIEW: unsure hearing, 2 turns, lowest 0.30");
     expect(reviewNote("CALLER: hi")).toBeNull();
     expect(unsureCount(CALL)).toBe(1);
+  });
+
+  it("finds what the second listener heard", () => {
+    expect(secondWords("SECOND: वार्ड बावन में लाइट")).toBe("वार्ड बावन में लाइट");
+    expect(secondWords("CALLER: वार्ड बासठ")).toBeNull();
   });
 });

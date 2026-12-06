@@ -214,3 +214,22 @@ def test_a_call_where_the_listeners_disagree_goes_on_the_check_list() -> None:
     note = conversation.doubts.line()
     assert note is not None and note.startswith("REVIEW: unsure hearing")
     assert "listeners agree 0.20" in note
+
+
+def test_the_second_listeners_words_are_kept_only_when_they_differ() -> None:
+    conversation = talk(FakeCore())
+    same = Signals(-0.1, 0.0, 1.0, (0.9,), listeners_agree=1.0, second_words="ward 72")
+    hear(conversation, ("ward 72", same))
+    assert "SECOND" not in conversation.transcript()
+    other = Signals(-0.1, 0.0, 1.0, (0.9,), listeners_agree=0.5, second_words="ward 62")
+    hear(conversation, ("ward 72", other))
+    lines = conversation.transcript().splitlines()
+    assert lines[lines.index("CALLER: ward 72", 1) + 1] == "SECOND: ward 62"
+    found = {
+        "text": "ward 72",
+        "segments": [{"avg_logprob": -0.3, "no_speech_prob": 0.1, "compression_ratio": 1.2}],
+        "agreement": 0.5,
+        "second_text": "ward 62",
+    }
+    signals = signals_of(found)
+    assert signals is not None and signals.second_words == "ward 62"

@@ -1,5 +1,6 @@
 /** The check list for unsure calls (JNN-055). Neha writes a word she was unsure of as [?word],
- * and adds a last line "REVIEW: ..." when she had to ask again. */
+ * a line "SECOND: ..." after a caller line the second listener heard differently, and a last
+ * line "REVIEW: ..." when she had to ask again or the two listeners disagreed. */
 
 export type Piece = { text: string; unsure: boolean };
 
@@ -19,11 +20,18 @@ export function pieces(line: string): Piece[] {
   return out;
 }
 
-/** The words without marks and without Neha's REVIEW line: where a correction starts. */
+const NOTES = ["REVIEW:", "SECOND:"];
+
+/** What the second listener heard, if this line says it. */
+export function secondWords(line: string): string | null {
+  return line.startsWith("SECOND:") ? line.slice("SECOND:".length).trim() : null;
+}
+
+/** Where a correction starts: no marks, no REVIEW line, no second listener's words. */
 export function plainWords(transcript: string): string {
   return transcript
     .split("\n")
-    .filter((line) => !line.startsWith("REVIEW:"))
+    .filter((line) => !NOTES.some((note) => line.startsWith(note)))
     .join("\n")
     .replace(MARK, "$1");
 }

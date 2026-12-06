@@ -219,6 +219,9 @@ class Conversation:
         self._keep("CALLER", marked(words, signals.unsure_words if signals else ()))
         if signals is not None and signals.listeners_agree is not None:
             self.doubts.agree(signals.listeners_agree)
+            if signals.listeners_agree < 1 and signals.second_words:
+                # Only for the check list (JNN-055); never shown to the language model or staff.
+                self._keep("SECOND", re.sub(r"\s+", " ", signals.second_words)[:MOST_LETTERS])
         if self.over or self.turns > MOST_TURNS:
             self.over = True
             return self._keep("NEHA", self.text("end"))

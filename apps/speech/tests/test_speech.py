@@ -299,6 +299,7 @@ def test_both_listeners_hear_and_their_agreement_is_given() -> None:
     found = send(http, wav.write(TONE), ears="both", response_format="verbose_json").json()
     assert found["text"] == "वार्ड बहत्तर" and found["words"][1]["word"] == "बहत्तर"  # the main one
     assert found["agreement"] == 0.5  # one word of two differs
+    assert found["second_text"] == "वार्ड बासठ"
     assert len(main.heard) == 1 and len(trial.heard) == 1
     plain = send(http, wav.write(TONE)).json()
     assert plain == {"text": "वार्ड बहत्तर"}  # without "both" there is no agreement

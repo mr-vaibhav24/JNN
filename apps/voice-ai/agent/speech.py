@@ -84,6 +84,7 @@ def signals_of(found: dict[str, Any]) -> Signals | None:
             words,
             listeners_agree=min(max(float(agree), 0.0), 1.0) if agree is not None else None,
             unsure_words=unsure,
+            second_words=str(found["second_text"]) if found.get("second_text") else None,
         )
     except (KeyError, TypeError, ValueError):
         return None

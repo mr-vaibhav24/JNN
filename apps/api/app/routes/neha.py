@@ -263,6 +263,8 @@ async def ticket_calls(ticket: UUID, user: UserDep, services: ServicesDep) -> li
             {"ticket": ticket},
         )
         calls = [Call(**r._mapping) for r in rows]
+        for c in calls:
+            c.transcript = unmarked(c.transcript) if c.transcript else c.transcript
         if any(c.transcript for c in calls):
             await audit(db, "CALL_READ", "ticket", str(ticket))
     return calls
@@ -296,7 +298,9 @@ async def call_audio(call: UUID, user: UserDep, services: ServicesDep) -> Respon
 class LabCall(BaseModel):
     id: UUID
     at: datetime
-    transcript: str  # unsure words are marked [?word]; the last line may be "REVIEW: ..."
+    # Unsure words are marked [?word]; "SECOND: ..." follows a caller line the second listener
+    # heard differently; the last line may be "REVIEW: ...".
+    transcript: str
     corrected: str | None
     usable: bool | None
     has_audio: bool
@@ -322,9 +326,13 @@ UNSURE_MARK = re.compile(r"\[\?([^\]\s]+)\]")  # Neha writes a word she was unsu
 SAMPLE = 3  # of 100 sure calls, also checked by a person, to see what the score misses
 
 
+NOTES = ("REVIEW:", "SECOND:")  # Neha's note, and what the second listener heard (JNN-053)
+
+
 def unmarked(transcript: str) -> str:
-    """The words as heard: without [?] marks and without Neha's REVIEW line."""
-    lines = [x for x in transcript.splitlines() if not x.startswith("REVIEW:")]
+    """The words as heard: without [?] marks, Neha's REVIEW line and the second listener's words.
+    For training and for staff; only the voice lab shows the marks and notes."""
+    lines = [x for x in transcript.splitlines() if not x.startswith(NOTES)]
     return UNSURE_MARK.sub(r"\1", "\n".join(lines))
 
 
