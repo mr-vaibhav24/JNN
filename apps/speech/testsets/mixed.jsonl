@@ -1,0 +1,7 @@
+{"text": "मेरे घर के पास street light तीन दिन से off है", "say": "मेरे घर के पास स्ट्रीट लाइट तीन दिन से ऑफ़ है।"}
+{"text": "garbage pickup एक week से नहीं हुआ", "say": "गार्बेज पिकअप एक वीक से नहीं हुआ।"}
+{"text": "road पर बहुत बड़ा pothole है please जल्दी fix करो", "say": "रोड पर बहुत बड़ा पॉटहोल है, प्लीज़ जल्दी फ़िक्स करो।"}
+{"text": "sewer overflow हो रहा है colony में", "say": "सीवर ओवरफ़्लो हो रहा है कॉलोनी में।"}
+{"text": "ward number seventy two में water supply बंद है", "say": "वार्ड नंबर सेवंटी टू में वॉटर सप्लाई बंद है।", "entities": [{"kind": "ward", "forms": ["72", "seventy two", "सेवंटी टू", "बहत्तर"]}]}
+{"text": "complaint number check करना है", "say": "कंप्लेंट नंबर चेक करना है।"}
+{"text": "yes ji correct है", "say": "यस जी, करेक्ट है।", "entities": [{"kind": "other", "forms": ["yes", "यस"]}]}
