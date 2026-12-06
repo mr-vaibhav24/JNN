@@ -10,7 +10,9 @@ export const phone = devices["Pixel 7"];
 export const test = base.extend<{ noErrors: void }>({
   noErrors: [async ({ context }, use) => {
     const problems: string[] = [];
-    context.on("weberror", (e) => problems.push(e.error().message));
+    // Safari reports a page preload that was stopped by leaving the page as "access control checks".
+    const stopped = (m: string) => /\?_rsc=\S+ due to access control checks/.test(m);
+    context.on("weberror", (e) => { if (!stopped(e.error().message)) problems.push(e.error().message); });
     context.on("console", (m) => { if (m.text().includes("Content Security Policy")) problems.push(m.text()); });
     await use();
     expect(problems).toEqual([]);
