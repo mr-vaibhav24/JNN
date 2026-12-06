@@ -7,6 +7,7 @@ import { Button, Check, control } from "@/components/polaris/ui";
 import { ErrorNote, PublicPage } from "@/components/public-page";
 import { useText } from "@/lib/browser";
 import { CallSound, loudness } from "@/lib/sound";
+import { useSwitches } from "@/lib/switches";
 
 type Line = { who: "NEHA" | "YOU"; words: string };
 type Filled = { category: string | null; description: string | null; ward_no: number | null; address: string | null; name: string | null; mobile: string | null; code: string | null };
@@ -18,6 +19,7 @@ const BARS = 24;
 /** A call with Neha. The microphone is used only when the server has speech; typing always works. */
 export default function TalkPage() {
   const { t, locale } = useText();
+  const off = useSwitches().neha === false;
   const [state, setState] = useState<State>("before");
   const [lines, setLines] = useState<Line[]>([]);
   const [card, setCard] = useState<Filled | null>(null);
@@ -131,6 +133,20 @@ export default function TalkPage() {
     [t.problem, card?.description], [t.ward, card?.ward_no], [t.address, card?.address], [t.nameShort, card?.name], [t.mobile, card?.mobile],
   ] as const;
   const moods = { listening: t.nehaListening, thinking: t.nehaThinking, speaking: t.nehaSpeaking };
+  if (off && state === "before") {
+    return (
+      <PublicPage title={t.nehaTitle} help={t.nehaHelp}>
+        <section className="flex flex-col items-start gap-4 rounded-3xl border border-line bg-card p-6 shadow-soft">
+          <h2 className="font-display text-2xl text-brand">{t.nehaOff}</h2>
+          <p>{t.nehaOffText}</p>
+          <span className="flex flex-wrap gap-3">
+            <Link href="/complain" className="flex min-h-12 items-center gap-2 rounded-2xl bg-brand px-5 font-semibold text-on-brand"><Icon name="plus" />{t.goComplain}</Link>
+            <Link href="/call-back" className="flex min-h-12 items-center gap-2 rounded-2xl border border-line px-5 font-semibold hover:bg-subdued"><Icon name="phone" />{t.callTitle}</Link>
+          </span>
+        </section>
+      </PublicPage>
+    );
+  }
   return (
     <PublicPage title={t.nehaTitle} help={t.nehaHelp} wide quiet>
       <p className="flex items-center gap-3 rounded-2xl bg-[var(--delayed-bg)] px-4 py-3 text-sm font-medium text-[var(--delayed)]"><Icon name="warning" />{t.nehaEmergency}</p>

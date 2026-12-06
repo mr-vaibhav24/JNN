@@ -88,7 +88,9 @@ def test_without_the_key_nothing_works(headers: dict[str, str]) -> None:
     assert say.status_code == 401 and ear.heard == []
     empty, _ = client("")
     assert send(empty, wav.write(TONE), headers).status_code == 401
-    assert http.get("/health").json() == {"status": "ok"}
+    health = http.get("/health").json()
+    assert health["status"] == "ok" and health["voice"] == "kokoro"
+    assert health["hearing"] in {"whisper-turbo", "whisper-small"}
     assert http.get("/docs").status_code == 404 and http.get("/openapi.json").status_code == 404
 
 

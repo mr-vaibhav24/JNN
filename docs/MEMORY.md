@@ -9,7 +9,7 @@
 - **Project Name:** Jaipur Nagar Nigam (JNN) — Civic Grievance & AI Voice Redressal Platform
 - **Current Stage:** everything that can be built without the owner is built; the one-ward pilot waits for the owner
 - **Active Goal (`/goal`):** the owner's list in `docs/OWNER.md`
-- **Completion Progress:** `38 / 58 tickets` done, 3 ready for checking, 12 in progress, 5 not started. `JNN-003` was dropped and is not counted. The list is in `ROADMAP.md`; do not repeat it here.
+- **Completion Progress:** `39 / 59 tickets` done, 3 ready for checking, 12 in progress, 5 not started. `JNN-003` was dropped and is not counted. The list is in `ROADMAP.md`; do not repeat it here.
 
 ---
 

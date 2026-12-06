@@ -101,6 +101,11 @@ async def start(body: CallStart, services: ServicesDep) -> CallId:
     public = services.engines.public
     await services.limit(public, "call-ip", body.ip, 10, 3600)
     async with session(public) as db:
+        off = await db.execute(
+            text("SELECT NOT is_on FROM jnn.public_switches() WHERE name = 'neha'")
+        )
+        if off.scalar():
+            raise HTTPException(503, "neha_off")
         found = await db.execute(
             text("SELECT jnn.call_start(:recording, :training, :channel)"),
             body.model_dump(include={"recording", "training", "channel"}),

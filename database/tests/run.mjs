@@ -38,7 +38,7 @@ const fill = (s) => s.split(/(\$\$[\s\S]*?\$\$)/).map((p, i) => i % 2 ? p : p
   .replace(/(?<!:):([a-z]\w*)/g, (_, k) => (k in vars ? vars[k] : ':' + k))).join('');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-for (const f of ['../01_schema.sql', '../02_functions.sql', '../03_security.sql', '../04_accounts_and_guest.sql', '../06_alerts_and_moves.sql', '../07_privacy.sql', '../08_workers.sql', '../09_city.sql', '../10_messages.sql', '../11_neha.sql', '../12_reports.sql', '../13_calls.sql', '../14_office.sql', '../15_phone_and_photo.sql', '../16_ward_covers.sql', 'isolation_test.sql']) {
+for (const f of ['../01_schema.sql', '../02_functions.sql', '../03_security.sql', '../04_accounts_and_guest.sql', '../06_alerts_and_moves.sql', '../07_privacy.sql', '../08_workers.sql', '../09_city.sql', '../10_messages.sql', '../11_neha.sql', '../12_reports.sql', '../13_calls.sql', '../14_office.sql', '../15_phone_and_photo.sql', '../16_ward_covers.sql', '../17_switches.sql', 'isolation_test.sql']) {
   for (const s of split(readFileSync(path.join(here, f), 'utf8'))) {
     if (s.meta) {
       const m = /^\\set (\w+)\s+(\S+)/.exec(s.meta); if (m) vars[m[1]] = m[2];

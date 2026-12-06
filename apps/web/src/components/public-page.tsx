@@ -9,6 +9,7 @@ import { Logo } from "@/components/logo";
 import { Badge, type Tone } from "@/components/polaris/ui";
 import { setLocale, setTheme, useText, useTheme } from "@/lib/browser";
 import type { Messages } from "@/lib/messages";
+import { onlyOn, useSwitches } from "@/lib/switches";
 
 type Frame = {
   title: string; help?: string; wide?: boolean;
@@ -24,20 +25,21 @@ export function PublicPage({ title, help, wide = false, hero, quiet = false, chi
   const { t, locale } = useText();
   const theme = useTheme();
   const path = usePathname();
+  const switches = useSwitches();
   const other = locale === "en" ? "hi" : "en";
   const width = wide ? "max-w-6xl" : "max-w-2xl";
   const top: DropItem[] = [
     { href: "/complain", text: t.goComplain, icon: "plus" }, { href: "/track", text: t.goTrack, icon: "search" },
     { href: "/services", text: t.servicesTitle, icon: "tools" }, { href: "/wards", text: t.wardsTitle, icon: "map" },
   ];
-  const more: DropItem[] = [
+  const more: DropItem[] = onlyOn<DropItem>([
     { href: "/events", text: t.newsTitle, icon: "news", help: t.moreNewsText }, { href: "/talk-to-neha", text: t.nehaTitle, icon: "mic", help: t.moreNehaText },
     { href: "/call-back", text: t.callTitle, icon: "phone", help: t.moreCallText }, { href: "/help", text: t.helpTitle, icon: "help", help: t.moreHelpText },
     { href: "/about", text: t.aboutTitle, icon: "badge", help: t.moreAboutText },
-  ];
-  const bar = [["/", "home", t.home], ["/track", "search", t.barTrack], ["/complain", "plus", t.barReport], ["/talk-to-neha", "mic", t.barNeha], ["/help", "help", t.helpTitle]] as const;
+  ], switches, (x) => x.href);
+  const bar = onlyOn([["/", "home", t.home], ["/track", "search", t.barTrack], ["/complain", "plus", t.barReport], ["/talk-to-neha", "mic", t.barNeha], ["/help", "help", t.helpTitle]] as const, switches, (x) => x[0]);
   const columns = [
-    [t.footCitizens, [["/complain", t.goComplain], ["/track", t.goTrack], ["/talk-to-neha", t.nehaTitle], ["/call-back", t.callTitle], ["/privacy", t.goPrivacy]]],
+    [t.footCitizens, onlyOn([["/complain", t.goComplain], ["/track", t.goTrack], ["/talk-to-neha", t.nehaTitle], ["/call-back", t.callTitle], ["/privacy", t.goPrivacy]] as const, switches, (x) => x[0])],
     [t.footCity, [["/services", t.servicesTitle], ["/wards", t.wardsTitle], ["/events", t.newsTitle], ["/help", t.helpTitle], ["/about", t.aboutTitle]]],
     [t.footStaff, [["/worker", t.goWorker], ["/staff", t.goStaff]]],
   ] as const;
@@ -102,7 +104,7 @@ export function PublicPage({ title, help, wide = false, hero, quiet = false, chi
       </footer>
       {quiet ? null : (
         <nav aria-label={t.quickLinks} className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
-          <ul className="mx-auto grid max-w-xl grid-cols-5">
+          <ul className={`mx-auto grid max-w-xl ${bar.length === 5 ? "grid-cols-5" : "grid-cols-4"}`}>
             {bar.map(([href, icon, text]) => (
               <li key={href}>
                 <Link href={href} aria-current={path === href ? "page" : undefined} className="group flex min-h-16 flex-col items-center justify-center gap-0.5 text-xs text-ink-2 aria-[current=page]:font-semibold aria-[current=page]:text-brand">

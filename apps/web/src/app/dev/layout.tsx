@@ -9,6 +9,7 @@ const nav = [
   { href: "/dev/dashboard", label: "Sample dashboard", icon: "chart" },
   { href: "/dev/system", label: "Server health", icon: "history" },
   { href: "/dev/voice-lab", label: "Voice lab", icon: "mic" },
+  { href: "/dev/switches", label: "Switches", icon: "tools" },
 ] as const;
 
 // In production only a DEV_ADMIN sees these pages. On a developer's own computer no login is needed.

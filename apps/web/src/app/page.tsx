@@ -13,6 +13,7 @@ import { api } from "@/lib/api";
 import { useText } from "@/lib/browser";
 import { kindIcon } from "@/lib/kinds";
 import { litWindows } from "@/lib/palace";
+import { useSwitches } from "@/lib/switches";
 import { findWards, type Ward } from "@/lib/wards";
 
 export type Stats = { total: number; open: number; closed: number; avg_hours: number | null };
@@ -20,6 +21,7 @@ type Category = { id: number; parent_id: number | null; name_en: string; name_hi
 
 export default function Home() {
   const { t, locale } = useText();
+  const neha = useSwitches().neha !== false;
   const router = useRouter();
   const [catalog, setCatalog] = useState<{ wards: Ward[]; categories: Category[] } | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
@@ -55,7 +57,7 @@ export default function Home() {
           <p className="max-w-md text-lg text-[#f6dccf]">{t.heroText}</p>
           <div className="flex flex-wrap gap-3">
             <Link href="/complain" className="flex min-h-13 items-center gap-2 rounded-2xl bg-[#f9cf74] px-6 font-semibold text-[#380f20] shadow-lift hover:bg-[#ffe09a]"><Icon name="plus" />{t.goComplain}</Link>
-            <Link href="/talk-to-neha" className="flex min-h-13 items-center gap-2 rounded-2xl border border-white/40 px-6 font-semibold hover:bg-white/10"><Icon name="mic" />{t.nehaTitle}</Link>
+            {neha ? <Link href="/talk-to-neha" className="flex min-h-13 items-center gap-2 rounded-2xl border border-white/40 px-6 font-semibold hover:bg-white/10"><Icon name="mic" />{t.nehaTitle}</Link> : null}
           </div>
           <form onSubmit={track} className="flex max-w-md flex-col gap-2">
             <label htmlFor="quick-track" className="text-sm text-[#f6dccf]">{t.quickTrack}</label>
@@ -131,7 +133,7 @@ export default function Home() {
         </div>
         <WardMap marked={search.trim() ? new Set(found.map((w) => w.ward_no)) : null} />
       </section>
-      <section aria-labelledby="neha" className="dusk jaali grid items-center gap-6 overflow-hidden rounded-3xl p-6 sm:p-10 md:grid-cols-2">
+      {neha ? <section aria-labelledby="neha" className="dusk jaali grid items-center gap-6 overflow-hidden rounded-3xl p-6 sm:p-10 md:grid-cols-2">
         <div className="flex flex-col items-start gap-4">
           <h2 id="neha" className="font-display text-3xl sm:text-4xl">{t.nehaHome}</h2>
           <p className="text-[#f6dccf]">{t.nehaAbout}</p>
@@ -145,7 +147,7 @@ export default function Home() {
             <li key={String(words)} className={`max-w-[85%] rounded-2xl px-4 py-3 ${mine ? "self-end bg-[#f9cf74] text-[#380f20]" : "self-start bg-white/12"}`}>{words}</li>
           ))}
         </ul>
-      </section>
+      </section> : null}
       {news.length > 0 ? (
         <section aria-labelledby="news" className="flex flex-col gap-4 pt-4">
           <div className="flex items-baseline justify-between"><h2 id="news" className={heading}>{t.newsTitle}</h2><Link href="/events" className="flex items-center gap-1 py-2 text-sm font-medium text-rose hover:underline">{t.allNews}<Icon name="arrow" size={16} /></Link></div>

@@ -569,6 +569,34 @@ async def public_photo(event: UUID, photo: PhotoId, services: ServicesDep) -> Re
         return await send_photo(db, services, event, photo)
 
 
+# ---------- switches, like Neha on or off ----------
+class Switch(BaseModel):
+    on: bool
+
+
+@router.get("/public/switches")
+async def switches(request: Request, response: Response, services: ServicesDep) -> dict[str, bool]:
+    """The website hides what is switched off."""
+    await services.limit(services.engines.public, "city-ip", client_ip(request), 240, 60)
+    async with session(services.engines.public) as db:
+        rows = await db.execute(text("SELECT name, is_on FROM jnn.public_switches()"))
+    response.headers["Cache-Control"] = "public, max-age=30"
+    return {r.name: r.is_on for r in rows}
+
+
+@router.post("/dev/switches/{name}")
+async def set_switch(
+    name: Annotated[str, Path(pattern=r"^[a-z_]{2,40}$")],
+    body: Switch,
+    user: UserDep,
+    services: ServicesDep,
+) -> Status:
+    """Only a developer admin. Every change is in the activity list."""
+    async with session(services.engines.app, user) as db:
+        await db.execute(text("SELECT jnn.set_switch(:name, :on)"), {"name": name, "on": body.on})
+    return Status(status="OK")
+
+
 # ---------- developers ----------
 @router.get("/dev/health")
 async def dev_health(user: UserDep, services: ServicesDep) -> Health:

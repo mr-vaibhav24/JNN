@@ -93,7 +93,13 @@ def create_app(
 
     @app.get("/health")
     async def health() -> dict[str, Any]:
-        return {"status": "ok"}
+        # Which models answer now, for the developer page. Nothing about any caller.
+        return {
+            "status": "ok",
+            "hearing": settings.speech_ears,
+            "voice": "kokoro",
+            "device": settings.speech_device,
+        }
 
     @app.post("/v1/audio/transcriptions", dependencies=guard)
     async def hear(

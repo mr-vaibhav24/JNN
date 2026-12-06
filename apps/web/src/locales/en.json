@@ -645,5 +645,9 @@
   "addCover": "Add a picture",
   "deleteCoverAsk": "Remove this picture from the ward page?",
   "seeWardPage": "See my ward's page",
-  "action_COVERS_SET": "Changed the pictures of the ward page"
+  "action_COVERS_SET": "Changed the pictures of the ward page",
+  "nehaOff": "Neha is resting for now",
+  "nehaOffText": "Calls with Neha are switched off for a while. You can still report your problem with the form, or ask us to call you back.",
+  "action_SWITCH_ON": "Switched on",
+  "action_SWITCH_OFF": "Switched off"
 }

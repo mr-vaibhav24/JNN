@@ -271,3 +271,24 @@ def test_a_telephone_call(api: TestClient) -> None:
     for _ in range(10):
         last = api.post(f"{N}/calls", headers=KEY, json=body).status_code
     assert last == 429  # ten calls in one hour from one number
+
+
+@pytest.mark.database
+def test_a_developer_admin_can_switch_neha_off(api: TestClient) -> None:
+    switch = "/api/v1/dev/switches/neha"
+    assert api.get("/api/v1/public/switches").json() == {"neha": True}
+    for name in ("nigam", "parshad72", "worker721"):
+        assert api.post(switch, headers=login(api, name), json={"on": False}).status_code == 403
+    dev = login(api, "dev")
+    assert api.post(switch, headers=dev, json={"on": False}).status_code == 200
+    assert api.get("/api/v1/public/switches").json() == {"neha": False}
+    body = {"ip": uuid4().hex, "recording": True, "training": False}
+    off = api.post(f"{N}/calls", headers=KEY, json=body)
+    assert (off.status_code, off.json()["detail"]) == (503, "neha_off")
+    assert api.post(switch, headers=dev, json={"on": True}).status_code == 200
+    assert api.post(switch, headers=dev, json={"on": True}).status_code == 200  # already on
+    assert api.post(f"{N}/calls", headers=KEY, json=body).status_code == 200
+    unknown = api.post("/api/v1/dev/switches/nothing", headers=dev, json={"on": True})
+    assert unknown.status_code == 409
+    done = sql("SELECT action FROM jnn.audit_log WHERE target_type = 'switch' ORDER BY id")
+    assert [a for (a,) in done] == ["SWITCH_OFF", "SWITCH_ON"]

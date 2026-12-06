@@ -185,7 +185,7 @@ test("a ward event with a photo becomes public, and can be deleted", async ({ pa
   await page.locator("form").filter({ hasText: "Title" }).getByRole("button", { name: "Save" }).click();
   await expect(card.getByText("Public", { exact: true })).toBeVisible();
   await visitor.reload();
-  const photo = visitor.getByRole("img", { name: "TEST Park cleaned 1" });
+  const photo = visitor.getByRole("img", { name: "TEST Park cleaned 1" }).first(); // the event and the gallery
   await photo.scrollIntoViewIfNeeded();
   await expect.poll(() => photo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
   await card.getByRole("button", { name: "Delete", exact: true }).click();

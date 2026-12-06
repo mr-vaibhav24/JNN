@@ -9,6 +9,7 @@ import { ErrorNote, PublicPage } from "@/components/public-page";
 import { api, errorText } from "@/lib/api";
 import { shrinkPhoto, useText } from "@/lib/browser";
 import { kindIcon } from "@/lib/kinds";
+import { onlyOn, useSwitches } from "@/lib/switches";
 import type { Ward } from "@/lib/wards";
 import { PhotoPicker, type Photo } from "./photos";
 import { PlaceFinder, type Spot } from "./place";
@@ -33,6 +34,7 @@ export default function ComplainPage() {
 /** Four short steps. All of them stay on the page, so nothing that was typed is lost. */
 function ComplainForm({ again }: { again: () => void }) {
   const { t, locale } = useText();
+  const switches = useSwitches();
   const [catalog, setCatalog] = useState<Catalog>({ categories: [], wards: [] });
   const [step, setStep] = useState(0);
   const [checked, setChecked] = useState(false); // the last step was reached once
@@ -243,7 +245,7 @@ function ComplainForm({ again }: { again: () => void }) {
         </form>
         <aside className="hidden flex-col gap-4 lg:sticky lg:top-24 lg:flex">
           <h2 className="font-display text-xl text-brand">{t.callInstead}</h2>
-          <Ways items={[["/talk-to-neha", "mic", t.nehaTitle], ["/call-back", "phone", t.callTitle]]} />
+          <Ways items={onlyOn([["/talk-to-neha", "mic", t.nehaTitle], ["/call-back", "phone", t.callTitle]] as const, switches, (x) => x[0])} />
           <ul className="jaali flex flex-col gap-4 overflow-hidden rounded-2xl bg-wall p-5 text-sm">
             {([["camera", t.trust1, t.trust1Text], ["bell", t.trust2, t.trust2Text], ["lock", t.trust3, t.trust3Text]] as const).map(([icon, name, words]) => (
               <li key={name} className="flex gap-3"><span className="text-rose"><Icon name={icon} /></span><span><strong className="block">{name}</strong><span className="text-ink-2">{words}</span></span></li>
