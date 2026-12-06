@@ -36,14 +36,15 @@ Place names that Whisper nearly heard right (`मालवी नगर`) are wr
 | Set | Words wrong: turbo → IndicConformer | Places and numbers wrong: turbo → IndicConformer |
 |---|---|---|
 | Clear Hindi | 30.2% → 2.9% | 30.3% → 27.3% |
-| Telephone | 35.9% → 17.9% | 40.8% → 40.8% |
+| Telephone | 35.9% → 17.3% | 40.8% → 34.7% |
 | Mixed | 36.7% → 13.9% | 4.2% → 0.0% |
 | Places | 35.3% → 10.3% | 16.0% → 16.0% |
 
 Things to know:
 
-- It always writes Hindi letters, also for English words. The gate counts `स्ट्रीट लाइट` as `street light`.
+- It writes English words in Hindi letters. The speech server writes the words of the table in `speech/mixed.py` back in English letters (`स्ट्रीट लाइट` → `street light`, `यस` → `yes`, `सेवेंटी टू` → `seventy two`), so Neha understands them. Number and yes/no words were added to the table on 6 December; this also counts them right in the gate.
 - Spoken numbers stay words (`नौ आठ सात`). Telephone sound is still hard for both listeners.
-- Hearing all 100 test sounds took about a minute on this computer.
+- Hearing all 100 test sounds took about a minute on this computer. One answer takes about half a second (Whisper turbo: about 3 seconds).
+- **Since 6 December 2026 it is Neha's main listener** (`JNN_SPEECH_EARS=indic-conformer`), with Whisper turbo as the second (`JNN_SPEECH_TRIAL=whisper-turbo`). A full test phone call: Neha starts answering after 0.8 seconds in the middle.
 - It needs PyTorch (`uv sync --group conformer`), and the owner's Hugging Face sign-in to download (`HF_TOKEN` in `.env`, then `JNN_SPEECH_TRIAL=indic-conformer python -m speech.models`).
 - A joined place name (`वैशालीनगर`) is now written as on the list (`वैशाली नगर`). Turbo's results did not change with this.

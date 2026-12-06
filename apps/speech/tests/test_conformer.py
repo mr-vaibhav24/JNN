@@ -22,3 +22,12 @@ def test_it_can_be_chosen_as_main_or_trial_listener() -> None:
     assert chosen.speech_ears == chosen.speech_trial == "indic-conformer"
     with pytest.raises(ValidationError):
         Settings(_env_file=None, speech_ears="some-other-model")  # type: ignore[call-arg, arg-type]
+
+
+def test_english_words_are_written_in_english_letters_with_punctuation_kept() -> None:
+    from speech.mixed import english_words
+
+    assert english_words("यस, करेक्ट है।") == "yes, correct है।"
+    said = "वार्ड नंबर सेवेंटी टू में स्ट्रीट लाइट ऑफ है।"
+    assert english_words(said) == "ward number seventy two में street light off है।"
+    assert english_words("हाँ जी") == "हाँ जी"

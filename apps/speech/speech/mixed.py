@@ -14,6 +14,7 @@ import unicodedata
 # English word: the ways it is written in Hindi letters.
 WORDS: dict[str, tuple[str, ...]] = {
     "address": ("एड्रेस", "एड्रैस", "ऐड्रेस"),
+    "cancel": ("कैंसल", "कैंसिल"),
     "cattle": ("कैटल",),
     "check": ("चेक", "चैक"),
     "colony": ("कॉलोनी", "कालोनी", "कोलोनी"),
@@ -23,8 +24,10 @@ WORDS: dict[str, tuple[str, ...]] = {
     "dead": ("डेड",),
     "dirty": ("डर्टी",),
     "dog": ("डॉग", "डोग"),
+    "double": ("डबल",),
     "drain": ("ड्रेन",),
     "eight": ("एट",),
+    "eighty": ("एटी", "ऐटी"),
     "encroachment": ("एनक्रोचमेंट", "इनक्रोचमेंट"),
     "fifty": ("फ़िफ़्टी", "फिफ्टी"),
     "five": ("फ़ाइव", "फाइव"),
@@ -36,11 +39,13 @@ WORDS: dict[str, tuple[str, ...]] = {
     "grass": ("ग्रास",),
     "handpump": ("हैंडपंप", "हैंडपम्प", "हेंडपंप"),
     "house": ("हाउस",),
+    "hundred": ("हंड्रेड", "हन्ड्रेड", "हंड्रड"),
     "light": ("लाइट", "लाईट"),
     "main": ("मेन", "मैन"),
     "mobile": ("मोबाइल", "मोबाईल"),
     "mosquito": ("मॉस्किटो", "मोस्किटो", "मस्किटो"),
     "nine": ("नाइन",),
+    "ninety": ("नाइंटी", "नाइनटी"),
     "no": ("नो",),
     "number": ("नंबर", "नम्बर"),
     "off": ("ऑफ़", "ऑफ", "आफ"),
@@ -53,6 +58,7 @@ WORDS: dict[str, tuple[str, ...]] = {
     "pothole": ("पॉटहोल", "पोटहोल", "पॉथोल"),
     "public": ("पब्लिक",),
     "register": ("रजिस्टर", "रेजिस्टर"),
+    "right": ("राइट", "राईट"),
     "road": ("रोड",),
     "sector": ("सेक्टर",),
     "seven": ("सेवन",),
@@ -60,18 +66,25 @@ WORDS: dict[str, tuple[str, ...]] = {
     "sewer": ("सीवर",),
     "shop": ("शॉप", "शोप"),
     "six": ("सिक्स",),
+    "sixty": ("सिक्सटी", "सिक्स्टी"),
+    "stop": ("स्टॉप", "स्टोप"),
     "stray": ("स्ट्रे",),
     "street": ("स्ट्रीट",),
     "supply": ("सप्लाई", "सप्लाय"),
     "tax": ("टैक्स",),
+    "ten": ("टेन",),
     "thank": ("थैंक", "थेंक"),
+    "thirty": ("थर्टी",),
     "three": ("थ्री",),
     "toilet": ("टॉयलेट", "टोयलेट", "टॉयलट"),
+    "triple": ("ट्रिपल",),
     "twelve": ("ट्वेल्व", "ट्वेल्भ"),
+    "twenty": ("ट्वेंटी", "ट्वेन्टी"),
     "two": ("टू",),
     "ward": ("वार्ड",),
     "water": ("वॉटर", "वाटर"),
     "week": ("वीक",),
+    "wrong": ("रॉन्ग", "रोंग", "रांग"),
     "yes": ("यस", "येस"),
     "you": ("यू",),
     "zero": ("ज़ीरो", "जीरो"),
@@ -85,6 +98,21 @@ def sound_key(word: str) -> str:
 
 
 ENGLISH: dict[str, str] = {sound_key(h): e for e, hindi in WORDS.items() for h in hindi}
+
+
+EDGES = "।.,?!;:\"'()"
+
+
+def english_words(text: str) -> str:
+    """Like english_letters, for text as a listener writes it: punctuation and spaces are kept.
+    IndicConformer writes every English word in Hindi letters; Neha understands "yes" and
+    "seventy two" in English letters (JNN-053)."""
+    out = []
+    for word in text.split(" "):
+        core = word.strip(EDGES)
+        english = ENGLISH.get(sound_key(core)) if core else None
+        out.append(word.replace(core, english, 1) if english else word)
+    return " ".join(out)
 
 
 def english_letters(text: str) -> str:

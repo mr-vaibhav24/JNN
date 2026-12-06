@@ -1,8 +1,9 @@
-"""Hearing with IndicConformer (AI4Bharat, MIT): the second listener (JNN-053).
+"""Hearing with IndicConformer (AI4Bharat, MIT): Neha's main listener since JNN-053.
 
 It was trained on Indian speech, so it hears Hindi far better than Whisper on our test sounds
-(see testsets/README.md). It always writes Devanagari, also for English words ("स्ट्रीट लाइट");
-the gate counts those as the same words. Its sound preparation needs PyTorch:
+(see testsets/README.md). It writes every English word in Hindi letters ("स्ट्रीट लाइट"); words in
+the table of speech/mixed.py are written back in English letters, so Neha understands "yes".
+Its sound preparation needs PyTorch:
 install it with  uv sync --group conformer
 """
 
@@ -14,6 +15,7 @@ from typing import Any
 import numpy as np
 
 from speech.ears import FULL_SECONDS, Hearing, Language
+from speech.mixed import english_words
 from speech.models import folder
 from speech.places import fix_places
 from speech.settings import Settings
@@ -63,6 +65,7 @@ class Conformer:
         text = " ".join(w for w, _ in words)
         if self._fix_places:
             text = fix_places(text)
+        text = english_words(text)  # the writing rule: English words in English letters
         logs = [math.log(max(p, 1e-9)) for _, p in tokens]
         return Hearing(
             text=text,

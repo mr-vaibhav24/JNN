@@ -95,12 +95,16 @@ services:
     <<: *own
     profiles: [speech]
     image: jnn-speech
-    build: { context: .., dockerfile: apps/speech/Dockerfile }
+    build:
+      context: ..
+      dockerfile: apps/speech/Dockerfile
+      args: { GROUPS: "${JNN_SPEECH_BUILD_GROUPS:-}" } # "--group conformer" for IndicConformer
     tmpfs: ["/tmp:exec"] # the pronunciation library is copied there
     environment:
       JNN_SPEECH_KEY:
       JNN_SPEECH_MODELS: /models
       JNN_SPEECH_EARS: ${JNN_SPEECH_EARS:-whisper-turbo}
+      JNN_SPEECH_TRIAL: ${JNN_SPEECH_TRIAL:-}
       JNN_SPEECH_DEVICE: ${JNN_SPEECH_DEVICE:-cpu}
     volumes: ["../models:/models:ro"]
     healthcheck:
@@ -112,13 +116,18 @@ services:
     <<: *own
     profiles: [models]
     image: jnn-speech
-    build: { context: .., dockerfile: apps/speech/Dockerfile }
+    build:
+      context: ..
+      dockerfile: apps/speech/Dockerfile
+      args: { GROUPS: "${JNN_SPEECH_BUILD_GROUPS:-}" } # "--group conformer" for IndicConformer
     restart: "no"
     user: "0" # the folder belongs to the owner of the server
     command: ["python", "-m", "speech.models"]
     environment:
       JNN_SPEECH_MODELS: /models
       JNN_SPEECH_EARS: ${JNN_SPEECH_EARS:-whisper-turbo}
+      JNN_SPEECH_TRIAL: ${JNN_SPEECH_TRIAL:-}
+      HF_TOKEN: # only for IndicConformer, after its terms are accepted on Hugging Face
     volumes: ["../models:/models"]
 
   web:
