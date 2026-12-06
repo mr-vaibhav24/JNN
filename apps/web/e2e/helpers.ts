@@ -101,6 +101,8 @@ export async function doWork(browser: Browser, filed: Filed): Promise<void> {
   await card.getByText("Add before photo").waitFor();
   await card.locator("input[type=file]").first().setInputFiles(picture);
   await expect(page.getByText("Before photo is saved.")).toBeVisible();
+  // The page reloads the list after each photo; the buttons work again only then.
+  await expect(card.locator("input[type=file]").nth(1)).toBeEnabled();
   await card.locator("input[type=file]").nth(1).setInputFiles(picture);
   await expect(card.getByText("After photo is saved.")).toBeVisible();
   await card.getByRole("button", { name: "Finish work" }).click();
