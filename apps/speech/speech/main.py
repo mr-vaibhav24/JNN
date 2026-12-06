@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 
 from speech import wav
 from speech.ears import Hearing
+from speech.gate import agreement
 from speech.settings import Settings
 from speech.voice import VOICES
 
@@ -59,6 +60,8 @@ class HeardFully(Heard):
     language: str
     segments: list[Segment]
     words: list[Word]
+    # Only with ears="both": how much the trial listener agrees with the main one, 0 to 1.
+    agreement: float | None = None
 
 
 def create_app(
@@ -117,19 +120,28 @@ def create_app(
         file: UploadFile,
         language: Annotated[Literal["en", "hi"], Form()] = "hi",
         response_format: Annotated[Literal["json", "verbose_json"], Form()] = "json",
-        ears: Annotated[Literal["main", "trial"], Form()] = "main",
+        ears: Annotated[Literal["main", "trial", "both"], Form()] = "main",
     ) -> Heard | HeardFully:
         try:
             sound = wav.read(await file.read())
         except wav.BadSound:
             raise HTTPException(422, "bad_sound") from None
         listener = hearing
-        if ears == "trial":
-            if trying is None:
-                raise HTTPException(422, "no_trial")
+        if ears != "main" and trying is None:
+            raise HTTPException(422, "no_trial")
+        if ears == "trial" and trying is not None:
             listener = trying
+        agrees = None
         async with can_hear:
-            heard = await asyncio.to_thread(listener.listen, sound, language)
+            if ears == "both" and trying is not None:
+                # Both hear the same sound at once: the caller waits only for the slower one.
+                heard, other = await asyncio.gather(
+                    asyncio.to_thread(hearing.listen, sound, language),
+                    asyncio.to_thread(trying.listen, sound, language),
+                )
+                agrees = round(agreement(heard.text, other.text), 3)
+            else:
+                heard = await asyncio.to_thread(listener.listen, sound, language)
         if response_format == "json":
             return Heard(text=heard.text)
         segment = Segment(
@@ -143,6 +155,7 @@ def create_app(
             language=language,
             segments=[segment],
             words=[Word(word=w, probability=p) for w, p in heard.words],
+            agreement=agrees,
         )
 
     @app.post("/v1/audio/speech", dependencies=guard)

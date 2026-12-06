@@ -12,6 +12,7 @@ from pydantic import SecretStr
 
 from speech import measure, wav
 from speech.ears import Hearing, Whisper, clean, compression, once, repeats, word_chances
+from speech.gate import agreement
 from speech.main import create_app
 from speech.models import MODELS
 from speech.settings import Settings
@@ -275,6 +276,38 @@ def test_a_trial_model_hears_only_when_asked() -> None:
     assert send(http, wav.write(TONE)).status_code == 200
     assert len(main.heard) == 1 and len(trial.heard) == 1
     assert send(http, wav.write(TONE), ears="other").status_code == 422
+
+
+class OtherEar(Ear):
+    def __init__(self, text: str) -> None:
+        super().__init__()
+        self.text = text
+
+    def listen(self, sound: wav.Sound, language: str) -> Hearing:
+        self.heard.append((len(sound), language))
+        return Hearing(self.text)
+
+
+def test_both_listeners_hear_and_their_agreement_is_given() -> None:
+    http, _ = client()
+    assert send(http, wav.write(TONE), ears="both").json() == {"detail": "no_trial"}
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None, speech_key=SecretStr("k" * 32), speech_trial="indic-conformer"
+    )
+    main, trial = Ear(), OtherEar("वार्ड बासठ")
+    http = TestClient(create_app(settings, main, Mouth(), trial))
+    found = send(http, wav.write(TONE), ears="both", response_format="verbose_json").json()
+    assert found["text"] == "वार्ड बहत्तर" and found["words"][1]["word"] == "बहत्तर"  # the main one
+    assert found["agreement"] == 0.5  # one word of two differs
+    assert len(main.heard) == 1 and len(trial.heard) == 1
+    plain = send(http, wav.write(TONE)).json()
+    assert plain == {"text": "वार्ड बहत्तर"}  # without "both" there is no agreement
+
+
+def test_agreement_does_not_care_which_letters_english_words_are_in() -> None:
+    assert agreement("मेरे घर के पास street light off है", "मेरे घर के पास स्ट्रीट लाइट ऑफ है") == 1
+    assert agreement("", "") == 1
+    assert agreement("हाँ", "नहीं") == 0
 
 
 def test_a_telephone_file_has_8000_numbers_a_second() -> None:

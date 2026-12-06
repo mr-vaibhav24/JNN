@@ -101,6 +101,11 @@ def match_rate(edits: Edits) -> float:
     return edits.wrong / total if total else 0.0
 
 
+def agreement(one: str, other: str) -> float:
+    """How much two listeners agree, 0 to 1 (JNN-054). "street light" and "स्ट्रीट लाइट" agree."""
+    return 1.0 - match_rate(word_edits(one, other))
+
+
 @dataclass(frozen=True)
 class Entity:
     """A word that must be heard right: a ward number, a mobile number or a place name."""

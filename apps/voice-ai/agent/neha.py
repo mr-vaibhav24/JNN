@@ -217,6 +217,8 @@ class Conversation:
         if not words:
             return self._keep("NEHA", self.text("again"))
         self._keep("CALLER", marked(words, signals.unsure_words if signals else ()))
+        if signals is not None and signals.listeners_agree is not None:
+            self.doubts.agree(signals.listeners_agree)
         if self.over or self.turns > MOST_TURNS:
             self.over = True
             return self._keep("NEHA", self.text("end"))

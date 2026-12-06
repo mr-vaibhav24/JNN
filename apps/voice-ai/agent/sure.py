@@ -31,6 +31,7 @@ WEIGHTS: dict[str, float] = {
 }
 REPEATS = 2.4  # the same limit as the speech server's
 UNSURE_WORD = 0.5  # a word heard with a smaller chance is marked [?word] in the transcript
+DISAGREE = 0.5  # two listeners agreeing less than this: a person checks the call (JNN-055)
 
 # The two limits. They can be changed with JNN_SURE_HIGH and JNN_SURE_LOW.
 HIGH = 0.8
@@ -147,16 +148,26 @@ class Doubts:
     unsure_turns: int = 0  # turns asked again because of a low score
     review: bool = False  # a person should check this call (JNN-055)
     scores: list[float] = field(default_factory=list)
+    least_agree: float | None = None  # how little the two listeners agreed (JNN-053)
 
     def note(self, value: float) -> None:
         self.scores.append(value)
         self.lowest = value if self.lowest is None else min(self.lowest, value)
 
+    def agree(self, value: float) -> None:
+        self.least_agree = value if self.least_agree is None else min(self.least_agree, value)
+        self.review = self.review or value < DISAGREE
+
     def line(self) -> str | None:
         """The last line of the transcript, read by the check list. None if all was clear."""
         if not self.review:
             return None
-        return f"REVIEW: unsure hearing, {self.unsure_turns} turns, lowest {self.lowest or 0:.2f}"
+        said = [f"REVIEW: unsure hearing, {self.unsure_turns} turns"]
+        if self.lowest is not None:
+            said.append(f"lowest {self.lowest:.2f}")
+        if self.least_agree is not None and self.least_agree < DISAGREE:
+            said.append(f"listeners agree {self.least_agree:.2f}")
+        return ", ".join(said)
 
 
 def marked(words: str, unsure: Iterable[str]) -> str:

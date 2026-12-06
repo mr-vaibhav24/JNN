@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     sure_low: float = Field(default=LOW, ge=0, le=1)
     # How many calls a hearing model on trial hears for real (JNN-056). At most 10 of 100.
     trial_share: float = Field(default=SHARE, ge=0, le=0.1)
+    # Both listeners hear every piece; how much they agree goes into the score (JNN-053/054).
+    # The speech server needs a second listener: JNN_SPEECH_TRIAL=indic-conformer.
+    second_listener: bool = False
     vad_model: str = ""  # the Silero file; empty means she listens to loudness only
     # Telephone calls from Exotel. Empty means off. Exotel sends it as a password.
     phone_stream_key: SecretStr | None = None
@@ -75,8 +78,10 @@ class Service:
         phone_key: str = "",
         limits: Limits | None = None,
         trial: Trial | None = None,
+        second_listener: bool = False,
     ) -> None:
         self.core, self.model, self.ears, self.voice = core, model, ears, voice
+        self.second_listener = second_listener
         self.origins = origins or []
         self.most_calls = most_calls
         self.listener = listener
@@ -100,11 +105,11 @@ class Service:
 
 
 async def listen(
-    ears: Ears, sound: bytes, language: Language, trial: bool = False
+    ears: Ears, sound: bytes, language: Language, trial: bool = False, both: bool = False
 ) -> tuple[str, Signals | None]:
     """The words, and how sure the ears were, if they can say (JNN-054)."""
     if isinstance(ears, SpeechServer):
-        return await ears.listen(sound, language, "trial" if trial else "main")
+        return await ears.listen(sound, language, "trial" if trial else "both" if both else "main")
     return await ears.hear(sound, language), None
 
 
@@ -209,6 +214,13 @@ class Call:
                 return await listen(ears, sound, self._talk.language, trial=True)
             except SpeechError:  # the usual model takes over at once
                 self._service.trial.failed += 1
+        if self._service.second_listener:
+            try:
+                return await listen(ears, sound, self._talk.language, both=True)
+            except SpeechError as error:  # the usual one alone
+                if "422" in str(error):  # the speech server has no second listener
+                    self._service.second_listener = False
+                    log.warning("no second listener on the speech server; Neha uses one")
         return await listen(ears, sound, self._talk.language)
 
     async def _compare(self, sound: bytes, heard: str) -> None:
@@ -403,7 +415,7 @@ def create_app(service: Service | None = None) -> FastAPI:
         limits = Limits(settings.sure_high, settings.sure_low)
         service = Service(
             core, model, speech, speech, settings.allowed_origins, settings.neha_most_calls,
-            listener, phone_key, limits, Trial(settings.trial_share),
+            listener, phone_key, limits, Trial(settings.trial_share), settings.second_listener,
         )  # fmt: skip
     running = service
 

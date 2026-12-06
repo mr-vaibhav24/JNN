@@ -56,13 +56,18 @@ class Line:
         self.shown.append(words)
 
 
-def call_with(mode: Any, fail_trial: bool = False) -> tuple[list[str], list[str], Service]:
+def call_with(
+    mode: Any, fail_trial: bool = False, second: bool = False, pieces: int = 1
+) -> tuple[list[str], list[str], Service]:
     asked: list[str] = []
 
     def answer(request: httpx.Request) -> httpx.Response:
-        ears = "trial" if b'name="ears"\r\n\r\ntrial' in request.content else "main"
+        ears = "main"
+        for name in ("trial", "both"):
+            if b'name="ears"\r\n\r\n' + name.encode() in request.content:
+                ears = name
         asked.append(ears)
-        if ears == "trial" and fail_trial:
+        if ears != "main" and fail_trial:
             return httpx.Response(422, json={"detail": "no_trial"})
         return httpx.Response(200, json={"text": f"heard by {ears}"})
 
@@ -71,10 +76,11 @@ def call_with(mode: Any, fail_trial: bool = False) -> tuple[list[str], list[str]
     async def run() -> Service:
         async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as http:
             ears = SpeechServer(http, "http://127.0.0.1:8002", "secret")
-            service = Service(FakeCore(), ears=ears)
+            service = Service(FakeCore(), ears=ears, second_listener=second)
             talk = Conversation(service.core, uuid4(), "en", Guided())  # type: ignore[arg-type]
             call = Call(Line(heard), service, talk, None, mode)  # type: ignore[arg-type]
-            await call._hear(PIECE)
+            for _ in range(pieces):
+                await call._hear(PIECE)
             await asyncio.sleep(0)
             await asyncio.gather(*call._comparing)
             await call.close()
@@ -100,6 +106,14 @@ def test_a_broken_trial_model_never_stops_a_call() -> None:
     assert service.trial.failed == 1
     asked, heard, service = call_with("shadow", fail_trial=True)
     assert heard == ["heard by main"] and service.trial.failed == 1
+
+
+def test_both_listeners_hear_when_asked_and_neha_stops_asking_if_there_is_no_second() -> None:
+    asked, heard, _ = call_with("off", second=True)
+    assert asked == ["both"] and heard == ["heard by both"]
+    asked, heard, service = call_with("off", fail_trial=True, second=True, pieces=2)
+    assert asked == ["both", "main", "main"] and heard == ["heard by main"] * 2
+    assert service.second_listener is False
 
 
 def test_only_our_own_speech_server_can_have_a_trial() -> None:

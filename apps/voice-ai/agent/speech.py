@@ -76,11 +76,13 @@ def signals_of(found: dict[str, Any]) -> Signals | None:
             for w in found_words
             if float(w["probability"]) < UNSURE_WORD and str(w.get("word", "")).strip()
         )
+        agree = found.get("agreement")  # only when both listeners heard (JNN-053)
         return Signals(
             float(min(s["avg_logprob"] for s in segments)),
             float(max(s["no_speech_prob"] for s in segments)),
             float(first["compression_ratio"]),
             words,
+            listeners_agree=min(max(float(agree), 0.0), 1.0) if agree is not None else None,
             unsure_words=unsure,
         )
     except (KeyError, TypeError, ValueError):
@@ -102,10 +104,11 @@ class SpeechServer:
         return (await self.listen(sound, language))[0]
 
     async def listen(
-        self, sound: bytes, language: Language, ears: Literal["main", "trial"] = "main"
+        self, sound: bytes, language: Language, ears: Literal["main", "trial", "both"] = "main"
     ) -> tuple[str, Signals | None]:
         """The words, and how sure the ears were of them (JNN-054).
-        `ears="trial"` asks the hearing model on trial instead (JNN-056)."""
+        `ears="trial"` asks the hearing model on trial instead (JNN-056). `ears="both"` asks both,
+        answers with the main one's words, and says how much the two agree (JNN-053)."""
         self._callers += 1
         self._free.clear()
         try:

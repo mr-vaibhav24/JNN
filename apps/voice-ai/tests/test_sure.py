@@ -170,6 +170,32 @@ def test_signals_from_the_speech_server() -> None:
     assert heard == ("ward 72", signals_of(found)) and plain == ("light", None)
 
 
+def test_both_listeners_hear_and_their_agreement_counts() -> None:
+    found = {
+        "text": "ward 72",
+        "segments": [{"avg_logprob": -0.3, "no_speech_prob": 0.1, "compression_ratio": 1.2}],
+        "words": [{"word": "ward", "probability": 0.9}, {"word": "72", "probability": 0.8}],
+        "agreement": 0.5,
+    }
+    signals = signals_of(found)
+    assert signals is not None and signals.listeners_agree == 0.5
+    agreed = signals_of({**found, "agreement": 1.0})
+    assert agreed is not None and score(agreed) > score(signals)
+    asked: list[bytes] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        asked.append(request.content)
+        return httpx.Response(200, json=found)
+
+    async def work() -> tuple[str, Signals | None]:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as http:
+            server = SpeechServer(http, "http://127.0.0.1:8002", "secret")
+            return await listen(server, PIECE, "hi", both=True)
+
+    assert asyncio.run(work()) == ("ward 72", signals)
+    assert b'name="ears"\r\n\r\nboth' in asked[0]
+
+
 # ---------- unsure words are marked for the check list (JNN-055) ----------
 def test_unsure_words_are_marked_in_the_transcript() -> None:
     assert marked("वार्ड नंबर बासठ।", ["बासठ"]) == "वार्ड नंबर [?बासठ।]"
@@ -178,3 +204,13 @@ def test_unsure_words_are_marked_in_the_transcript() -> None:
     unsure = Signals(-0.1, 0.0, 1.0, (0.9, 0.3), unsure_words=("72",))
     hear(conversation, ("ward 72", unsure))
     assert "CALLER: ward [?72]" in conversation.transcript()
+
+
+def test_a_call_where_the_listeners_disagree_goes_on_the_check_list() -> None:
+    conversation = talk(FakeCore())
+    hear(conversation, ("ward 72", Signals(-0.1, 0.0, 1.0, (0.9,), listeners_agree=0.9)))
+    assert conversation.doubts.line() is None  # they agree: nothing to check
+    hear(conversation, ("ward 72", Signals(-0.1, 0.0, 1.0, (0.9,), listeners_agree=0.2)))
+    note = conversation.doubts.line()
+    assert note is not None and note.startswith("REVIEW: unsure hearing")
+    assert "listeners agree 0.20" in note
