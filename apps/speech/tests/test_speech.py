@@ -258,3 +258,19 @@ def test_listening_gives_whispers_own_certainty() -> None:
     assert heard.no_speech_prob == 0.0 and heard.words == []
     assert whisper(FakeWhisper(loops=False), speech=False).listen(TONE, "hi").no_speech_prob == 1
     assert compression("") == 1.0 and compression("नहीं गलत है, " * 10) > 2.4
+
+
+def test_a_trial_model_hears_only_when_asked() -> None:
+    http, ear = client()
+    assert send(http, wav.write(TONE), ears="trial").json() == {"detail": "no_trial"}
+    assert http.get("/health").json()["trial"] is None
+    main, trial = Ear(), Ear()
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None, speech_key=SecretStr("k" * 32), speech_trial="whisper-small"
+    )
+    http = TestClient(create_app(settings, main, Mouth(), trial))
+    assert http.get("/health").json()["trial"] == "whisper-small"
+    assert send(http, wav.write(TONE), ears="trial").status_code == 200
+    assert send(http, wav.write(TONE)).status_code == 200
+    assert len(main.heard) == 1 and len(trial.heard) == 1
+    assert send(http, wav.write(TONE), ears="other").status_code == 422

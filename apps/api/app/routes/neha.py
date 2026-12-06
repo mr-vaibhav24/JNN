@@ -50,6 +50,8 @@ class CallStart(BaseModel):
 
 class CallId(BaseModel):
     id: UUID
+    # A new hearing model may be tried on this call (JNN-056); Neha decides how.
+    trial: bool = False
 
 
 class Place(BaseModel):
@@ -101,16 +103,15 @@ async def start(body: CallStart, services: ServicesDep) -> CallId:
     public = services.engines.public
     await services.limit(public, "call-ip", body.ip, 10, 3600)
     async with session(public) as db:
-        off = await db.execute(
-            text("SELECT NOT is_on FROM jnn.public_switches() WHERE name = 'neha'")
-        )
-        if off.scalar():
+        rows = await db.execute(text("SELECT name, is_on FROM jnn.public_switches()"))
+        switches = {row.name: row.is_on for row in rows}
+        if switches.get("neha") is False:
             raise HTTPException(503, "neha_off")
         found = await db.execute(
             text("SELECT jnn.call_start(:recording, :training, :channel)"),
             body.model_dump(include={"recording", "training", "channel"}),
         )
-        return CallId(id=found.scalar_one())
+        return CallId(id=found.scalar_one(), trial=switches.get("hearing_trial", False))
 
 
 @internal.get("/categories")

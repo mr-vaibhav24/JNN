@@ -8,7 +8,7 @@ import io
 import logging
 import re
 import wave
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 
@@ -94,8 +94,11 @@ class SpeechServer:
     async def hear(self, sound: bytes, language: Language) -> str:
         return (await self.listen(sound, language))[0]
 
-    async def listen(self, sound: bytes, language: Language) -> tuple[str, Signals | None]:
-        """The words, and how sure the ears were of them (JNN-054)."""
+    async def listen(
+        self, sound: bytes, language: Language, ears: Literal["main", "trial"] = "main"
+    ) -> tuple[str, Signals | None]:
+        """The words, and how sure the ears were of them (JNN-054).
+        `ears="trial"` asks the hearing model on trial instead (JNN-056)."""
         self._callers += 1
         self._free.clear()
         try:
@@ -103,7 +106,7 @@ class SpeechServer:
                 f"{self._url}/v1/audio/transcriptions",
                 headers=self._headers,
                 files={"file": ("call.wav", to_wav(sound), "audio/wav")},
-                data={"language": language, "response_format": "verbose_json"},
+                data={"language": language, "response_format": "verbose_json", "ears": ears},
             )
             if not answer.is_success:
                 raise SpeechError(f"status {answer.status_code}")

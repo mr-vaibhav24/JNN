@@ -30,6 +30,7 @@ from agent.record import Recorder
 from agent.speech import SpeechError, SpeechServer, sentences
 from agent.sure import HIGH, LOW, Limits, Signals
 from agent.tools import Core, CoreError, HttpCore, Language
+from agent.trial import SHARE, Mode, Trial
 from agent.turns import RATE, Ears, Listener, Loudness, Silero, Turns, Voice
 
 log = logging.getLogger("uvicorn.error")
@@ -54,6 +55,8 @@ class Settings(BaseSettings):
     # again. Change them only after checking them against corrected calls (agent/sure.py).
     sure_high: float = Field(default=HIGH, ge=0, le=1)
     sure_low: float = Field(default=LOW, ge=0, le=1)
+    # How many calls a hearing model on trial hears for real (JNN-056). At most 10 of 100.
+    trial_share: float = Field(default=SHARE, ge=0, le=0.1)
     vad_model: str = ""  # the Silero file; empty means she listens to loudness only
     # Telephone calls from Exotel. Empty means off. Exotel sends it as a password.
     phone_stream_key: SecretStr | None = None
@@ -71,6 +74,7 @@ class Service:
         listener: Callable[[], Listener] = Loudness,
         phone_key: str = "",
         limits: Limits | None = None,
+        trial: Trial | None = None,
     ) -> None:
         self.core, self.model, self.ears, self.voice = core, model, ears, voice
         self.origins = origins or []
@@ -78,7 +82,12 @@ class Service:
         self.listener = listener
         self.phone_key = phone_key
         self.limits = limits or Limits()
+        self.trial = trial or Trial()
         self.calls = 0
+
+    def trial_mode(self, switched_on: bool) -> Mode:
+        """Only our own speech server can have a model on trial."""
+        return self.trial.mode(switched_on and isinstance(self.ears, SpeechServer))
 
     def brain(self) -> Brain:
         if self.model is None:
@@ -90,10 +99,12 @@ class Service:
         return self.core is None or self.calls >= self.most_calls
 
 
-async def listen(ears: Ears, sound: bytes, language: Language) -> tuple[str, Signals | None]:
+async def listen(
+    ears: Ears, sound: bytes, language: Language, trial: bool = False
+) -> tuple[str, Signals | None]:
     """The words, and how sure the ears were, if they can say (JNN-054)."""
     if isinstance(ears, SpeechServer):
-        return await ears.listen(sound, language)
+        return await ears.listen(sound, language, "trial" if trial else "main")
     return await ears.hear(sound, language), None
 
 
@@ -101,10 +112,17 @@ class Call:
     """One call. Turns are handled one after another; new speech stops Neha's voice."""
 
     def __init__(
-        self, line: Line, service: Service, talk: Conversation, recorder: Recorder | None = None
+        self,
+        line: Line,
+        service: Service,
+        talk: Conversation,
+        recorder: Recorder | None = None,
+        trial: Mode = "off",
     ) -> None:
         self._line, self._service, self._talk = line, service, talk
         self._recorder = recorder
+        self._trial = trial
+        self._comparing: set[asyncio.Task[None]] = set()
         self._turns = Turns(service.listener())
         self._work: asyncio.Queue[Heard] = asyncio.Queue(20)
         self._speaking: asyncio.Task[None] | None = None
@@ -171,14 +189,39 @@ class Call:
             if self._service.ears is None:
                 return None
             try:
-                item, signals = await listen(self._service.ears, item, self._talk.language)
+                sound = item
+                item, signals = await self._listen(self._service.ears, sound)
             except SpeechError as error:
                 log.warning("Neha could not hear: %s", error)
                 return self._talk.text("again")
+            if self._trial == "shadow":
+                task = asyncio.create_task(self._compare(sound, item))
+                self._comparing.add(task)
+                task.add_done_callback(self._comparing.discard)
             if not item.strip():
                 return None  # noise, not words
             await self._line.heard(item)
         return await self._talk.hear(item, signals)
+
+    async def _listen(self, ears: Ears, sound: bytes) -> tuple[str, Signals | None]:
+        if self._trial == "live" and not self._service.trial.stopped:
+            try:
+                return await listen(ears, sound, self._talk.language, trial=True)
+            except SpeechError:  # the usual model takes over at once
+                self._service.trial.failed += 1
+        return await listen(ears, sound, self._talk.language)
+
+    async def _compare(self, sound: bytes, heard: str) -> None:
+        """The trial model hears the same piece, only to compare. The caller does not wait."""
+        ears = self._service.ears
+        if ears is None:
+            return
+        try:
+            tried, _ = await listen(ears, sound, self._talk.language, trial=True)
+        except SpeechError:
+            self._service.trial.failed += 1
+            return
+        self._service.trial.compare(heard, tried)
 
     async def answer(self) -> None:
         while True:
@@ -197,6 +240,9 @@ class Call:
 
     async def close(self) -> None:
         await self._hush()
+        for task in self._comparing:
+            task.cancel()
+        await asyncio.gather(*self._comparing, return_exceptions=True)
 
 
 async def web_call(socket: WebSocket, service: Service) -> None:
@@ -218,13 +264,16 @@ async def web_call(socket: WebSocket, service: Service) -> None:
             return
         ip = socket.client.host if socket.client else "unknown"
         try:
-            call = await core.start(ip, start.recording, start.training, "WEBRTC")
+            started = await core.start(ip, start.recording, start.training, "WEBRTC")
         except CoreError as error:
             await socket.close(4429 if str(error) == "429" else 1013)
             return
-        talk = Conversation(core, call, start.language, service.brain(), limits=service.limits)
+        talk = Conversation(
+            core, started.id, start.language, service.brain(), limits=service.limits
+        )
         keep = start.recording and service.ears is not None
-        await _talk(WebLine(socket), service, talk, Recorder() if keep else None)
+        recorder = Recorder() if keep else None
+        await _talk(WebLine(socket), service, talk, recorder, service.trial_mode(started.trial))
     except WebSocketDisconnect:
         return
     finally:
@@ -264,14 +313,16 @@ async def phone_call(socket: WebSocket, service: Service) -> None:
         # A hidden number has no own limit; the limit for all calls still holds.
         who = number or start.call
         try:
-            call = await core.start(f"phone:{who}"[:64], False, False, "PSTN")
+            started = await core.start(f"phone:{who}"[:64], False, False, "PSTN")
         except CoreError as error:
             await socket.close(4429 if str(error) == "429" else 1013)
             return
-        talk = Conversation(core, call, "hi", service.brain(), agreed=False, caller=number)
+        talk = Conversation(core, started.id, "hi", service.brain(), agreed=False, caller=number)
         talk.limits = service.limits
         talk.channel = "PSTN"
-        await _talk(PhoneLine(socket, start), service, talk, None)
+        await _talk(
+            PhoneLine(socket, start), service, talk, None, service.trial_mode(started.trial)
+        )
     except WebSocketDisconnect:
         return
     finally:
@@ -279,10 +330,14 @@ async def phone_call(socket: WebSocket, service: Service) -> None:
 
 
 async def _talk(
-    line: Line, service: Service, talk: Conversation, recorder: Recorder | None
+    line: Line,
+    service: Service,
+    talk: Conversation,
+    recorder: Recorder | None,
+    trial: Mode = "off",
 ) -> None:
     began = time.monotonic()
-    call = Call(line, service, talk, recorder)
+    call = Call(line, service, talk, recorder, trial)
     try:
         await line.ready(service.ears is not None)
         await call.say(talk.hello())
@@ -348,7 +403,7 @@ def create_app(service: Service | None = None) -> FastAPI:
         limits = Limits(settings.sure_high, settings.sure_low)
         service = Service(
             core, model, speech, speech, settings.allowed_origins, settings.neha_most_calls,
-            listener, phone_key, limits,
+            listener, phone_key, limits, Trial(settings.trial_share),
         )  # fmt: skip
     running = service
 
@@ -374,7 +429,8 @@ def create_app(service: Service | None = None) -> FastAPI:
 
     @application.get("/health")
     async def health() -> dict[str, Any]:
-        return {"status": "ok"}
+        # Only counts about the hearing trial, never what callers said.
+        return {"status": "ok", "trial": running.trial.report()}
 
     @application.websocket("/voice/call")
     async def call(socket: WebSocket) -> None:

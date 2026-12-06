@@ -5,3 +5,21 @@
 {"text": "ward number seventy two में water supply बंद है", "say": "वार्ड नंबर सेवंटी टू में वॉटर सप्लाई बंद है।", "entities": [{"kind": "ward", "forms": ["72", "seventy two", "सेवंटी टू", "बहत्तर"]}]}
 {"text": "complaint number check करना है", "say": "कंप्लेंट नंबर चेक करना है।"}
 {"text": "yes ji correct है", "say": "यस जी, करेक्ट है।", "entities": [{"kind": "other", "forms": ["yes", "यस"]}]}
+{"text": "dead dog गली में पड़ा है please उठवा दो", "say": "डेड डॉग गली में पड़ा है, प्लीज़ उठवा दो।", "entities": [{"kind": "other", "forms": ["dog", "डॉग"]}]}
+{"text": "park में grass बहुत बढ़ गई है", "say": "पार्क में ग्रास बहुत बढ़ गई है।"}
+{"text": "public toilet बहुत dirty है", "say": "पब्लिक टॉयलेट बहुत डर्टी है।"}
+{"text": "handpump खराब है two days से", "say": "हैंडपंप खराब है, टू डेज़ से।"}
+{"text": "road पर stray cattle बैठे रहते हैं", "say": "रोड पर स्ट्रे कैटल बैठे रहते हैं।"}
+{"text": "fogging करवानी है mosquito बहुत हैं", "say": "फॉगिंग करवानी है, मॉस्किटो बहुत हैं।"}
+{"text": "drain overflow हो रहा है main road पर", "say": "ड्रेन ओवरफ़्लो हो रहा है, मेन रोड पर।"}
+{"text": "ward number one forty four", "say": "वार्ड नंबर वन फ़ोर्टी फ़ोर", "entities": [{"kind": "ward", "forms": ["144", "one forty four", "वन फ़ोर्टी फ़ोर"]}]}
+{"text": "ward number twelve में light नहीं है", "say": "वार्ड नंबर ट्वेल्व में लाइट नहीं है।", "entities": [{"kind": "ward", "forms": ["12", "twelve", "ट्वेल्व"]}]}
+{"text": "ward number fifty five", "say": "वार्ड नंबर फ़िफ़्टी फ़ाइव", "entities": [{"kind": "ward", "forms": ["55", "fifty five", "फ़िफ़्टी फ़ाइव"]}]}
+{"text": "मेरा mobile number nine eight seven six five four three two one zero है", "say": "मेरा मोबाइल नंबर नाइन एट सेवन सिक्स फ़ाइव फ़ोर थ्री टू वन ज़ीरो है।", "entities": [{"kind": "mobile", "forms": ["9876543210", "nine eight seven six five four three two one zero"]}]}
+{"text": "Malviya Nagar में garbage पड़ा है", "say": "मालवीय नगर में गार्बेज पड़ा है।", "entities": [{"kind": "place", "forms": ["मालवीय नगर", "malviya nagar"]}]}
+{"text": "Vaishali Nagar sector four", "say": "वैशाली नगर, सेक्टर फ़ोर।", "entities": [{"kind": "place", "forms": ["वैशाली नगर", "vaishali nagar"]}]}
+{"text": "complaint register हो गई क्या", "say": "कंप्लेंट रजिस्टर हो गई क्या?"}
+{"text": "no ji यह address गलत है", "say": "नो जी, यह एड्रेस गलत है।", "entities": [{"kind": "other", "forms": ["no", "नो"]}]}
+{"text": "okay thank you", "say": "ओके, थैंक यू।"}
+{"text": "encroachment हटवाना है shop के बाहर", "say": "एनक्रोचमेंट हटवाना है, शॉप के बाहर।"}
+{"text": "house tax की complaint है", "say": "हाउस टैक्स की कंप्लेंट है।"}

@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     speech_key: SecretStr | None = None  # shared with Neha's service
     speech_models: str = "../../models"
     speech_ears: Literal["whisper-turbo", "whisper-small"] = "whisper-turbo"
+    # A second hearing model on trial (JNN-056): Neha compares it, and lets it hear a few calls.
+    speech_trial: Literal["whisper-turbo", "whisper-small"] | None = None
     speech_device: Literal["cpu", "cuda"] = "cpu"
     # More is safer and slower: 30 with a graphics card, 10 without.
     speech_least_seconds: int = Field(default=10, ge=5, le=30)

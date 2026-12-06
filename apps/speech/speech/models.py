@@ -52,7 +52,8 @@ def main() -> None:
     from huggingface_hub import snapshot_download
 
     settings = Settings()
-    for name in {settings.speech_ears, "kokoro"}:
+    trial = {settings.speech_trial} if settings.speech_trial else set()
+    for name in {settings.speech_ears, "kokoro"} | trial:
         model = MODELS[name]
         target = folder(settings, name)
         snapshot_download(

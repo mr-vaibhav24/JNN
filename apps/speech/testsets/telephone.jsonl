@@ -6,3 +6,20 @@
 {"text": "मेरा नंबर नौ आठ सात छह पाँच चार तीन दो एक शून्य है", "say": "मेरा नंबर नौ आठ सात छह पाँच चार तीन दो एक शून्य है।", "phone": true, "entities": [{"kind": "mobile", "forms": ["9876543210", "नौ आठ सात छह पाँच चार तीन दो एक शून्य"]}]}
 {"text": "ward number seventy two", "say": "Ward number seventy two", "voice": "af_heart", "language": "en", "phone": true, "entities": [{"kind": "ward", "forms": ["72", "seventy two"]}]}
 {"text": "the street light near my house is off", "say": "The street light near my house is off.", "voice": "af_heart", "language": "en", "phone": true}
+{"text": "गली में कुत्ता मरा पड़ा है", "say": "गली में कुत्ता मरा पड़ा है।", "entities": [{"kind": "other", "forms": ["कुत्ता"]}], "phone": true}
+{"text": "स्ट्रीट लाइट रात भर बंद रहती है", "say": "स्ट्रीट लाइट रात भर बंद रहती है।", "phone": true, "voice": "hf_beta"}
+{"text": "कचरा गाड़ी तीन दिन से नहीं आई", "say": "कचरा गाड़ी तीन दिन से नहीं आई।", "entities": [{"kind": "other", "forms": ["तीन", "3"]}], "phone": true}
+{"text": "सीवर का पानी सड़क पर बह रहा है", "say": "सीवर का पानी सड़क पर बह रहा है।", "phone": true}
+{"text": "वार्ड नंबर एक सौ चवालीस", "say": "वार्ड नंबर एक सौ चवालीस", "entities": [{"kind": "ward", "forms": ["144", "एक सौ चवालीस"]}], "phone": true}
+{"text": "वार्ड नंबर साठ", "say": "वार्ड नंबर साठ", "entities": [{"kind": "ward", "forms": ["60", "साठ"]}], "phone": true, "voice": "hf_beta"}
+{"text": "वार्ड नंबर नौ", "say": "वार्ड नंबर नौ", "entities": [{"kind": "ward", "forms": ["9", "नौ"]}], "phone": true}
+{"text": "वार्ड नंबर एक सौ सात", "say": "वार्ड नंबर एक सौ सात", "entities": [{"kind": "ward", "forms": ["107", "एक सौ सात"]}], "phone": true}
+{"text": "मेरा नंबर नौ आठ दो नौ शून्य एक दो तीन चार पाँच है", "say": "मेरा नंबर नौ आठ दो नौ शून्य एक दो तीन चार पाँच है।", "entities": [{"kind": "mobile", "forms": ["9829012345", "नौ आठ दो नौ शून्य एक दो तीन चार पाँच"]}], "phone": true}
+{"text": "मुरलीपुरा में पार्क गंदा है", "say": "मुरलीपुरा में पार्क गंदा है।", "entities": [{"kind": "place", "forms": ["मुरलीपुरा", "muralipura"]}], "phone": true, "voice": "hf_beta"}
+{"text": "सी स्कीम में नाली जाम है", "say": "सी स्कीम में नाली जाम है।", "entities": [{"kind": "place", "forms": ["सी स्कीम", "c scheme", "सी-स्कीम"]}], "phone": true}
+{"text": "नहीं यह गलत है", "say": "नहीं, यह गलत है।", "entities": [{"kind": "other", "forms": ["नहीं"]}], "phone": true}
+{"text": "हाँ सही है", "say": "हाँ, सही है।", "entities": [{"kind": "other", "forms": ["हाँ", "हां"]}], "phone": true}
+{"text": "ward number one hundred forty four", "say": "Ward number one hundred forty four", "voice": "af_heart", "language": "en", "entities": [{"kind": "ward", "forms": ["144", "one hundred forty four"]}], "phone": true}
+{"text": "my mobile number is nine one two three four five six seven eight zero", "say": "My mobile number is nine one two three four five six seven eight zero.", "voice": "af_heart", "language": "en", "entities": [{"kind": "mobile", "forms": ["9123456780", "nine one two three four five six seven eight zero"]}], "phone": true}
+{"text": "there is a dead dog on the road", "say": "There is a dead dog on the road.", "voice": "af_heart", "language": "en", "entities": [{"kind": "other", "forms": ["dog"]}], "phone": true}
+{"text": "yes that is correct", "say": "Yes, that is correct.", "voice": "af_heart", "language": "en", "entities": [{"kind": "other", "forms": ["yes"]}], "phone": true}

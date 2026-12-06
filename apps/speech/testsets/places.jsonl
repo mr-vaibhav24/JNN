@@ -6,3 +6,20 @@
 {"text": "विद्याधर नगर", "say": "विद्याधर नगर", "entities": [{"kind": "place", "forms": ["विद्याधर नगर", "vidhyadhar nagar", "vidyadhar nagar"]}]}
 {"text": "झोटवाड़ा", "say": "झोटवाड़ा", "entities": [{"kind": "place", "forms": ["झोटवाड़ा", "झोटवाडा", "jhotwara"]}]}
 {"text": "शिव मंदिर के पास राजा पार्क", "say": "शिव मंदिर के पास, राजा पार्क।", "entities": [{"kind": "place", "forms": ["राजा पार्क", "raja park"]}]}
+{"text": "मानसरोवर", "say": "मानसरोवर", "entities": [{"kind": "place", "forms": ["मानसरोवर", "mansarovar"]}], "voice": "hf_beta"}
+{"text": "प्रताप नगर", "say": "प्रताप नगर", "entities": [{"kind": "place", "forms": ["प्रताप नगर", "pratap nagar"]}]}
+{"text": "सोडाला में पानी भरा है", "say": "सोडाला में पानी भरा है।", "entities": [{"kind": "place", "forms": ["सोडाला", "sodala"]}], "voice": "hf_beta"}
+{"text": "बनी पार्क", "say": "बनी पार्क", "entities": [{"kind": "place", "forms": ["बनी पार्क", "bani park"]}]}
+{"text": "टोंक रोड", "say": "टोंक रोड", "entities": [{"kind": "place", "forms": ["टोंक रोड", "tonk road"]}], "voice": "hf_beta"}
+{"text": "जगतपुरा में सड़क टूटी है", "say": "जगतपुरा में सड़क टूटी है।", "entities": [{"kind": "place", "forms": ["जगतपुरा", "jagatpura"]}]}
+{"text": "मुरलीपुरा", "say": "मुरलीपुरा", "entities": [{"kind": "place", "forms": ["मुरलीपुरा", "muralipura"]}], "voice": "hf_beta"}
+{"text": "सिविल लाइंस", "say": "सिविल लाइंस", "entities": [{"kind": "place", "forms": ["सिविल लाइंस", "civil lines"]}]}
+{"text": "आदर्श नगर", "say": "आदर्श नगर", "entities": [{"kind": "place", "forms": ["आदर्श नगर", "adarsh nagar"]}], "voice": "hf_beta"}
+{"text": "चांदपोल बाज़ार", "say": "चांदपोल बाज़ार", "entities": [{"kind": "place", "forms": ["चांदपोल", "chandpol"]}]}
+{"text": "त्रिपोलिया बाज़ार में कचरा है", "say": "त्रिपोलिया बाज़ार में कचरा है।", "entities": [{"kind": "place", "forms": ["त्रिपोलिया", "tripolia"]}], "voice": "hf_beta"}
+{"text": "गोपालपुरा मोड़", "say": "गोपालपुरा मोड़", "entities": [{"kind": "place", "forms": ["गोपालपुरा", "gopalpura"]}]}
+{"text": "दुर्गापुरा", "say": "दुर्गापुरा", "entities": [{"kind": "place", "forms": ["दुर्गापुरा", "durgapura"]}], "voice": "hf_beta"}
+{"text": "शास्त्री नगर में नाली भरी है", "say": "शास्त्री नगर में नाली भरी है।", "entities": [{"kind": "place", "forms": ["शास्त्री नगर", "shastri nagar"]}]}
+{"text": "खातीपुरा", "say": "खातीपुरा", "entities": [{"kind": "place", "forms": ["खातीपुरा", "khatipura"]}], "voice": "hf_beta"}
+{"text": "नाहरी का नाका", "say": "नाहरी का नाका", "entities": [{"kind": "place", "forms": ["नाहरी का नाका", "nahari ka naka"]}]}
+{"text": "आमेर रोड", "say": "आमेर रोड", "entities": [{"kind": "place", "forms": ["आमेर", "amer"]}], "voice": "hf_beta"}

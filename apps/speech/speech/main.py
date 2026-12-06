@@ -62,7 +62,10 @@ class HeardFully(Heard):
 
 
 def create_app(
-    settings: Settings | None = None, ears: Ears | None = None, voice: Voice | None = None
+    settings: Settings | None = None,
+    ears: Ears | None = None,
+    voice: Voice | None = None,
+    trial: Ears | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
     key = settings.speech_key.get_secret_value() if settings.speech_key else ""
@@ -74,7 +77,14 @@ def create_app(
         from speech.voice import Kokoro
 
         voice = Kokoro(settings)
-    hearing, speaking = ears, voice
+    trial_name = settings.speech_trial if settings.speech_trial != settings.speech_ears else None
+    if trial is None and trial_name is not None:
+        from speech.ears import Whisper
+
+        trial = Whisper(settings.model_copy(update={"speech_ears": trial_name}))
+    if trial is None:
+        trial_name = None
+    hearing, speaking, trying = ears, voice, trial
     can_hear = asyncio.Semaphore(settings.speech_at_once)
     can_speak = asyncio.Semaphore(settings.speech_at_once)
 
@@ -99,6 +109,7 @@ def create_app(
             "hearing": settings.speech_ears,
             "voice": "kokoro",
             "device": settings.speech_device,
+            "trial": trial_name,
         }
 
     @app.post("/v1/audio/transcriptions", dependencies=guard)
@@ -106,13 +117,19 @@ def create_app(
         file: UploadFile,
         language: Annotated[Literal["en", "hi"], Form()] = "hi",
         response_format: Annotated[Literal["json", "verbose_json"], Form()] = "json",
+        ears: Annotated[Literal["main", "trial"], Form()] = "main",
     ) -> Heard | HeardFully:
         try:
             sound = wav.read(await file.read())
         except wav.BadSound:
             raise HTTPException(422, "bad_sound") from None
+        listener = hearing
+        if ears == "trial":
+            if trying is None:
+                raise HTTPException(422, "no_trial")
+            listener = trying
         async with can_hear:
-            heard = await asyncio.to_thread(hearing.listen, sound, language)
+            heard = await asyncio.to_thread(listener.listen, sound, language)
         if response_format == "json":
             return Heard(text=heard.text)
         segment = Segment(

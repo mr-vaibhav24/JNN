@@ -23,7 +23,17 @@ from agent.neha import (
     ToolCall,
     with_subcategory,
 )
-from agent.tools import TOOLS, Channel, CoreError, HttpCore, Language, LookupWard, NewTicket, Ward
+from agent.tools import (
+    TOOLS,
+    Channel,
+    CoreError,
+    HttpCore,
+    Language,
+    LookupWard,
+    NewTicket,
+    Started,
+    Ward,
+)
 from agent.turns import Turns
 
 FRAME = 640  # bytes: 20 ms
@@ -42,12 +52,13 @@ class FakeCore:
         self.started: list[tuple[str, bool, Channel]] = []
         self.channels: list[Channel] = []
         self.sounds: list[bytes] = []
+        self.trial = False
 
-    async def start(self, ip: str, recording: bool, training: bool, channel: Channel) -> UUID:
+    async def start(self, ip: str, recording: bool, training: bool, channel: Channel) -> Started:
         if self.fail:
             raise CoreError(self.fail)
         self.started.append((ip, recording, channel))
-        return uuid4()
+        return Started(id=uuid4(), trial=self.trial)
 
     async def wards(self, args: LookupWard) -> list[Ward]:
         if args.ward_no:

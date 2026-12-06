@@ -88,8 +88,9 @@ def test_a_missing_set_fails() -> None:
 def test_the_four_fixed_sets_are_ready() -> None:
     for name in gate.SETS:
         rows = gate.read_set(gate.FOLDER / f"{name}.jsonl")
-        assert len(rows) >= 5 and all(r.text and (r.say or r.audio) for r in rows)
-        assert all(r.voice in ("hf_alpha", "af_heart") and r.language in ("hi", "en") for r in rows)
+        assert len(rows) >= 20 and all(r.text and (r.say or r.audio) for r in rows)
+        voices = ("hf_alpha", "hf_beta", "af_heart")
+        assert all(r.voice in voices and r.language in ("hi", "en") for r in rows)
         assert all(e.kind in gate.WEIGHTS for r in rows for e in r.entities)
     phone = gate.read_set(gate.FOLDER / "telephone.jsonl")
     assert all(r.phone for r in phone)

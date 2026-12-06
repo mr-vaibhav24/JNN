@@ -75,12 +75,21 @@ class Ward(BaseModel):
     name: str | None = None
 
 
+class Started(BaseModel):
+    """A new call, and whether a new hearing model may be tried on it (JNN-056)."""
+
+    id: UUID
+    trial: bool = False
+
+
 class CoreError(Exception):
     """Holds only a short code, never the caller's details."""
 
 
 class Core(Protocol):
-    async def start(self, ip: str, recording: bool, training: bool, channel: Channel) -> UUID: ...
+    async def start(
+        self, ip: str, recording: bool, training: bool, channel: Channel
+    ) -> Started: ...
     async def wards(self, args: LookupWard) -> list[Ward]: ...
     async def create(
         self, call: UUID, args: NewTicket, language: Language, channel: Channel
@@ -107,9 +116,12 @@ class HttpCore:
             raise CoreError(str(answer.status_code))
         return answer.json()
 
-    async def start(self, ip: str, recording: bool, training: bool, channel: Channel) -> UUID:
+    async def start(self, ip: str, recording: bool, training: bool, channel: Channel) -> Started:
         body = {"ip": ip, "recording": recording, "training": training, "channel": channel}
-        return UUID((await self._post("/calls", body))["id"])
+        try:
+            return Started.model_validate(await self._post("/calls", body))
+        except ValidationError:
+            raise CoreError("bad answer") from None
 
     async def wards(self, args: LookupWard) -> list[Ward]:
         found = await self._post("/ward", args.model_dump(exclude_none=True))
