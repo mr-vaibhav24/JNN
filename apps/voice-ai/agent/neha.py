@@ -18,6 +18,7 @@ from uuid import UUID
 from pydantic import ValidationError
 
 from agent import hindi
+from agent.sure import CHECK, Doubts, Limits, Signals, score
 from agent.tools import (
     Channel,
     CheckStatus,
@@ -168,6 +169,12 @@ class Conversation:
     caller: str | None = None  # the number the caller rings from; read back like the rest
     pressed: str = ""
     channel: Channel = "WEBRTC"
+    # How sure Neha is of what she heard (JNN-054).
+    limits: Limits = field(default_factory=Limits)
+    doubts: Doubts = field(default_factory=Doubts)
+    place: bool | None = None  # this turn: was a spoken place found in the list?
+    checking: tuple[str, str] | None = None  # a detail read back, and what to say after a yes
+    asked_again: bool = False
 
     def text(self, key: str, /, **values: Any) -> str:
         return SAY[self.language][key].format(**values)
@@ -190,8 +197,11 @@ class Conversation:
         number, self.pressed = self.pressed, ""
         return await self.hear(number)
 
-    async def hear(self, words: str) -> str:
-        """One turn. Never raises because of the caller's words."""
+    async def hear(self, words: str, signals: Signals | None = None) -> str:
+        """One turn. Never raises because of the caller's words.
+
+        signals: how sure the ears were; None for typed words and pressed keys.
+        """
         words = re.sub(r"\s+", " ", words).strip()[:MOST_LETTERS]
         self.turns += 1
         if not words:
@@ -200,12 +210,19 @@ class Conversation:
         if self.over or self.turns > MOST_TURNS:
             self.over = True
             return self._keep("NEHA", self.text("end"))
+        unsure = self._unsure(signals)
+        if unsure is not None:
+            return self._keep("NEHA", unsure)
         if not self.agreed:
             return self._keep("NEHA", self._consent(words))
         try:
+            if self.checking:
+                return self._keep("NEHA", self._check(words))
             if self.waiting:
                 return self._keep("NEHA", await self._decide(words))
-            return self._keep("NEHA", await self.brain.answer(self, words))
+            before, self.place = (self.card.ward_no, self.card.mobile), None
+            reply = await self.brain.answer(self, words)
+            return self._keep("NEHA", self._read_detail(reply, signals, before))
         except CoreError as error:
             log.warning("a tool failed: %s", error)
             return self._keep("NEHA", self.text("error"))
@@ -220,6 +237,58 @@ class Conversation:
             return self.text("problem")
         self.over = True
         return self.text("phone_bye")
+
+    def _unsure(self, signals: Signals | None) -> str | None:
+        """Low score: ask once more; the second time, a person checks the call later.
+        A yes or no is never taken from words Neha is unsure of."""
+        heard = None if signals is None else score(signals)
+        if self.limits.step(heard) != "again":
+            self.asked_again = False
+            return None
+        self.doubts.note(heard or 0.0)
+        self.doubts.unsure_turns += 1
+        self.doubts.review = self.doubts.review or self.asked_again
+        first, self.asked_again = not self.asked_again, True
+        if not self.agreed:
+            return self._consent("")  # counts as not understood
+        if self.checking:
+            return CHECK[self.language]["yes_no"]
+        if self.waiting:
+            return self.text("yes_no")
+        return self.text("again") if first else None  # then the detail is read back
+
+    def _read_detail(
+        self, reply: str, signals: Signals | None, before: tuple[int | None, str | None]
+    ) -> str:
+        """Middle score: the ward or number just heard is read back, and a yes is needed."""
+        if signals is None or self.waiting:
+            return reply
+        sure = score(signals, self.place)
+        self.doubts.note(sure)
+        if self.limits.step(sure) == "go" and not self.asked_again:
+            return reply
+        c, say = self.card, CHECK[self.language]
+        if c.ward_no is not None and c.ward_no != before[0]:
+            self.checking = ("ward", reply)
+            return say["ward"].format(ward=c.ward_no)
+        if c.mobile is not None and c.mobile != before[1]:
+            self.checking = ("mobile", reply)
+            return say["mobile"].format(mobile=" ".join(c.mobile))
+        return reply
+
+    def _check(self, words: str) -> str:
+        said = hindi.yes_or_no(words)
+        detail, then = self.checking or ("", "")
+        if said is None:
+            return CHECK[self.language]["yes_no"]
+        self.checking = None
+        if said:
+            return then
+        if detail == "ward":
+            self.card.ward_id = self.card.ward_no = None
+            return self.text("ward")
+        self.card.mobile = None
+        return self.text("mobile")
 
     async def _decide(self, words: str) -> str:
         said = hindi.yes_or_no(words)
@@ -253,6 +322,8 @@ class Conversation:
     async def find_wards(self, args: LookupWard) -> list[Ward]:
         found = await self.core.wards(args) if args.locality or args.ward_no else []
         self.known.update({w.ward_id: w.ward_no for w in found})
+        if args.locality:  # a number is always in the list, so only a name says something
+            self.place = bool(found) or bool(self.place)
         return found
 
     async def status_words(self, code: str) -> str:
@@ -263,7 +334,9 @@ class Conversation:
         return self.text("status", code=hindi.spoken(code), status=status)
 
     def transcript(self) -> str:
-        return "\n".join(f"{who}: {words}" for who, words in self.lines)
+        lines = [f"{who}: {words}" for who, words in self.lines]
+        note = self.doubts.line()  # a call for the check list (JNN-055)
+        return "\n".join([*lines, note] if note else lines)
 
     def _keep(self, who: str, words: str) -> str:
         self.lines.append((who, words))
