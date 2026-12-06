@@ -14,6 +14,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from speech import wav
+from speech.ears import Hearing
 from speech.settings import Settings
 from speech.voice import VOICES
 
@@ -21,7 +22,7 @@ MOST_BYTES = 4_000_000
 
 
 class Ears(Protocol):
-    def hear(self, sound: wav.Sound, language: Literal["en", "hi"]) -> str: ...
+    def listen(self, sound: wav.Sound, language: Literal["en", "hi"]) -> Hearing: ...
 
 
 class Voice(Protocol):
@@ -38,6 +39,26 @@ class Say(BaseModel):
 
 class Heard(BaseModel):
     text: str
+
+
+class Segment(BaseModel):
+    text: str
+    avg_logprob: float
+    no_speech_prob: float
+    compression_ratio: float
+
+
+class Word(BaseModel):
+    word: str
+    probability: float
+
+
+class HeardFully(Heard):
+    """Like OpenAI's "verbose_json": how sure the ears were, for Neha's score (JNN-054)."""
+
+    language: str
+    segments: list[Segment]
+    words: list[Word]
 
 
 def create_app(
@@ -76,14 +97,30 @@ def create_app(
 
     @app.post("/v1/audio/transcriptions", dependencies=guard)
     async def hear(
-        file: UploadFile, language: Annotated[Literal["en", "hi"], Form()] = "hi"
-    ) -> Heard:
+        file: UploadFile,
+        language: Annotated[Literal["en", "hi"], Form()] = "hi",
+        response_format: Annotated[Literal["json", "verbose_json"], Form()] = "json",
+    ) -> Heard | HeardFully:
         try:
             sound = wav.read(await file.read())
         except wav.BadSound:
             raise HTTPException(422, "bad_sound") from None
         async with can_hear:
-            return Heard(text=await asyncio.to_thread(hearing.hear, sound, language))
+            heard = await asyncio.to_thread(hearing.listen, sound, language)
+        if response_format == "json":
+            return Heard(text=heard.text)
+        segment = Segment(
+            text=heard.text,
+            avg_logprob=heard.avg_logprob,
+            no_speech_prob=heard.no_speech_prob,
+            compression_ratio=heard.compression_ratio,
+        )
+        return HeardFully(
+            text=heard.text,
+            language=language,
+            segments=[segment],
+            words=[Word(word=w, probability=p) for w, p in heard.words],
+        )
 
     @app.post("/v1/audio/speech", dependencies=guard)
     async def speak(body: Say) -> Response:

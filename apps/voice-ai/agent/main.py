@@ -28,7 +28,8 @@ from agent.llm import ModelServer
 from agent.neha import CATEGORIES, Brain, Conversation, FreeTalk, Guided, Model
 from agent.record import Recorder
 from agent.speech import SpeechError, SpeechServer, sentences
-from agent.tools import Core, CoreError, HttpCore
+from agent.sure import HIGH, LOW, Limits, Signals
+from agent.tools import Core, CoreError, HttpCore, Language
 from agent.turns import RATE, Ears, Listener, Loudness, Silero, Turns, Voice
 
 log = logging.getLogger("uvicorn.error")
@@ -49,6 +50,10 @@ class Settings(BaseSettings):
     # Neha's hearing and speaking (apps/speech). Empty means callers type.
     speech_url: str = ""
     speech_key: SecretStr | None = None
+    # How sure Neha must be (JNN-054): below high she reads the detail back, below low she asks
+    # again. Change them only after checking them against corrected calls (agent/sure.py).
+    sure_high: float = Field(default=HIGH, ge=0, le=1)
+    sure_low: float = Field(default=LOW, ge=0, le=1)
     vad_model: str = ""  # the Silero file; empty means she listens to loudness only
     # Telephone calls from Exotel. Empty means off. Exotel sends it as a password.
     phone_stream_key: SecretStr | None = None
@@ -65,12 +70,14 @@ class Service:
         most_calls: int = 50,
         listener: Callable[[], Listener] = Loudness,
         phone_key: str = "",
+        limits: Limits | None = None,
     ) -> None:
         self.core, self.model, self.ears, self.voice = core, model, ears, voice
         self.origins = origins or []
         self.most_calls = most_calls
         self.listener = listener
         self.phone_key = phone_key
+        self.limits = limits or Limits()
         self.calls = 0
 
     def brain(self) -> Brain:
@@ -81,6 +88,13 @@ class Service:
     @property
     def busy(self) -> bool:
         return self.core is None or self.calls >= self.most_calls
+
+
+async def listen(ears: Ears, sound: bytes, language: Language) -> tuple[str, Signals | None]:
+    """The words, and how sure the ears were, if they can say (JNN-054)."""
+    if isinstance(ears, SpeechServer):
+        return await ears.listen(sound, language)
+    return await ears.hear(sound, language), None
 
 
 class Call:
@@ -152,18 +166,19 @@ class Call:
         """What Neha answers."""
         if isinstance(item, Key):
             return await self._talk.press(item.digit)
+        signals = None
         if isinstance(item, bytes):
             if self._service.ears is None:
                 return None
             try:
-                item = await self._service.ears.hear(item, self._talk.language)
+                item, signals = await listen(self._service.ears, item, self._talk.language)
             except SpeechError as error:
                 log.warning("Neha could not hear: %s", error)
                 return self._talk.text("again")
             if not item.strip():
                 return None  # noise, not words
             await self._line.heard(item)
-        return await self._talk.hear(item)
+        return await self._talk.hear(item, signals)
 
     async def answer(self) -> None:
         while True:
@@ -207,7 +222,7 @@ async def web_call(socket: WebSocket, service: Service) -> None:
         except CoreError as error:
             await socket.close(4429 if str(error) == "429" else 1013)
             return
-        talk = Conversation(core, call, start.language, service.brain())
+        talk = Conversation(core, call, start.language, service.brain(), limits=service.limits)
         keep = start.recording and service.ears is not None
         await _talk(WebLine(socket), service, talk, Recorder() if keep else None)
     except WebSocketDisconnect:
@@ -254,6 +269,7 @@ async def phone_call(socket: WebSocket, service: Service) -> None:
             await socket.close(4429 if str(error) == "429" else 1013)
             return
         talk = Conversation(core, call, "hi", service.brain(), agreed=False, caller=number)
+        talk.limits = service.limits
         talk.channel = "PSTN"
         await _talk(PhoneLine(socket, start), service, talk, None)
     except WebSocketDisconnect:
@@ -327,9 +343,12 @@ def create_app(service: Service | None = None) -> FastAPI:
         )
         if phone_key and len(phone_key) < 32:
             raise ValueError("JNN_PHONE_STREAM_KEY is too short")
+        if settings.sure_low > settings.sure_high:
+            raise ValueError("JNN_SURE_LOW must not be above JNN_SURE_HIGH")
+        limits = Limits(settings.sure_high, settings.sure_low)
         service = Service(
             core, model, speech, speech, settings.allowed_origins, settings.neha_most_calls,
-            listener, phone_key,
+            listener, phone_key, limits,
         )  # fmt: skip
     running = service
 

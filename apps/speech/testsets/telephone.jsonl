@@ -1,0 +1,8 @@
+{"text": "मानसरोवर में नाली भर गई है", "say": "मानसरोवर में नाली भर गई है।", "phone": true, "entities": [{"kind": "place", "forms": ["मानसरोवर", "mansarovar"]}]}
+{"text": "पानी दो दिन से नहीं आ रहा है", "say": "पानी दो दिन से नहीं आ रहा है।", "phone": true}
+{"text": "वार्ड नंबर बहत्तर", "say": "वार्ड नंबर बहत्तर", "phone": true, "entities": [{"kind": "ward", "forms": ["72", "बहत्तर"]}]}
+{"text": "वार्ड नंबर इकतीस", "say": "वार्ड नंबर इकतीस", "phone": true, "entities": [{"kind": "ward", "forms": ["31", "इकतीस"]}]}
+{"text": "हाँ जी सही है", "say": "हाँ जी, सही है।", "phone": true, "entities": [{"kind": "other", "forms": ["हाँ", "हां"]}]}
+{"text": "मेरा नंबर नौ आठ सात छह पाँच चार तीन दो एक शून्य है", "say": "मेरा नंबर नौ आठ सात छह पाँच चार तीन दो एक शून्य है।", "phone": true, "entities": [{"kind": "mobile", "forms": ["9876543210", "नौ आठ सात छह पाँच चार तीन दो एक शून्य"]}]}
+{"text": "ward number seventy two", "say": "Ward number seventy two", "voice": "af_heart", "language": "en", "phone": true, "entities": [{"kind": "ward", "forms": ["72", "seventy two"]}]}
+{"text": "the street light near my house is off", "say": "The street light near my house is off.", "voice": "af_heart", "language": "en", "phone": true}

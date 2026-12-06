@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
 from speech import measure, wav
-from speech.ears import Whisper, clean, once, repeats
+from speech.ears import Hearing, Whisper, clean, compression, once, repeats, word_chances
 from speech.main import create_app
 from speech.models import MODELS
 from speech.settings import Settings
@@ -25,9 +25,9 @@ class Ear:
     def __init__(self) -> None:
         self.heard: list[tuple[int, str]] = []
 
-    def hear(self, sound: wav.Sound, language: str) -> str:
+    def listen(self, sound: wav.Sound, language: str) -> Hearing:
         self.heard.append((len(sound), language))
-        return "वार्ड बहत्तर"
+        return Hearing("वार्ड बहत्तर", -0.2, 0.01, 1.1, [("वार्ड", 0.9), ("बहत्तर", 0.7)])
 
 
 class Mouth:
@@ -52,6 +52,22 @@ def test_hearing() -> None:
     assert answer.json() == {"text": "वार्ड बहत्तर"}
     assert send(http, wav.write(TONE)).status_code == 200
     assert ear.heard == [(32_000, "en"), (16_000, "hi")]
+
+
+def test_hearing_says_how_sure_it_is() -> None:
+    http, _ = client()
+    answer = send(http, wav.write(TONE), response_format="verbose_json").json()
+    assert answer["text"] == "वार्ड बहत्तर" and answer["language"] == "hi"
+    assert answer["segments"] == [
+        {
+            "text": "वार्ड बहत्तर",
+            "avg_logprob": -0.2,
+            "no_speech_prob": 0.01,
+            "compression_ratio": 1.1,
+        }
+    ]
+    assert answer["words"][1] == {"word": "बहत्तर", "probability": 0.7}
+    assert send(http, wav.write(TONE), response_format="srt").status_code == 422
 
 
 def test_speaking() -> None:
@@ -214,3 +230,29 @@ def test_counting_wrong_words() -> None:
 )
 def test_one_copy_is_kept(said: str, words: str) -> None:
     assert once(said) == words
+
+
+class Pieces:
+    """Token 0 is " वार्ड", 1 is " बह", 2 is "त्तर"."""
+
+    TEXT = (" वार्ड", " बह", "त्तर")
+
+    def decode(self, ids: list[int]) -> str:
+        return "".join(self.TEXT[i] for i in ids)
+
+
+def test_each_word_gets_a_chance() -> None:
+    sure, unsure = [9.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+    words = word_chances(Pieces(), [0, 1, 2], [[sure, [0.0, 9.0, 0.0], unsure]])
+    assert [w for w, _ in words] == ["वार्ड", "बहत्तर"]
+    assert words[0][1] > 0.99 and abs(words[1][1] - 1 / 3) < 0.01  # the least sure piece
+    assert word_chances(Pieces(), [0, 1], None) == []
+    assert word_chances(Pieces(), [0, 1], [[sure]]) == []
+
+
+def test_listening_gives_whispers_own_certainty() -> None:
+    heard = whisper(FakeWhisper(loops=False)).listen(TONE, "hi")
+    assert heard.text == "हाँ" and heard.avg_logprob == pytest.approx(-0.075)
+    assert heard.no_speech_prob == 0.0 and heard.words == []
+    assert whisper(FakeWhisper(loops=False), speech=False).listen(TONE, "hi").no_speech_prob == 1
+    assert compression("") == 1.0 and compression("नहीं गलत है, " * 10) > 2.4

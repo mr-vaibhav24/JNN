@@ -8,11 +8,13 @@ import io
 import logging
 import re
 import wave
+from typing import Any
 
 import httpx
 
 from agent.llm import checked
 from agent.neha import SAY
+from agent.sure import Signals
 from agent.tools import Language
 from agent.turns import RATE
 
@@ -60,6 +62,24 @@ def from_wav(data: bytes) -> bytes:
         raise SpeechError("not a WAV file") from None
 
 
+def signals_of(found: dict[str, Any]) -> Signals | None:
+    """None if the server does not say how sure it is (an older or another speech server)."""
+    segments = found.get("segments")
+    if not isinstance(segments, list) or not segments:
+        return None
+    try:
+        first = segments[0]  # Neha sends one short piece, so there is one
+        words = tuple(float(w["probability"]) for w in found.get("words") or [])
+        return Signals(
+            float(min(s["avg_logprob"] for s in segments)),
+            float(max(s["no_speech_prob"] for s in segments)),
+            float(first["compression_ratio"]),
+            words,
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 class SpeechServer:
     """Neha's ears and voice."""
 
@@ -72,6 +92,10 @@ class SpeechServer:
         self._free.set()
 
     async def hear(self, sound: bytes, language: Language) -> str:
+        return (await self.listen(sound, language))[0]
+
+    async def listen(self, sound: bytes, language: Language) -> tuple[str, Signals | None]:
+        """The words, and how sure the ears were of them (JNN-054)."""
         self._callers += 1
         self._free.clear()
         try:
@@ -79,11 +103,12 @@ class SpeechServer:
                 f"{self._url}/v1/audio/transcriptions",
                 headers=self._headers,
                 files={"file": ("call.wav", to_wav(sound), "audio/wav")},
-                data={"language": language},
+                data={"language": language, "response_format": "verbose_json"},
             )
             if not answer.is_success:
                 raise SpeechError(f"status {answer.status_code}")
-            return str(answer.json()["text"])
+            found = answer.json()
+            return str(found["text"]), signals_of(found)
         except httpx.HTTPError as error:
             raise SpeechError(type(error).__name__) from None
         except (KeyError, TypeError, ValueError):
