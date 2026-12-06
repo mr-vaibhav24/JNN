@@ -298,7 +298,7 @@ def test_both_listeners_hear_and_their_agreement_is_given() -> None:
     http = TestClient(create_app(settings, main, Mouth(), trial))
     found = send(http, wav.write(TONE), ears="both", response_format="verbose_json").json()
     assert found["text"] == "वार्ड बहत्तर" and found["words"][1]["word"] == "बहत्तर"  # the main one
-    assert found["agreement"] == 0.5  # one word of two differs
+    assert found["agreement"] == 0.667  # 72 and 62: one of three pieces (ward, 7 or 6, 2) differs
     assert found["second_text"] == "वार्ड बासठ"
     assert len(main.heard) == 1 and len(trial.heard) == 1
     plain = send(http, wav.write(TONE)).json()
@@ -309,6 +309,17 @@ def test_agreement_does_not_care_which_letters_english_words_are_in() -> None:
     assert agreement("मेरे घर के पास street light off है", "मेरे घर के पास स्ट्रीट लाइट ऑफ है") == 1
     assert agreement("", "") == 1
     assert agreement("हाँ", "नहीं") == 0
+
+
+def test_agreement_does_not_care_if_numbers_are_in_words_or_digits() -> None:
+    assert agreement("वार्ड बासठ में लाइट", "वार्ड 62 में लाइट") == 1
+    assert agreement("नंबर नौ आठ सात छह पांच चार तीन दो एक शून्य", "नंबर 98765 43210") == 1
+    assert agreement("ward seventy two", "वार्ड बहत्तर") == 1
+    assert agreement("ward सेवेंटी टू", "ward 72") == 1
+    assert agreement("double nine", "99") == agreement("अड़तीस", "३८") == 1
+    # a wrong digit still counts, once for each wrong digit
+    assert agreement("नंबर 98765 43210", "नंबर 98765 43211") == pytest.approx(10 / 11)
+    assert agreement("वार्ड बासठ", "वार्ड बावन") == pytest.approx(2 / 3)
 
 
 def test_a_telephone_file_has_8000_numbers_a_second() -> None:

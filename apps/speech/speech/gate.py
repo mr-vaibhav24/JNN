@@ -21,6 +21,7 @@ from dataclasses import asdict, astuple, dataclass, field
 from pathlib import Path
 
 from speech.mixed import english_letters
+from speech.numbers import as_digits
 
 SETS = ("clean_hindi", "telephone", "mixed", "places")
 FOLDER = Path(__file__).parent.parent / "testsets"
@@ -102,8 +103,9 @@ def match_rate(edits: Edits) -> float:
 
 
 def agreement(one: str, other: str) -> float:
-    """How much two listeners agree, 0 to 1 (JNN-054). "street light" and "स्ट्रीट लाइट" agree."""
-    return 1.0 - match_rate(word_edits(one, other))
+    """How much two listeners agree, 0 to 1 (JNN-054). "street light" and "स्ट्रीट लाइट" agree,
+    and so do "बासठ" and "62": numbers are compared digit by digit, however they were written."""
+    return 1.0 - match_rate(align(as_digits(plain(one).split()), as_digits(plain(other).split())))
 
 
 @dataclass(frozen=True)
