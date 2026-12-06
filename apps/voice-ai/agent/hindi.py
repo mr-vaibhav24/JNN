@@ -175,12 +175,27 @@ def phone_number(text: str) -> str | None:
     return out if re.fullmatch(r"[6-9]\d{9}", out) else None
 
 
+def made_of(word: str, parts: set[str]) -> bool:
+    """True if the word is only these parts written together. On a telephone line the speech
+    model often joins short words: "हाँ जी" becomes "हाजी", "जी हाँ" becomes "जीहा"."""
+    can = [True] + [False] * len(word)
+    for end in range(1, len(word) + 1):
+        can[end] = any(
+            0 < len(p) <= end and can[end - len(p)] and word.endswith(p, 0, end) for p in parts
+        )
+    return can[-1]
+
+
+YES_PARTS = {plain(w) for w in YES}
+NO_PARTS = {plain(w) for w in NO}
+
+
 def yes_or_no(text: str) -> bool | None:
     """None if it is not clear. A "no" anywhere wins, so nothing is done by mistake."""
     words = {plain(w) for w in text.split()}
-    if words & {plain(w) for w in NO}:
+    if any(made_of(w, NO_PARTS | {plain("जी"), "ji"}) and not made_of(w, YES_PARTS) for w in words):
         return False
-    return True if words & {plain(w) for w in YES} else None
+    return True if any(made_of(w, YES_PARTS) for w in words) else None
 
 
 def ticket_code(text: str) -> str | None:

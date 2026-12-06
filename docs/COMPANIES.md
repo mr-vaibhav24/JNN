@@ -44,6 +44,9 @@ WhatsApp is tried first. If it fails, the SMS is sent. Login codes always go by 
 
    > नमस्ते, मैं नेहा, जे एन एन की कंप्यूटर आवाज़ हूँ। आपकी कुछ शिकायतें देर से चल रही हैं। कृपया जे एन एन खोलकर उन्हें जल्दी पूरा करवाएँ। धन्यवाद।
 
+   Better: use Neha's own voice, so the call sounds like Neha on the website. On the speech server's computer, in `apps/speech`, run
+   `python -m speech.say "<the words above>" greeting.wav`
+   and upload `greeting.wav` as the Greeting's recording. It is made for telephones (8 000 numbers a second, one voice, 16-bit).
 3. Fill in: `JNN_PHONE_ACCOUNT` (account SID), `JNN_PHONE_KEY` (API key), `JNN_PHONE_TOKEN` (API token), `JNN_PHONE_NUMBER` (the Exotel number) and `JNN_PHONE_FLOW` (the number of the call flow).
 4. If your account is in Mumbai, set `JNN_PHONE_HOST=api.in.exotel.com`.
 
@@ -64,6 +67,15 @@ What a caller hears: Neha says that she is a computer, says what is kept, and as
 The caller's number and all details are read back, and a complaint is saved only after a clear yes.
 
 ## 5. Try it
+
+Before the Exotel account exists, the telephone line can be tried on your own computer. With Neha, the speech server and the main server running:
+
+```
+set -a; . ./.env; set +a
+apps/voice-ai/.venv/Scripts/python scripts/phone_call_test.py --save call.wav
+```
+
+A made-up caller (a computer voice) talks to Neha in exactly Exotel's format: reports a street light in ward 72, gives an address and a name, and presses 1. It prints what Neha said, how many seconds she needed each time, and saves the whole call to listen to. A test complaint is filed.
 
 Send one message and one call to your own phone before turning them on for everyone. Nothing here has been tried with a real company yet: the tests use made-up ones.
 

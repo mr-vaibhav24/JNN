@@ -46,6 +46,9 @@ def test_every_number_word_has_one_meaning() -> None:
         ("haan ji", True), ("हाँ", True), ("Yes.", True), ("सही है", True), ("nahi", False),
         ("नहीं, गलत है", False), ("haan nahi", False), ("yes no", False), ("pata", None),
         ("कल", None), ("ok do it", True), ("not yes", False),
+        # On a telephone line short words come out joined (heard by Whisper turbo, 8 000 a second).
+        ("हाजी", True), ("जीहा, जीहा,", True), ("हांजी", True), ("haanji", True), ("नहींजी", False),
+        ("नाजी", False), ("Hi", None), ("हाथ", None), ("जी", True),
     ],
 )  # fmt: skip
 def test_yes_and_no(words: str, answer: bool | None) -> None:

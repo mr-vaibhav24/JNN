@@ -274,3 +274,15 @@ def test_a_trial_model_hears_only_when_asked() -> None:
     assert send(http, wav.write(TONE)).status_code == 200
     assert len(main.heard) == 1 and len(trial.heard) == 1
     assert send(http, wav.write(TONE), ears="other").status_code == 422
+
+
+def test_a_telephone_file_has_8000_numbers_a_second() -> None:
+    import io
+    import wave as wave_file
+
+    from speech.say import for_phone
+
+    one_second = np.zeros(16_000, dtype=np.float32)
+    with wave_file.open(io.BytesIO(for_phone(one_second))) as made:
+        assert (made.getframerate(), made.getnchannels(), made.getsampwidth()) == (8_000, 1, 2)
+        assert made.getnframes() == 8_000
