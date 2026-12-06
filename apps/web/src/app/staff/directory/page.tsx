@@ -37,7 +37,7 @@ export default function DirectoryPage() {
     <>
       <PageHead title={t.people} help={`${t.peopleHelp} ${t.viewRecorded}`} />
       <form className="flex flex-wrap gap-3 rounded-2xl border border-line bg-card p-3 shadow-soft" onSubmit={submit}>
-        <input type="search" aria-label={t.searchPeople} placeholder={t.searchPeople} className={`${control} min-w-64 flex-1`} name="query" maxLength={100} />
+        <input type="search" aria-label={t.searchPeople} placeholder={t.searchPeople} className={`${control} w-full min-w-0 flex-1 sm:min-w-64`} name="query" maxLength={100} />
         <Button kind="primary" type="submit">{t.search}</Button>
       </form>
       <ErrorNote text={error} />

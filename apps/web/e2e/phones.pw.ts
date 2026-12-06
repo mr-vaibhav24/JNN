@@ -100,6 +100,7 @@ test("any page: Hindi, dark, a drop-down, sideways and bigger letters", async ({
     await page.setViewportSize({ width, height }); // sideways, then upright with bigger letters
     for (const address of ["/", "/complain", "/track", "/call-back", "/talk-to-neha", "/wards"]) {
       await page.goto(address);
+      await page.waitForLoadState("networkidle"); // Safari reports loads stopped by leaving a page as errors
       await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, letters);
       await fits(page);
     }

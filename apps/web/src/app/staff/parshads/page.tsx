@@ -47,7 +47,7 @@ export default function ParshadsPage() {
           </KpiRow>
           {editing ? <WardForm key={editing.id} row={editing} close={() => setEditing(null)} saved={() => { setEditing(null); setAgain((n) => n + 1); }} /> : null}
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-3 text-sm shadow-soft">
-            <input type="search" aria-label={t.citySearch} placeholder={t.citySearch} className={`${control} min-w-64 flex-1`} value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input type="search" aria-label={t.citySearch} placeholder={t.citySearch} className={`${control} w-full min-w-0 flex-1 sm:min-w-64`} value={search} onChange={(e) => setSearch(e.target.value)} />
             <label className="flex min-h-11 items-center gap-2 px-1"><input type="checkbox" className="!mt-0" checked={empty} onChange={(e) => setEmpty(e.target.checked)} /> {t.onlyEmpty}</label>
           </div>
           {shown.length === 0 ? <Empty icon="badge" text={t.noData} /> : null}

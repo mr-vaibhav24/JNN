@@ -36,7 +36,7 @@ export default function WardsPage() {
       {!wards ? (error ? null : <Loading text={t.wait} />) : (
         <>
           <div className="flex flex-wrap gap-3">
-            <input type="search" aria-label={t.wardSearch} placeholder={t.wardSearch} className={`${control} min-h-13 min-w-64 flex-1`} value={search} maxLength={60} onChange={(e) => setSearch(e.target.value)} />
+            <input type="search" aria-label={t.wardSearch} placeholder={t.wardSearch} className={`${control} min-h-13 w-full min-w-0 flex-1 sm:min-w-64`} value={search} maxLength={60} onChange={(e) => setSearch(e.target.value)} />
             <select aria-label={t.zones} className={`${control} min-h-13 min-w-44`} value={zone} onChange={(e) => setZone(e.target.value)}>
               <option value="">{t.allZones}</option>
               {zones.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
