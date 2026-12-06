@@ -10,8 +10,9 @@ export const phone = devices["Pixel 7"];
 export const test = base.extend<{ noErrors: void }>({
   noErrors: [async ({ context }, use) => {
     const problems: string[] = [];
-    // Safari reports a page preload that was stopped by leaving the page as "access control checks".
-    const stopped = (m: string) => /\?_rsc=\S+ due to access control checks/.test(m);
+    // Safari reports a load of our own site stopped by leaving the page as "access control checks".
+    // Our own address cannot really fail those checks; another site's address still counts.
+    const stopped = (m: string) => /^\/localhost:3000\/\S* due to access control checks\.$/.test(m);
     context.on("weberror", (e) => { if (!stopped(e.error().message)) problems.push(e.error().message); });
     context.on("console", (m) => { if (m.text().includes("Content Security Policy")) problems.push(m.text()); });
     await use();
