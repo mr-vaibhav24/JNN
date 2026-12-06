@@ -16,7 +16,7 @@ Build and prove one thing at a time. The old "10 weeks for everything" plan is d
 | 3 | One full journey: complaint → worker → citizen | 011–016, 023, 039, 042 | Journey works from start to end |
 | 4 | Pilot in **one ward** | 017, 018, 020, 024, 036 (pilot check), 040, 041, 043, 044 | Real users succeed; official data and permission received |
 | 5 | More dashboards, chat, surveys | 008, 010, 019, 021, 022, 025–027 | Pilot problems fixed |
-| 6 | Neha voice | 028–035 | Licences, consent and voice tests pass |
+| 6 | Neha voice | 028–035, 053–057 | Licences, consent and voice tests pass |
 | 7 | Full security, load test and launch | 036, 037 | No serious problem is open |
 
 The owner dropped `JNN-003` (OmniRoute) on 4 December 2026. The "Phase" headings below only group tickets; **this table sets the order**.
@@ -40,6 +40,11 @@ The owner dropped `JNN-003` (OmniRoute) on 4 December 2026. The "Phase" headings
 | `JNN-050` | Worker pages: three task groups, bottom menu, account | **Claude** | P0 | `JNN-015` | `DONE` | All work can be done with one hand on a phone. |
 | `JNN-051` | Try every citizen and worker page on real phones | **Project owner** | P0 | `JNN-013`, `JNN-015` | `BACKLOG` | Every step in `docs/OWNER.md`, section 3, works on an Android phone and an iPhone. |
 | `JNN-052` | Pink City look for the whole website | **Claude** | P0 | `JNN-046` | `DONE` | Every page has the new look. The complaint form has four short steps. Drop-down lists, question boxes and scrollbars match. Works on a phone, on a computer, in Hindi and in dark mode. The rules are in `docs/DESIGN.md`. |
+| `JNN-053` | Neha hears mixed Hindi and English better: two listeners and a list of place names | **Claude** | P1 | `JNN-029` | `BACKLOG` | A second listener (IndicConformer) runs next to Faster-Whisper. Ward and locality names are given to both. One writing rule for mixed sentences (Hindi words in Hindi letters, English words in English letters) is written down and used everywhere. Fewer wrong place names than today on the same test sounds. |
+| `JNN-054` | Neha knows how sure she is: a confidence score and reading back | **Claude** | P1 | `JNN-053` | `BACKLOG` | Each sentence gets a score from 0 to 1, made from the listeners' own certainty, whether the two listeners agree and whether the place is in the list. The score is checked against corrected calls, so 0.8 is right about 8 times in 10. Middle score: Neha reads it back and waits for a yes. Low score: she asks once more, then the call goes to the check list. |
+| `JNN-055` | Check list for unsure calls in the voice lab | **Claude** | P1 | `JNN-054`, `JNN-035` | `BACKLOG` | Unsure calls, calls where the two listeners disagree most, and a random 2 to 5 of 100 sure calls go to a list in `/dev/voice-lab`. The checker hears the sound, sees both texts with unsure words marked, and corrects them. Only calls with the caller's consent. Personal details are removed before training. |
+| `JNN-056` | Fixed test sounds and a gate before any new speech model | **Claude** | P1 | `JNN-053` | `BACKLOG` | Four fixed test sets that are never used for training: clear Hindi, telephone sound, much mixing, place names. A new model may not be worse on any of them, and wrong place and number words count most. It first runs in the shadow, then for 5 to 10 of 100 calls, and can be switched back at once. An alert when the scores suddenly change. |
+| `JNN-057` | Learn from corrected calls: training and a fixer for mistakes | **Claude** | P2 | `JNN-055`, `JNN-056` | `BACKLOG` | From checked calls: train Whisper with LoRA, a small fixer model (IndicBART or mT5) that reads the top 5 guesses, and a small word model for complaints. The fixer never changes numbers, and a place name must be in the list. All run on our own computers. A new version is used only after the gate in `JNN-056`. Try Piper as a second voice. Needs real calls with consent and a graphics card. |
 
 ---
 

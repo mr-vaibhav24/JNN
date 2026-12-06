@@ -9,7 +9,7 @@
 - **Project Name:** Jaipur Nagar Nigam (JNN) — Civic Grievance & AI Voice Redressal Platform
 - **Current Stage:** everything that can be built without the owner is built; the one-ward pilot waits for the owner
 - **Active Goal (`/goal`):** the owner's list in `docs/OWNER.md`
-- **Completion Progress:** `37 / 51 tickets` done, 3 ready for checking, 9 in progress, 2 not started. `JNN-003` was dropped and is not counted. The list is in `ROADMAP.md`; do not repeat it here.
+- **Completion Progress:** `37 / 56 tickets` done, 3 ready for checking, 9 in progress, 7 not started. `JNN-003` was dropped and is not counted. The list is in `ROADMAP.md`; do not repeat it here.
 
 ---
 
@@ -145,3 +145,9 @@
 - **New tests:** words must be easy to read in light and dark; the four steps keep everything that was typed; "no" in the question box changes nothing.
 - **Tried with a stand-in server:** all pages on phone, tablet and computer. The page tests with the real server run on GitHub.
 - **Not tested:** a real phone (`051`), very old browsers, a person who uses a screen reader.
+
+### MoM #012 — Better hearing for Hindi and English (6 Dec 2026)
+- **Decision:** Project Owner asked for a plan to make Neha hear mixed Hindi and English much better, and to learn from real calls. The owner then asked for tickets.
+- **New tickets:** `053` two listeners and a place-name list; `054` confidence score and reading back; `055` check list in the voice lab; `056` fixed test sounds and a release gate; `057` training from corrected calls and a mistake fixer.
+- **Rules kept:** only calls with consent are used; personal details are removed first; nothing goes to a free public service; Neha still has only three tools and saves only after a clear yes.
+- **Needs from the owner:** real callers who agree to be recorded, and a graphics card for training.
