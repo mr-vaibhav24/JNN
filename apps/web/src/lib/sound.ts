@@ -69,3 +69,24 @@ export class CallSound {
     void this.context.close();
   }
 }
+
+/** Pieces of microphone sound as one WAV file, as the speech server reads it. */
+export function toWav(pieces: readonly Int16Array[]): Blob {
+  const count = pieces.reduce((sum, p) => sum + p.length, 0);
+  const head = new DataView(new ArrayBuffer(44));
+  const text = (at: number, words: string) => { for (let i = 0; i < words.length; i += 1) head.setUint8(at + i, words.charCodeAt(i)); };
+  text(0, "RIFF");
+  head.setUint32(4, 36 + count * 2, true);
+  text(8, "WAVE");
+  text(12, "fmt ");
+  head.setUint32(16, 16, true);
+  head.setUint16(20, 1, true); // plain numbers
+  head.setUint16(22, 1, true); // one channel
+  head.setUint32(24, RATE, true);
+  head.setUint32(28, RATE * 2, true);
+  head.setUint16(32, 2, true);
+  head.setUint16(34, 16, true);
+  text(36, "data");
+  head.setUint32(40, count * 2, true);
+  return new Blob([head.buffer, ...pieces.map((p) => p.slice().buffer)], { type: "audio/wav" });
+}

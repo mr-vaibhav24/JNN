@@ -26,6 +26,7 @@ test("a page opens at once in the chosen language", async ({ page }) => {
 
 test("public pages: services, wards, news, help and a wrong address", async ({ page }) => {
   await page.goto("/services");
+  await page.getByRole("button", { name: /Garden and park/ }).click(); // its problems show at once
   await page.getByRole("link", { name: "Report this: Garden and park" }).click();
   await expect(page.getByRole("radio", { name: "Garden and park", exact: true })).toBeChecked();
   await page.goto("/wards");

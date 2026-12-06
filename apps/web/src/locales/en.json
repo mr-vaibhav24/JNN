@@ -494,7 +494,7 @@
   "action_LAB_OPENED": "Opened the voice lab",
   "action_LAB_EXPORTED": "Downloaded training words",
   "servicesTitle": "Problems we solve",
-  "servicesHelp": "Choose your problem. The planned time is a goal, not a promise.",
+  "servicesHelp": "Choose a service to see its problems. The planned time is a goal, not a promise.",
   "plannedTime": "Planned time",
   "hoursDayNight": "hours, day and night",
   "hoursWork": "working hours",
@@ -649,5 +649,9 @@
   "nehaOff": "Neha is resting for now",
   "nehaOffText": "Calls with Neha are switched off for a while. You can still report your problem with the form, or ask us to call you back.",
   "action_SWITCH_ON": "Switched on",
-  "action_SWITCH_OFF": "Switched off"
+  "action_SWITCH_OFF": "Switched off",
+  "servicesKinds": "kinds of problem",
+  "servicesPick": "Choose your exact problem:",
+  "servicesNotListed": "My problem is not in the list",
+  "servicesKind": "kind of problem"
 }

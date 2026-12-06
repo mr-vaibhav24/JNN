@@ -22,3 +22,7 @@ One line is one sentence:
 - `audio` instead of `say`: a WAV file in this folder. Only computer-made sound or sound from a person who agreed in writing. **Never a real caller's voice in Git.**
 
 The rule for writing mixed sentences (Hindi words in Hindi letters, English words in English letters) comes from `JNN-053`.
+
+## Results
+
+`python -m speech.gate run <model> testsets/results/<model>.json` writes one file per hearing model into `results/`. The developer page `/dev/voice-test` shows them side by side, next to a place to hear Neha's voice and to test her hearing with your own voice. Only scores are kept there, never sound or text.

@@ -56,9 +56,13 @@ function ComplainForm({ again }: { again: () => void }) {
       (c) => {
         if (!active) return;
         setCatalog(c);
-        // The address may name the kind of problem: /complain#type-3
-        const asked = Number(/^#type-(\d+)$/.exec(window.location.hash)?.[1]);
-        if (c.categories.some((x) => x.id === asked && x.parent_id === null)) setChosen((old) => (old.length ? old : [asked]));
+        // The address may name the kind of problem, and the exact one: /complain#type-3 or #type-3-17
+        const [, kind, exact] = /^#type-(\d+)(?:-(\d+))?$/.exec(window.location.hash) ?? [];
+        const asked = Number(kind), finer = Number(exact);
+        if (c.categories.some((x) => x.id === asked && x.parent_id === null)) {
+          const path = c.categories.some((x) => x.id === finer && x.parent_id === asked) ? [asked, finer] : [asked];
+          setChosen((old) => (old.length ? old : path));
+        }
         // A ward's own page sends its number: /complain?ward=144. The ward is then already chosen.
         const ward = c.wards.find((w) => w.ward_no === Number(new URLSearchParams(window.location.search).get("ward")));
         if (ward) setSpot((old) => old ?? { ward, colony: null, place: null });

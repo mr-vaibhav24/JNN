@@ -76,7 +76,7 @@ def test_city_page_and_goals(api: TestClient) -> None:
 def test_profile_and_public_ward(api: TestClient) -> None:
     parshad = login(api, "parshad72")
     assert api.post(f"{S}/profile", headers=parshad, json={"about": "TEST about"}).is_success
-    mine = {"about": "TEST about", "photo": None, "covers": []}
+    mine: dict[str, object] = {"about": "TEST about", "photo": None, "covers": []}
     assert api.get(f"{S}/profile", headers=parshad).json() == mine
     refused = api.post(f"{S}/profile", headers=login(api, "nigam"), json={"about": "x"})
     assert refused.status_code == 403
