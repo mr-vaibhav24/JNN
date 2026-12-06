@@ -4,6 +4,7 @@
 does not pass it on. It offers exactly what Neha's three tools need, and nothing more.
 """
 
+import hashlib
 import hmac
 import json
 import re
@@ -295,10 +296,12 @@ async def call_audio(call: UUID, user: UserDep, services: ServicesDep) -> Respon
 class LabCall(BaseModel):
     id: UUID
     at: datetime
-    transcript: str
+    transcript: str  # unsure words are marked [?word]; the last line may be "REVIEW: ..."
     corrected: str | None
     usable: bool | None
     has_audio: bool
+    # Why a person should check it (JNN-055): Neha was unsure, or a random sure call.
+    check: Literal["unsure", "sample"] | None = None
 
 
 class Review(BaseModel):
@@ -312,6 +315,27 @@ LONG_NUMBER = re.compile(r"\d(?:[\s.-]?\d){4,}")  # also matches Hindi digits
 def hide_numbers(words: str) -> str:
     """Phone and complaint numbers are not needed for training."""
     return LONG_NUMBER.sub(lambda m: re.sub(r"\d", "#", m.group()), words)
+
+
+# ---------- the check list for unsure calls (JNN-055) ----------
+UNSURE_MARK = re.compile(r"\[\?([^\]\s]+)\]")  # Neha writes a word she was unsure of as [?word]
+SAMPLE = 3  # of 100 sure calls, also checked by a person, to see what the score misses
+
+
+def unmarked(transcript: str) -> str:
+    """The words as heard: without [?] marks and without Neha's REVIEW line."""
+    lines = [x for x in transcript.splitlines() if not x.startswith("REVIEW:")]
+    return UNSURE_MARK.sub(r"\1", "\n".join(lines))
+
+
+def to_check(call: UUID, transcript: str) -> Literal["unsure", "sample"] | None:
+    """Unsure calls always; and the same random 3 of 100 sure calls, chosen by the call's id."""
+    if any(x.startswith("REVIEW:") for x in transcript.splitlines()) or UNSURE_MARK.search(
+        transcript
+    ):
+        return "unsure"
+    lot = int.from_bytes(hashlib.sha256(call.bytes).digest()[:4], "big") % 100
+    return "sample" if lot < SAMPLE else None
 
 
 async def developer(db: AsyncSession) -> None:
@@ -328,7 +352,8 @@ async def lab_rows(db: AsyncSession) -> list[Any]:
             " c.audio_key IS NOT NULL AS has_audio"
             " FROM jnn.ai_calls c LEFT JOIN jnn.call_reviews r ON r.call_id = c.id"
             " WHERE c.training_consent AND c.transcript IS NOT NULL"
-            " ORDER BY r.call_id IS NOT NULL, c.created_at LIMIT 200"
+            " ORDER BY r.call_id IS NOT NULL, strpos(c.transcript, 'REVIEW:') > 0 DESC,"
+            " c.created_at LIMIT 200"
         )
     )
     return list(rows)
@@ -340,7 +365,7 @@ async def lab(user: UserDep, services: ServicesDep) -> list[LabCall]:
         await developer(db)
         rows = await lab_rows(db)
         await audit(db, "LAB_OPENED", "calls", str(len(rows)))
-    return [
+    calls = [
         LabCall(
             id=r.id,
             at=r.at,
@@ -348,9 +373,12 @@ async def lab(user: UserDep, services: ServicesDep) -> list[LabCall]:
             corrected=r.corrected,
             usable=r.usable,
             has_audio=r.has_audio,
+            check=to_check(r.id, r.transcript),
         )
         for r in rows
     ]
+    order = {"unsure": 0, "sample": 1, None: 2}  # not checked yet first, then the check list
+    return sorted(calls, key=lambda c: (c.usable is not None, order[c.check]))
 
 
 @router.get("/dev/calls/{call}/audio")
@@ -396,7 +424,8 @@ async def lab_export(user: UserDep, services: ServicesDep) -> PlainTextResponse:
         )
         lines = [
             json.dumps(
-                {"heard": hide_numbers(r.transcript), "correct": r.corrected}, ensure_ascii=False
+                {"heard": hide_numbers(unmarked(r.transcript)), "correct": r.corrected},
+                ensure_ascii=False,
             )
             for r in rows
         ]

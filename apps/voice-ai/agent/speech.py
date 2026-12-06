@@ -14,7 +14,7 @@ import httpx
 
 from agent.llm import checked
 from agent.neha import SAY
-from agent.sure import Signals
+from agent.sure import UNSURE_WORD, Signals
 from agent.tools import Language
 from agent.turns import RATE
 
@@ -69,12 +69,19 @@ def signals_of(found: dict[str, Any]) -> Signals | None:
         return None
     try:
         first = segments[0]  # Neha sends one short piece, so there is one
-        words = tuple(float(w["probability"]) for w in found.get("words") or [])
+        found_words = found.get("words") or []
+        words = tuple(float(w["probability"]) for w in found_words)
+        unsure = tuple(
+            str(w.get("word", "")).strip()
+            for w in found_words
+            if float(w["probability"]) < UNSURE_WORD and str(w.get("word", "")).strip()
+        )
         return Signals(
             float(min(s["avg_logprob"] for s in segments)),
             float(max(s["no_speech_prob"] for s in segments)),
             float(first["compression_ratio"]),
             words,
+            unsure_words=unsure,
         )
     except (KeyError, TypeError, ValueError):
         return None

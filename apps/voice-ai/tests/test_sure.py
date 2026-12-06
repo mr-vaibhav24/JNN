@@ -9,7 +9,7 @@ import pytest
 from agent.main import listen
 from agent.neha import Conversation
 from agent.speech import SpeechServer, signals_of
-from agent.sure import Calibration, Limits, Signals, calibration_error, fit, score
+from agent.sure import Calibration, Limits, Signals, calibration_error, fit, marked, score
 from tests.test_neha import FakeCore, talk
 from tests.test_speech import PIECE, Ear
 
@@ -151,9 +151,9 @@ def test_signals_from_the_speech_server() -> None:
     found = {
         "text": "ward 72",
         "segments": [{"avg_logprob": -0.3, "no_speech_prob": 0.1, "compression_ratio": 1.2}],
-        "words": [{"word": "ward", "probability": 0.9}, {"word": "72", "probability": 0.6}],
+        "words": [{"word": "ward", "probability": 0.9}, {"word": "72", "probability": 0.4}],
     }
-    assert signals_of(found) == Signals(-0.3, 0.1, 1.2, (0.9, 0.6))
+    assert signals_of(found) == Signals(-0.3, 0.1, 1.2, (0.9, 0.4), unsure_words=("72",))
     assert signals_of({"text": "x"}) is None
     assert signals_of({"text": "x", "segments": [{"avg_logprob": "x"}]}) is None
 
@@ -167,4 +167,14 @@ def test_signals_from_the_speech_server() -> None:
             return await listen(server, PIECE, "en"), await listen(Ear("light"), PIECE, "en")
 
     heard, plain = asyncio.run(work())
-    assert heard == ("ward 72", Signals(-0.3, 0.1, 1.2, (0.9, 0.6))) and plain == ("light", None)
+    assert heard == ("ward 72", signals_of(found)) and plain == ("light", None)
+
+
+# ---------- unsure words are marked for the check list (JNN-055) ----------
+def test_unsure_words_are_marked_in_the_transcript() -> None:
+    assert marked("वार्ड नंबर बासठ।", ["बासठ"]) == "वार्ड नंबर [?बासठ।]"
+    assert marked("ward 72", []) == "ward 72"
+    conversation = talk(FakeCore())
+    unsure = Signals(-0.1, 0.0, 1.0, (0.9, 0.3), unsure_words=("72",))
+    hear(conversation, ("ward 72", unsure))
+    assert "CALLER: ward [?72]" in conversation.transcript()

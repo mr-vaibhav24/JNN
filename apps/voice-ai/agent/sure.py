@@ -30,6 +30,7 @@ WEIGHTS: dict[str, float] = {
     "listeners_agree": 3.0,  # times (agreement - 0.5); unused until JNN-053
 }
 REPEATS = 2.4  # the same limit as the speech server's
+UNSURE_WORD = 0.5  # a word heard with a smaller chance is marked [?word] in the transcript
 
 # The two limits. They can be changed with JNN_SURE_HIGH and JNN_SURE_LOW.
 HIGH = 0.8
@@ -61,6 +62,7 @@ class Signals:
     compression_ratio: float = 1.0
     words: tuple[float, ...] = ()  # each word's chance, 0..1
     listeners_agree: float | None = None  # 0..1, from a second listener (JNN-053)
+    unsure_words: tuple[str, ...] = ()  # words the ears were not sure of, marked for the check list
 
 
 @dataclass(frozen=True)
@@ -155,3 +157,11 @@ class Doubts:
         if not self.review:
             return None
         return f"REVIEW: unsure hearing, {self.unsure_turns} turns, lowest {self.lowest or 0:.2f}"
+
+
+def marked(words: str, unsure: Iterable[str]) -> str:
+    """The caller's words with unsure words marked, so the checker sees them: "वार्ड [?बासठ]"."""
+    doubt = {w.strip(".,?!।").lower() for w in unsure if w.strip(".,?!।")}
+    if not doubt:
+        return words
+    return " ".join(f"[?{w}]" if w.strip(".,?!।").lower() in doubt else w for w in words.split())

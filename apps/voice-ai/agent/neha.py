@@ -18,7 +18,7 @@ from uuid import UUID
 from pydantic import ValidationError
 
 from agent import hindi, topics
-from agent.sure import CHECK, Doubts, Limits, Signals, score
+from agent.sure import CHECK, Doubts, Limits, Signals, marked, score
 from agent.tools import (
     Channel,
     CheckStatus,
@@ -216,7 +216,7 @@ class Conversation:
         self.turns += 1
         if not words:
             return self._keep("NEHA", self.text("again"))
-        self._keep("CALLER", words)
+        self._keep("CALLER", marked(words, signals.unsure_words if signals else ()))
         if self.over or self.turns > MOST_TURNS:
             self.over = True
             return self._keep("NEHA", self.text("end"))
