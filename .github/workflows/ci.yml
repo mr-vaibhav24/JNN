@@ -71,7 +71,7 @@ jobs:
       - run: node scripts/make-env.mjs
       - run: $COMPOSE up -d --wait --wait-timeout 180
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter web exec playwright install --with-deps chromium
+      - run: pnpm --filter web exec playwright install --with-deps chromium webkit
       - run: pnpm build
       - name: Try every page in a real browser
         run: |

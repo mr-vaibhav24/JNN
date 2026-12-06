@@ -17,4 +17,10 @@ export default defineConfig({
     geolocation: { latitude: 26.89, longitude: 75.93 }, // inside made-up ward 72
     actionTimeout: 15_000,
   },
+  projects: [
+    { name: "pages", testIgnore: "phones.pw.ts" },
+    // docs/OWNER.md, section 3, on an Android phone and an iPhone (JNN-051)
+    { name: "android", testMatch: "phones.pw.ts", use: { ...devices["Pixel 7"] } },
+    { name: "iphone", testMatch: "phones.pw.ts", use: { ...devices["iPhone 14"] } },
+  ],
 });

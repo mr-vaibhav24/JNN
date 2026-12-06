@@ -91,8 +91,8 @@ export async function track(page: Page, code: string): Promise<void> {
 }
 
 /** The worker does the work on a phone. */
-export async function doWork(browser: Browser, filed: Filed): Promise<void> {
-  const context = await browser.newContext(phone);
+export async function doWork(browser: Browser, filed: Filed, device: object = phone): Promise<void> {
+  const context = await browser.newContext(device);
   const page = await context.newPage();
   await login(page, filed.worker);
   await expect(page).toHaveURL(/\/worker$/);
@@ -117,7 +117,7 @@ export function approvalLink(code: string): string {
 
 /** Citizens never see the worker's login or the secret link, so a small script reads them. */
 function helper(code: string, wanted: "link" | "worker"): string {
-  return execFileSync(path.join(api, ".venv/bin/python"), ["../../scripts/approval_link.py", code, wanted], { cwd: api, env: { ...process.env, PYTHONPATH: "." } }).toString().trim();
+  return execFileSync(path.join(api, process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python"), ["../../scripts/approval_link.py", code, wanted], { cwd: api, env: { ...process.env, PYTHONPATH: "." } }).toString().trim();
 }
 
 /** The newest code "sent" to a number. In development the server writes it to its log. */

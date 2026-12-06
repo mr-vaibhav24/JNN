@@ -54,9 +54,9 @@ export function PublicPage({ title, help, wide = false, hero, quiet = false, chi
       <p className="no-print bg-[var(--progress-bg)] px-4 py-1.5 text-center text-xs text-[var(--progress)] sm:text-sm">{t.notice}</p>
       <header className="no-print sticky top-0 z-30 border-b border-line bg-card/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2">
-          <Link href="/" aria-label={t.home} className="mr-auto flex min-h-11 items-center gap-2.5">
+          <Link href="/" aria-label={t.home} className="mr-auto flex min-h-11 min-w-0 items-center gap-2.5">
             <Logo />
-            <span className="font-display text-xl leading-none text-brand">{t.title}</span>
+            <span className="truncate font-display text-xl leading-tight text-brand">{t.title}</span>
           </Link>
           <nav aria-label={t.menu} className="hidden items-center gap-1 text-sm lg:flex">
             {top.slice(1).map((x) => (
