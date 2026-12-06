@@ -44,7 +44,7 @@ def ticket(api: TestClient, call: str, **changes: Any) -> Any:
     ward = api.post(f"{N}/ward", headers=KEY, json={"ward_no": 72}).json()[0]["ward_id"]
     body = {
         "call": call, "name": "TEST Caller", "mobile": "6988888888", "ward_id": ward,
-        "category": "LIGHT", "description": "TEST light is off", "address": "TEST street",
+        "category": "N148", "description": "TEST light is off", "address": "TEST street",
         "consent": True, "language": "hi", **changes,
     }  # fmt: skip
     return api.post(f"{N}/tickets", headers=KEY, json=body)
@@ -94,6 +94,30 @@ def test_one_call_makes_one_complaint(api: TestClient) -> None:
     assert finish(api, call, code).status_code == 409  # only once
     for bad in ({"category": "NOPE"}, {"ward_id": 999999}, {"consent": False}, {"mobile": "12"}):
         assert ticket(api, start(api, ip=uuid4().hex), **bad).status_code == 422, bad
+
+
+@pytest.mark.database
+def test_the_official_categories_come_with_their_subcategories(api: TestClient) -> None:
+    kinds = {k["code"]: k for k in api.get(f"{N}/categories", headers=KEY).json()}
+    assert len(kinds) == 34
+    cleaning = {s["code"]: s["name_en"] for s in kinds["N101"]["subcategories"]}
+    assert cleaning["N101_10"] == "Dog is dead"
+    assert sum(len(k["subcategories"]) for k in kinds.values()) == 181
+
+
+@pytest.mark.database
+def test_a_subcategory_is_kept_only_under_its_own_category(api: TestClient) -> None:
+    def sub_of(code: str) -> Any:
+        return sql(
+            "SELECT s.code FROM jnn.tickets t LEFT JOIN jnn.categories s"
+            " ON s.id = t.subcategory1_id WHERE t.ticket_code = %s",
+            code,
+        )[0][0]
+
+    right = ticket(api, start(api, ip=uuid4().hex), subcategory="N148_232").json()
+    assert sub_of(right["ticket_code"]) == "N148_232"
+    wrong = ticket(api, start(api, ip=uuid4().hex), subcategory="N101_10").json()
+    assert sub_of(wrong["ticket_code"]) is None
 
 
 @pytest.mark.database

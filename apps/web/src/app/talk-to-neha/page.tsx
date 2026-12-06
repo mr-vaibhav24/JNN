@@ -71,7 +71,6 @@ export default function TalkPage() {
   function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const recording = form.get("recording") === "on";
     const address = new URL("/voice/call", window.location.href);
     address.protocol = address.protocol === "https:" ? "wss:" : "ws:";
     const line = new WebSocket(address);
@@ -88,7 +87,7 @@ export default function TalkPage() {
     setError(null);
     setLines([]);
     setCard(null);
-    line.onopen = () => line.send(JSON.stringify({ type: "start", consent: form.get("consent") === "on", recording, training: recording && form.get("training") === "on", language: locale }));
+    line.onopen = () => line.send(JSON.stringify({ type: "start", consent: form.get("consent") === "on", recording: true, training: false, language: locale }));
     line.onmessage = (message) => {
       if (typeof message.data !== "string") {
         mine.play(message.data as ArrayBuffer, (now) => setMood(now ? "speaking" : "listening"));
@@ -154,10 +153,8 @@ export default function TalkPage() {
             </ul>
           </div>
           <form className="flex flex-col gap-4 p-5 text-sm sm:p-8" onSubmit={start}>
-            <div><h2 className="font-display text-2xl text-brand">{state === "ended" ? t.nehaAgain : t.nehaStart}</h2><p className="mt-1 text-ink-2">{t.nehaAbout}</p></div>
-            <Check name="consent" required>{t.nehaConsent}</Check>
-            <Check name="recording">{t.nehaRecording}</Check>
-            <Check name="training">{t.nehaTraining}</Check>
+            <div><h2 className="font-display text-2xl text-brand">{state === "ended" ? t.nehaAgain : t.nehaStart}</h2></div>
+            <Check name="consent" required>{t.nehaAgreeBefore} <Link className="font-medium text-rose underline" href="/talk-to-neha/policy" target="_blank">{t.nehaPolicy}</Link>{locale === "hi" ? " " : ""}{t.nehaAgreeAfter}</Check>
             <Button kind="primary" type="submit" className="min-h-14 text-base"><span className="flex items-center justify-center gap-2"><Icon name="phone" />{t.nehaCall}</span></Button>
             <p className="flex flex-wrap gap-x-6">
               <Link className="inline-flex min-h-11 items-center font-medium text-rose underline" href="/complain">{t.goComplain}</Link>

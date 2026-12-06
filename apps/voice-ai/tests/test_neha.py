@@ -10,16 +10,26 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from agent import topics
 from agent.llm import ModelServer, checked
 from agent.main import Service, create_app
-from agent.neha import Brain, Conversation, FreeTalk, Guided, ModelError, Reply, ToolCall
+from agent.neha import (
+    Brain,
+    Conversation,
+    FreeTalk,
+    Guided,
+    ModelError,
+    Reply,
+    ToolCall,
+    with_subcategory,
+)
 from agent.tools import TOOLS, Channel, CoreError, HttpCore, Language, LookupWard, NewTicket, Ward
 from agent.turns import Turns
 
 FRAME = 640  # bytes: 20 ms
 ORIGIN = {"origin": "http://localhost:3000"}
 GOOD = {
-    "name": "TEST Caller", "mobile": "9876543210", "ward_id": 7, "category": "LIGHT",
+    "name": "TEST Caller", "mobile": "9876543210", "ward_id": 7, "category": "N148",
     "description": "TEST light is off", "address": "TEST street 1",
 }  # fmt: skip
 
@@ -91,7 +101,7 @@ def talk(core: FakeCore, brain: Brain | None = None, language: Language = "en") 
 
 def free(core: FakeCore, *replies: Reply) -> tuple[Conversation, Script]:
     script = Script(*replies)
-    return talk(core, FreeTalk(script, {"LIGHT": "light"})), script
+    return talk(core, FreeTalk(script, {"N148": "street light"})), script
 
 
 def say(conversation: Conversation, *lines: str) -> list[str]:
@@ -118,11 +128,43 @@ def test_a_complaint_with_fixed_questions(language: Language) -> None:
     assert "9 8 7 6 5" in said[-1] and "72" in said[-1] and core.made == []
     assert "0 0 0 0 0 0 1" in say(conversation, "haan ji")[0]
     made = core.made[0]
-    assert (made.name, made.mobile, made.ward_id, made.category) == (
-        "TEST Caller", "9876543210", 7, "LIGHT",
+    assert (made.name, made.mobile, made.ward_id, made.category, made.subcategory) == (
+        "TEST Caller", "9876543210", 7, "N148", "N148_232",
     )  # fmt: skip
     say(conversation, "kachra bhi hai", "haan")
     assert len(core.made) == 1
+
+
+@pytest.mark.parametrize("language", ["en", "hi"])
+def test_a_clear_kind_gets_one_follow_up_question(language: Language) -> None:
+    core = FakeCore()
+    conversation = talk(core, language=language)
+    asked = say(conversation, "safai karwani hai")[0]
+    assert asked == topics.BY_NAME["cleaning"].ask[language]
+    said = say(conversation, "naali saaf karni hai", "72", "TEST street", "TEST Name", "9876543210")
+    assert "safai karwani hai. naali saaf karni hai" in said[-1]
+    say(conversation, "haan")
+    assert (core.made[0].category, core.made[0].subcategory) == ("N101", "N101_9")
+
+
+def test_an_answer_that_fits_nothing_becomes_other() -> None:
+    core = FakeCore()
+    conversation = talk(core)
+    say(conversation, "kachre ki gaadi", "kuch samajh nahi aata", "72", "TEST street")
+    say(conversation, "TEST Name", "9876543210", "yes")
+    assert (core.made[0].category, core.made[0].subcategory) == ("N113", "N113_107")
+    other = talk(core)
+    say(other, "dead", "something strange", "72", "TEST street", "TEST Name", "9876543210", "yes")
+    assert (core.made[1].category, core.made[1].subcategory) == ("N103", "N103_34")
+
+
+def test_the_model_cannot_put_a_subcategory_under_another_category() -> None:
+    wrong = NewTicket.model_validate({**GOOD, "subcategory": "N101_10"})
+    assert with_subcategory(wrong).subcategory == "N148_225"  # found again from the words
+    right = NewTicket.model_validate({**GOOD, "subcategory": "N148_232"})
+    assert with_subcategory(right).subcategory == "N148_232"
+    unknown = NewTicket.model_validate({**GOOD, "description": "TEST something else"})
+    assert with_subcategory(unknown).subcategory is None
 
 
 def test_no_means_nothing_is_saved() -> None:
@@ -286,7 +328,7 @@ def test_a_typed_call() -> None:
         ws.send_bytes(b"\x00" * 100)  # without speech models, sound is ignored
         ws.send_json({"type": "text", "words": "light off"})
         assert "ward" in ws.receive_json()["words"]
-        assert ws.receive_json()["category"] == "LIGHT"
+        assert ws.receive_json()["category"] == "N148"
         ws.send_json({"type": "stop"})
         assert ws.receive_json() == {"type": "end"}
     assert core.finished[0][0] is None and "CALLER: light off" in core.finished[0][1]

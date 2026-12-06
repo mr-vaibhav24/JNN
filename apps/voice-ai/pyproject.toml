@@ -36,6 +36,7 @@ select = ["E", "F", "I", "UP", "B", "S", "ASYNC"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101", "RUF001"]
 "agent/hindi.py" = ["E501"]
+"agent/topics.py" = ["E501"]  # spoken questions read better on one line
 
 [tool.mypy]
 strict = true

@@ -23,7 +23,8 @@ class NewTicket(Strict):
     name: str = Field(min_length=2, max_length=100)
     mobile: str = Field(pattern=r"^(\+91|0)?[6-9]\d{9}$")
     ward_id: int = Field(gt=0, lt=2**31)
-    category: str = Field(pattern=r"^[A-Z_]{2,30}$")
+    category: str = Field(pattern=r"^N\d{3}$")
+    subcategory: str | None = Field(default=None, pattern=r"^N\d{3}_\d{1,4}$")
     description: str = Field(min_length=5, max_length=1000)
     address: str = Field(min_length=3, max_length=300)
 

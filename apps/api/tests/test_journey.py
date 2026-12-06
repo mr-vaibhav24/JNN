@@ -73,7 +73,7 @@ def login(api: TestClient, name: str) -> dict[str, str]:
 
 
 def complaint(ward: int = 72, **changes: Any) -> dict[str, Any]:
-    category = sql("SELECT id FROM jnn.categories WHERE code = 'LIGHT'")[0][0]
+    category = sql("SELECT id FROM jnn.categories WHERE code = 'N148'")[0][0]
     ward_id = sql("SELECT id FROM jnn.wards WHERE ward_no = %s", ward)[0][0]
     return {
         "key": str(uuid4()),

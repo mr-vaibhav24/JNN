@@ -17,7 +17,7 @@ from uuid import UUID
 
 from pydantic import ValidationError
 
-from agent import hindi
+from agent import hindi, topics
 from agent.tools import (
     Channel,
     CheckStatus,
@@ -128,6 +128,8 @@ class Card:
     """What the caller sees being filled on the page."""
 
     category: str | None = None
+    subcategory: str | None = None
+    asking: str | None = None  # the topic whose follow-up question waits for an answer
     description: str | None = None
     ward_id: int | None = None
     ward_no: int | None = None
@@ -141,7 +143,15 @@ class Card:
             return NewTicket.model_validate(
                 {
                     k: getattr(self, k)
-                    for k in ("name", "mobile", "ward_id", "category", "description", "address")
+                    for k in (
+                        "name",
+                        "mobile",
+                        "ward_id",
+                        "category",
+                        "subcategory",
+                        "description",
+                        "address",
+                    )
                 }
             )
         except ValidationError:
@@ -280,10 +290,23 @@ class Guided:
         if card.code:
             return talk.text("already", code=hindi.spoken(card.code))
         if card.category is None:
-            card.category = hindi.category(words)
-            if card.category is None:
+            found = topics.match(words)
+            if found is None:
                 return talk.text("problem")
-            card.description = words if len(words) >= 5 else f"{words} {card.category}"
+            topic, choice = found
+            card.category = choice.category if choice else topic.category
+            card.subcategory = choice.code if choice else None
+            card.description = words if len(words) >= 5 else f"{words} {topic.name}"
+            if choice is None:  # the kind is clear, the exact problem not yet
+                card.asking = topic.name
+                return topic.ask[talk.language]
+            return talk.text("ward")
+        if card.asking is not None:
+            topic = topics.BY_NAME[card.asking]
+            card.asking, card.subcategory = None, topics.choose(topic, words)
+            if card.subcategory:
+                card.category = card.subcategory.split("_")[0]
+            card.description = f"{card.description}. {words}"[:1000]
             return talk.text("ward")
         if card.ward_id is None:
             return await self._ward(talk, words)
@@ -409,6 +432,22 @@ class FreeTalk:
                 return "use lookup_ward_by_locality first; this ward_id is not known", None
             if args.category not in self._categories:
                 return "this category does not exist", None
-            talk.card = Card(**args.model_dump(), ward_no=talk.known[args.ward_id])
+            ticket = with_subcategory(args)
+            talk.card = Card(**ticket.model_dump(), ward_no=talk.known[args.ward_id])
             return "read back to the caller; waiting for yes or no", talk.read_back()
         return "wrong tool or wrong values", None
+
+
+CATEGORIES = {t.category: t.name for t in topics.TOPICS}
+
+
+def with_subcategory(ticket: NewTicket) -> NewTicket:
+    """Keeps the model's sub-category only if it is under its category; else finds one."""
+    sub = ticket.subcategory
+    if sub is not None and sub.split("_")[0] == ticket.category:
+        return ticket
+    found = topics.match(ticket.description)
+    chosen = found[1] if found else None
+    if chosen is None or chosen.category != ticket.category:
+        return ticket.model_copy(update={"subcategory": None})
+    return ticket.model_copy(update={"subcategory": chosen.code})

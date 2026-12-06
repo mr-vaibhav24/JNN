@@ -1,0 +1,1614 @@
+{
+ "source": "https://samadhan.jaipurmc.org/ComplaintRegistrationByWebsite/AddComplaintRegistrationByWebsite",
+ "read_on": "2026-12-06",
+ "note": "Official list of the Nagar Nigam portal. 'nigam' is the portal's own number; 'portal' is its exact text. 'en' and 'hi' are tidied for JNN.",
+ "categories": [
+  {
+   "nigam": 101,
+   "code": "N101",
+   "en": "Cleaning: road, drain, small dead animal",
+   "hi": "सफ़ाई: सड़क, नाली, छोटा मृत पशु",
+   "round_the_clock": false,
+   "portal": "Safai(Road/Sewer/Nali/Small Dead Animal)",
+   "subcategories": [
+    {
+     "nigam": 1,
+     "code": "N101_1",
+     "en": "Remove garbage",
+     "hi": "कचरा हटवाना है",
+     "portal": "Garbage Remove (कचरा हटवाना है !)"
+    },
+    {
+     "nigam": 2,
+     "code": "N101_2",
+     "en": "The sweeper (jamadar) does not work",
+     "hi": "जमादार काम नहीं करता",
+     "portal": "The Jamadar does not work (जमादार काम नहीं करता !)"
+    },
+    {
+     "nigam": 3,
+     "code": "N101_3",
+     "en": "Dirty water is flowing on the road",
+     "hi": "रोड पर गन्दा पानी बह रहा है",
+     "portal": "Dirty water is flowing on the road (रोड पर गन्दा पानी बह रहा है )"
+    },
+    {
+     "nigam": 4,
+     "code": "N101_4",
+     "en": "Small animal is dead",
+     "hi": "छोटा जानवर मरा हुआ है",
+     "portal": "Small Animal is Dead (छोटा जानवर मरा हुआ है )"
+    },
+    {
+     "nigam": 5,
+     "code": "N101_5",
+     "en": "Garbage collector dumps garbage in front of the house",
+     "hi": "जमादार कचरा घर से सामने डालता है",
+     "portal": "Garbage collector dumps the garbage in front of the house. (जमादार कचरा घर से सामने डालता है )"
+    },
+    {
+     "nigam": 6,
+     "code": "N101_6",
+     "en": "Gravel is lying on the road",
+     "hi": "बजरी रोड पर पड़ी हुई है उठवाए",
+     "portal": "The gravel is lying on the road (बजरी रोड पर पड़ी हुई है उठवाए )"
+    },
+    {
+     "nigam": 7,
+     "code": "N101_7",
+     "en": "Clean a dirty street",
+     "hi": "गन्दी गली की सफाई करनी है",
+     "portal": "Cleaning dirty street (गन्दी गली की सफाई करनी है )"
+    },
+    {
+     "nigam": 8,
+     "code": "N101_8",
+     "en": "Pile of garbage",
+     "hi": "कचरे का ढेर पड़ा है",
+     "portal": "Pile of garbage (कचरे का ढेर पड़ा है)"
+    },
+    {
+     "nigam": 9,
+     "code": "N101_9",
+     "en": "Drain cleaning",
+     "hi": "नाली की सफाई करनी है",
+     "portal": "Drain cleaning (नाली की सफाई करनी है )"
+    },
+    {
+     "nigam": 10,
+     "code": "N101_10",
+     "en": "Dog is dead",
+     "hi": "कुत्ता मर गया है",
+     "portal": "Dog is dead (कुत्ता मर गया है )"
+    },
+    {
+     "nigam": 11,
+     "code": "N101_11",
+     "en": "Monkey is dead",
+     "hi": "बन्दर मर गया है",
+     "portal": "Monkey is dead (बन्दर मर गया है )"
+    },
+    {
+     "nigam": 12,
+     "code": "N101_12",
+     "en": "Pig is dead",
+     "hi": "सूअर मर गया है",
+     "portal": "Pig Mar Gaya Hai (सूअर मर गया है )"
+    },
+    {
+     "nigam": 13,
+     "code": "N101_13",
+     "en": "Cat is dead",
+     "hi": "बिल्ली मर गई है",
+     "portal": "Cat Mar Gai Hai (बिल्ली मर गई है)"
+    },
+    {
+     "nigam": 14,
+     "code": "N101_14",
+     "en": "Building material is lying on the road",
+     "hi": "बिल्डिंग मटेरियल डाल रखा है",
+     "portal": "Building Material is Lying (बिल्डिंग मटेरियल डाल रखा है )"
+    },
+    {
+     "nigam": 15,
+     "code": "N101_15",
+     "en": "Road needs cleaning",
+     "hi": "रोड की सफाई करनी है",
+     "portal": "Road Need to Be Clean (रोड की सफाई करनी है)"
+    },
+    {
+     "nigam": 16,
+     "code": "N101_16",
+     "en": "Remove debris from the road",
+     "hi": "रोड पर से मलवा हटवाना है",
+     "portal": "Removing Debris from The Road (रोड पर से मलवा हटवाना है )"
+    },
+    {
+     "nigam": 17,
+     "code": "N101_17",
+     "en": "Garbage on a vacant plot",
+     "hi": "खाली प्लाट पर कचरा पड़ा हुआ है",
+     "portal": "Garbage Lying on The Vacant Plot (खाली प्लाट पर कचरा पड़ा हुआ है)"
+    },
+    {
+     "nigam": 18,
+     "code": "N101_18",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    },
+    {
+     "nigam": 215,
+     "code": "N101_215",
+     "en": "Dustbin not cleaned",
+     "hi": "कचरा पेटी की सफाई",
+     "portal": "Dustbin Not Clean (कचरा पेटी की सफाई)"
+    },
+    {
+     "nigam": 216,
+     "code": "N101_216",
+     "en": "Open defecation",
+     "hi": "खुले में शौच",
+     "portal": "Open Defecation (खुले में शौच)"
+    },
+    {
+     "nigam": 220,
+     "code": "N101_220",
+     "en": "Yellow spot (public urination)",
+     "hi": "खुले में पेशाब करना",
+     "portal": "Yellow Spot (Public Urination) (खुले में पेशाब करना )"
+    }
+   ]
+  },
+  {
+   "nigam": 102,
+   "code": "N102",
+   "en": "Sewer, drain and road repair",
+   "hi": "सीवर, नाली और सड़क मरम्मत",
+   "round_the_clock": true,
+   "portal": "Sewer/Nali/Road Repair",
+   "subcategories": [
+    {
+     "nigam": 19,
+     "code": "N102_19",
+     "en": "Potholes in the road",
+     "hi": "रोड में गड्डे पड़े हुए है",
+     "portal": "Potholes in the road (रोड में गड्डे पड़े हुए है )"
+    },
+    {
+     "nigam": 20,
+     "code": "N102_20",
+     "en": "Repair the sewer line",
+     "hi": "सीवर लाइन रिपेयर करावे",
+     "portal": "Repair of sewer line (सीवर लाइन रिपेयर करावे)"
+    },
+    {
+     "nigam": 21,
+     "code": "N102_21",
+     "en": "Manhole or ferro cover is broken",
+     "hi": "मेन होल / फेरो कवर टूट गया है",
+     "portal": "Repair of Manhole Cover/Fero Cover (मेन होल / फेरो कवर टूट गया है)"
+    },
+    {
+     "nigam": 22,
+     "code": "N102_22",
+     "en": "Build a road",
+     "hi": "रोड़ बनवानी है",
+     "portal": "Develop Road (रोड़ बनवानी है )"
+    },
+    {
+     "nigam": 23,
+     "code": "N102_23",
+     "en": "Drain debris is lying on the road",
+     "hi": "नाले का मलबा पड़ा हुआ है",
+     "portal": "Sewer debris is lying on the road (नाले का मलबा पड़ा हुआ है )"
+    },
+    {
+     "nigam": 24,
+     "code": "N102_24",
+     "en": "Chamber lid has sunk",
+     "hi": "चैम्बर का ढक्कन दबा हुआ है",
+     "portal": "The Chamber lid is depressed (चैम्बर का ढक्कन दबा हुआ है )"
+    },
+    {
+     "nigam": 25,
+     "code": "N102_25",
+     "en": "Boring is faulty",
+     "hi": "बोरिंग ख़राब है",
+     "portal": "Boaring Repairing (बोरिंग ख़राब है )"
+    },
+    {
+     "nigam": 26,
+     "code": "N102_26",
+     "en": "Clean the big drain (nala)",
+     "hi": "नाले की सफाई करवानी है",
+     "portal": "Cleaning of nala (नाले की सफाई करवानी है )"
+    },
+    {
+     "nigam": 27,
+     "code": "N102_27",
+     "en": "Build a new park",
+     "hi": "न्यू पार्क बनवाना है",
+     "portal": "Develop New Park (न्यू पार्क बनवाना है)"
+    },
+    {
+     "nigam": 28,
+     "code": "N102_28",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    },
+    {
+     "nigam": 181,
+     "code": "N102_181",
+     "en": "Clean the chamber",
+     "hi": "चेम्बर की सफाई करवानी है",
+     "portal": "Chamber cleaning (चेम्बर की सफाई करवानी है)"
+    }
+   ]
+  },
+  {
+   "nigam": 103,
+   "code": "N103",
+   "en": "Dead animal",
+   "hi": "मृत पशु",
+   "round_the_clock": true,
+   "portal": "Dead Animal Related",
+   "subcategories": [
+    {
+     "nigam": 29,
+     "code": "N103_29",
+     "en": "Animal is dead",
+     "hi": "जानवर मर गया है",
+     "portal": "Animal is dead (जानवर मर गया है )"
+    },
+    {
+     "nigam": 30,
+     "code": "N103_30",
+     "en": "Cow is dead",
+     "hi": "गाय मर गई है",
+     "portal": "Cow is dead (गाय मर गई है )"
+    },
+    {
+     "nigam": 31,
+     "code": "N103_31",
+     "en": "Bull is dead",
+     "hi": "बैल मर गया",
+     "portal": "Bull is dead ( बैल मर गया)"
+    },
+    {
+     "nigam": 32,
+     "code": "N103_32",
+     "en": "Horse is dead",
+     "hi": "घोडा मर गया है",
+     "portal": "Horse is dead (घोडा मर गया है )"
+    },
+    {
+     "nigam": 33,
+     "code": "N103_33",
+     "en": "Calf is dead",
+     "hi": "गाय का बच्चा मर गया है",
+     "portal": "Calf is dead (गाय का बच्चा मर गया है )"
+    },
+    {
+     "nigam": 34,
+     "code": "N103_34",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 104,
+   "code": "N104",
+   "en": "Stray cattle and dairies",
+   "hi": "आवारा मवेशी और डेयरी",
+   "round_the_clock": true,
+   "portal": "Stray Cattle & Livestock Concerns",
+   "subcategories": [
+    {
+     "nigam": 35,
+     "code": "N104_35",
+     "en": "Stray cattle",
+     "hi": "आवारा मवेशियों की समस्या",
+     "portal": "Stray Cattle Concern (आवारा मवेशियों की समस्या)"
+    },
+    {
+     "nigam": 36,
+     "code": "N104_36",
+     "en": "Unauthorised dairy",
+     "hi": "अनाधिकृत डेयरी गतिविधि",
+     "portal": "Unauthorized Dairy Activity (अनाधिकृत डेयरी गतिविधि)"
+    },
+    {
+     "nigam": 37,
+     "code": "N104_37",
+     "en": "Stray or aggressive bull: help needed",
+     "hi": "आवारा / आक्रामक सांड - सहायता की आवश्यकता है",
+     "portal": "Stray / Aggressive Bull - Assistance required (आवारा / आक्रामक सांड - सहायता की आवश्यकता है)"
+    },
+    {
+     "nigam": 38,
+     "code": "N104_38",
+     "en": "Other cattle problem",
+     "hi": "अन्य मवेशी और पशुधन संबंधी मामले",
+     "portal": "Other Cattle & Livestock Concern (अन्य मवेशी और पशुधन संबंधी मामले)"
+    }
+   ]
+  },
+  {
+   "nigam": 105,
+   "code": "N105",
+   "en": "Garden and park",
+   "hi": "उद्यान और पार्क",
+   "round_the_clock": false,
+   "portal": "Garden Related",
+   "subcategories": [
+    {
+     "nigam": 39,
+     "code": "N105_39",
+     "en": "Plants in the park are not watered",
+     "hi": "पार्क में पानी नहीं दिया जाता",
+     "portal": "Plants in The Park are not Watered ( पार्क में पानी नहीं दिया जाता)"
+    },
+    {
+     "nigam": 40,
+     "code": "N105_40",
+     "en": "Park needs upkeep",
+     "hi": "पार्क का रखरखाव करे",
+     "portal": "Maintain the Park (पार्क का रखरखाव करे)"
+    },
+    {
+     "nigam": 41,
+     "code": "N105_41",
+     "en": "Footpath in the park is broken",
+     "hi": "पार्क में फूटपाथ टूट गई है",
+     "portal": "The Sidewalk in the Park is Broken ( पार्क में फूटपाथ टूट गई है)"
+    },
+    {
+     "nigam": 42,
+     "code": "N105_42",
+     "en": "Play equipment is damaged",
+     "hi": "खेल के साधन ख़राब हो चुके है",
+     "portal": "The Sports Equipment is Demaged (खेल के साधन ख़राब हो चुके है)"
+    },
+    {
+     "nigam": 43,
+     "code": "N105_43",
+     "en": "Park is not clean",
+     "hi": "पार्क में सफाई नहीं होती है",
+     "portal": "Park is not clean ( पार्क में सफाई नहीं होती है)"
+    },
+    {
+     "nigam": 44,
+     "code": "N105_44",
+     "en": "Tubewell is faulty",
+     "hi": "टूबवेल ख़राब है",
+     "portal": "Tubewell is Faulty (टूबवेल ख़राब है)"
+    },
+    {
+     "nigam": 45,
+     "code": "N105_45",
+     "en": "Trees in the park need trimming",
+     "hi": "पार्क मे पेड़ों की छटाई करवानी है",
+     "portal": "Trees trimmed in park (पार्क मे पेड़ों की छटाई करवानी है)"
+    },
+    {
+     "nigam": 46,
+     "code": "N105_46",
+     "en": "Trees have fallen",
+     "hi": "पेड़ गिर गए है",
+     "portal": "Trees have fallen (पेड़ गिर गए है)"
+    },
+    {
+     "nigam": 47,
+     "code": "N105_47",
+     "en": "Fountain is not working",
+     "hi": "फवारे ख़राब है",
+     "portal": "Fountain is not working (फवारे ख़राब है)"
+    },
+    {
+     "nigam": 48,
+     "code": "N105_48",
+     "en": "Build a new park",
+     "hi": "नया पार्क बनवाना है",
+     "portal": "Develop New Park (नया पार्क बनवाना है )"
+    },
+    {
+     "nigam": 49,
+     "code": "N105_49",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    },
+    {
+     "nigam": 151,
+     "code": "N105_151",
+     "en": "Gym equipment needs repair",
+     "hi": "जिम के उपकरण खराब है",
+     "portal": "Repair of GYM Equipment (जिम के उपकरण खराब है )"
+    }
+   ]
+  },
+  {
+   "nigam": 106,
+   "code": "N106",
+   "en": "Street light (FRT)",
+   "hi": "स्ट्रीट लाइट (FRT)",
+   "round_the_clock": false,
+   "portal": "FRT",
+   "subcategories": [
+    {
+     "nigam": 50,
+     "code": "N106_50",
+     "en": "Tube light is not working",
+     "hi": "टी एल ख़राब हो गई है",
+     "portal": "Tubelight is Out of Order (टी एल ख़राब हो गई है)"
+    },
+    {
+     "nigam": 51,
+     "code": "N106_51",
+     "en": "Sodium light is not working",
+     "hi": "सोडियम लाइट खराब है",
+     "portal": "Sodium Light is Out of Order ( सोडियम लाइट खराब है)"
+    },
+    {
+     "nigam": 52,
+     "code": "N106_52",
+     "en": "Sodium light stays on all day",
+     "hi": "सोडियम लाइट दिन में भी जलती रहती है",
+     "portal": "SL Lits Entier Day ( सोडियम लाइट दिन में भी जलती रहती है)"
+    },
+    {
+     "nigam": 53,
+     "code": "N106_53",
+     "en": "Sodium light wire is broken",
+     "hi": "सोडियम लाइट का वायर टूट गया है",
+     "portal": "SL Wire is Broken ( सोडियम लाइट का वायर टुट गया है।)"
+    },
+    {
+     "nigam": 54,
+     "code": "N106_54",
+     "en": "Illegal connection from a sodium light",
+     "hi": "सोडियम लाइट से अवैध कनेक्शन ले रखा है",
+     "portal": "Illegal Connection Has Been Taken From Sodium Light ( सोडियम लाइट से अवैध कनेक्शन ले रखा है)"
+    },
+    {
+     "nigam": 55,
+     "code": "N106_55",
+     "en": "Park lights are not working",
+     "hi": "पार्क की लाइट्स बंद है",
+     "portal": "Park Light's is Out of Order (पार्क की लाइट्स बंद है )"
+    },
+    {
+     "nigam": 56,
+     "code": "N106_56",
+     "en": "Whole street's lights are off",
+     "hi": "पूरी गली की लाइट बंद है",
+     "portal": "Entire Street Light is Off (पूरी गली की लाइट बंद है )"
+    },
+    {
+     "nigam": 57,
+     "code": "N106_57",
+     "en": "Tube light and sodium light not working",
+     "hi": "टूबलाइट एंड सोडियम लाइट ख़राब है",
+     "portal": "TL and SL is Out of Order (टूबलाइट एंड सोडियम लाइट ख़राब है)"
+    },
+    {
+     "nigam": 184,
+     "code": "N106_184",
+     "en": "A switch is needed",
+     "hi": "स्वीच लगवाना है",
+     "portal": "Need to Install Switch (स्वीच लगवाना है )"
+    },
+    {
+     "nigam": 185,
+     "code": "N106_185",
+     "en": "Light points the wrong way",
+     "hi": "लाइट का डायरैक्शन सही करवाना है",
+     "portal": "Direction of the Light Needs to be Corrected (लाइट का डायरैक्शन सही करवाना है )"
+    },
+    {
+     "nigam": 186,
+     "code": "N106_186",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 107,
+   "code": "N107",
+   "en": "Illegal construction",
+   "hi": "अवैध निर्माण",
+   "round_the_clock": false,
+   "portal": "Illegal Construction Related",
+   "subcategories": [
+    {
+     "nigam": 58,
+     "code": "N107_58",
+     "en": "Illegal construction is going on",
+     "hi": "अवैध निर्माण हो रहा है",
+     "portal": "Illegal Construction is Taking Place (अवैध निर्माण हो रहा है )"
+    },
+    {
+     "nigam": 59,
+     "code": "N107_59",
+     "en": "Basement built without permission",
+     "hi": "बिना अनुमति बेसमेंट निर्माण",
+     "portal": "Without Permission Basement Construction ( बिना अनुमति बेसमेंट निर्माण)"
+    },
+    {
+     "nigam": 60,
+     "code": "N107_60",
+     "en": "Road cut without permission",
+     "hi": "बिना परमिशन रोड कटिंग",
+     "portal": "Without Permission Road Cutting (बिना परमिशन रोड कटिंग)"
+    },
+    {
+     "nigam": 61,
+     "code": "N107_61",
+     "en": "House built without zero set-back",
+     "hi": "बिना ० सेट बैक छोडे मकान बना रहे है",
+     "portal": "Building House without Leaving Zero Set-Back (बिना ० सेट बैक छोडे मकान बना रहे है.)"
+    },
+    {
+     "nigam": 62,
+     "code": "N107_62",
+     "en": "Platform (chabutra) built on the road without permission",
+     "hi": "रोड पर बिना परमिशन के चबूतरा बना रहे है",
+     "portal": "Building Platform on the Road without Permission (रोड पर बिना परमिसन के चबूतरा बना रहे है)"
+    },
+    {
+     "nigam": 63,
+     "code": "N107_63",
+     "en": "Illegal business in a residential area",
+     "hi": "आवासीय क्षेत्र में अवैध वाणिज्यिक गतिविधियाँ",
+     "portal": "Illegal Commercial Activities In Residential Area. ( आवासीय क्षेत्र में अवैध वाणिज्यिक गतिविधियाँ)"
+    },
+    {
+     "nigam": 64,
+     "code": "N107_64",
+     "en": "Illegal complex being built",
+     "hi": "अवैध काम्प्लेक्स बना रहे है",
+     "portal": "Illegal Complex Bana Rahe Hai. (अवैध काम्प्लेक्स बना रहे है.)"
+    },
+    {
+     "nigam": 65,
+     "code": "N107_65",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 108,
+   "code": "N108",
+   "en": "Encroachment",
+   "hi": "अतिक्रमण",
+   "round_the_clock": false,
+   "portal": "Encroachment Related",
+   "subcategories": [
+    {
+     "nigam": 66,
+     "code": "N108_66",
+     "en": "Encroachment on Nagar Nigam land",
+     "hi": "नगर निगम भूमि पर अतिक्रमण",
+     "portal": "Encrochment on Muncipal Corporation Land ( नगर निगम भूमि पर अतिक्रमण)"
+    },
+    {
+     "nigam": 67,
+     "code": "N108_67",
+     "en": "Encroachment on government land",
+     "hi": "सरकारी भूमि पर अतिक्रमण",
+     "portal": "Encroachment on Goverment Land ( सरकारी भूमि पर अतिक्रमण)"
+    },
+    {
+     "nigam": 68,
+     "code": "N108_68",
+     "en": "Encroachment",
+     "hi": "अतिक्रमण",
+     "portal": "Encroachment ( अतिक्रमण)"
+    },
+    {
+     "nigam": 69,
+     "code": "N108_69",
+     "en": "Encroachment on garden land",
+     "hi": "उद्यान भूमि पर अतिक्रमण कर रखा है",
+     "portal": "Encroachment on Garden Land (उधान भूमि पर अतिक्रमण कर रखा है )"
+    },
+    {
+     "nigam": 70,
+     "code": "N108_70",
+     "en": "Remove roadside stalls and carts",
+     "hi": "रोड से थड़ी ठेले हटवाने है",
+     "portal": "Road Side Stalls and Carts Needs to be Removed (रोड से थड़ी ठेले हटवाने है)"
+    },
+    {
+     "nigam": 71,
+     "code": "N108_71",
+     "en": "Shop goods kept outside the shop",
+     "hi": "दुकान के आगे तक सामान रख रखा है",
+     "portal": "Goods has been Placed Out of the Shop ( दुकान के आगे तक सामान रख रखा है)"
+    },
+    {
+     "nigam": 72,
+     "code": "N108_72",
+     "en": "Shop set up on the road",
+     "hi": "रोड पर दुकान लगा रखी है",
+     "portal": "Shop has been Set Up on the Road ( रोड पर दुकान लगा रखी है)"
+    },
+    {
+     "nigam": 73,
+     "code": "N108_73",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 109,
+   "code": "N109",
+   "en": "New street light",
+   "hi": "नई स्ट्रीट लाइट",
+   "round_the_clock": false,
+   "portal": "New Street Light Related",
+   "subcategories": [
+    {
+     "nigam": 74,
+     "code": "N109_74",
+     "en": "Install a new LED light",
+     "hi": "नई एल इ डी लगवानी है",
+     "portal": "New LED Installion (नई एल इ डी लगवानी है)"
+    },
+    {
+     "nigam": 75,
+     "code": "N109_75",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 110,
+   "code": "N110",
+   "en": "Stray dogs, monkeys and pigs",
+   "hi": "आवारा कुत्ते, बंदर और सूअर",
+   "round_the_clock": true,
+   "portal": "Stray Animal Concerns",
+   "subcategories": [
+    {
+     "nigam": 76,
+     "code": "N110_76",
+     "en": "Stray dogs",
+     "hi": "आवारा कुत्तों से संबन्धित समस्याएं",
+     "portal": "Stray Dog Concern (आवारा कुत्तों से संबन्धित समस्याएं)"
+    },
+    {
+     "nigam": 77,
+     "code": "N110_77",
+     "en": "Monkeys",
+     "hi": "बंदरों से संबन्धित समस्याएं",
+     "portal": "Monkey Related Concern (बंदरों से संबन्धित समस्याएं)"
+    },
+    {
+     "nigam": 78,
+     "code": "N110_78",
+     "en": "Stray pigs",
+     "hi": "आवारा सूअर संबन्धित समस्याएं",
+     "portal": "Stray Pig Concern (आवारा सूअर संबन्धित समस्याएं)"
+    },
+    {
+     "nigam": 79,
+     "code": "N110_79",
+     "en": "Aggressive dog: help needed",
+     "hi": "आक्रामक कुत्ता -सहायता की आवश्यकता है",
+     "portal": "Aggressive Dog - Assistance required (आक्रामक कुत्ता -सहायता की आवश्यकता है)"
+    },
+    {
+     "nigam": 80,
+     "code": "N110_80",
+     "en": "Other stray animal problem",
+     "hi": "आवारा जानवरों संबन्धित अन्य समस्याएं",
+     "portal": "Other Stray Animal Concern (आवारा जानवरों संबन्धित अन्य समस्याएं )"
+    }
+   ]
+  },
+  {
+   "nigam": 111,
+   "code": "N111",
+   "en": "Zone and other",
+   "hi": "ज़ोन और अन्य",
+   "round_the_clock": false,
+   "portal": "Zone/Other Related",
+   "subcategories": [
+    {
+     "nigam": 81,
+     "code": "N111_81",
+     "en": "House is about to collapse",
+     "hi": "जर्जर मकान गिरने वाला है",
+     "portal": "House is about to collapse ( झरझर मकान गिरने वाला है)"
+    },
+    {
+     "nigam": 82,
+     "code": "N111_82",
+     "en": "Too much money asked for parking",
+     "hi": "पार्किंग के ज्यादा पैसे मांग रहे है",
+     "portal": "Asking more money for parking ( पार्किंग के ज्यादा पैसे मांग रहे है)"
+    },
+    {
+     "nigam": 83,
+     "code": "N111_83",
+     "en": "Remove a dairy booth",
+     "hi": "डेरी बूथ हटवाना है",
+     "portal": "Remove Dairy Booth (डेरी बूथ हटवाना है)"
+    },
+    {
+     "nigam": 84,
+     "code": "N111_84",
+     "en": "Illegal library opened",
+     "hi": "अवैध लाइब्रेरी खोल रखी है",
+     "portal": "Opened an illegal library (अवैध लाइब्रेरी खोल रखी है)"
+    },
+    {
+     "nigam": 85,
+     "code": "N111_85",
+     "en": "Goods sold in plastic polythene bags",
+     "hi": "प्लास्टिक की पोलोथिन में सामान बेचा जा रहा है",
+     "portal": "Sale of Goods in Plastic Polythine Bags (प्लास्टिक की पोलोथिन में सामान बेचा जा रहा है)"
+    },
+    {
+     "nigam": 86,
+     "code": "N111_86",
+     "en": "Illegal marriage hall",
+     "hi": "अवैध मैरिज हॉल चल रहा है",
+     "portal": "Illegal marriage hall working ( अवैध मैरिज हॉल चल रहा है)"
+    },
+    {
+     "nigam": 87,
+     "code": "N111_87",
+     "en": "Water cooler needs repair",
+     "hi": "वाटर कूलर ख़राब है",
+     "portal": "Repair Water Cooler ( वाटर कूलर खरब है)"
+    },
+    {
+     "nigam": 88,
+     "code": "N111_88",
+     "en": "Illegal hoardings being put up",
+     "hi": "अवैध होर्डिंग बोर्ड लगाए जा रहे है",
+     "portal": "Illegal hoarding boards are being put up. (अवैध होर्डिंग बोर्ड लगाए जा रहे है)"
+    },
+    {
+     "nigam": 89,
+     "code": "N111_89",
+     "en": "Colony main gate is broken",
+     "hi": "कॉलोनी का मैन गेट टूटा हुआ है",
+     "portal": "Colony Main Gate has been Broken (कॉलोनी का मैन गेट टूटा हुआ है)"
+    },
+    {
+     "nigam": 90,
+     "code": "N111_90",
+     "en": "Noise from a factory",
+     "hi": "कारखाने से ध्वनि प्रदूषण हो रहा है",
+     "portal": "Sound pollution is Generated from Factory ( कारखाने से ध्वनि प्रदुषण हो रहा है)"
+    },
+    {
+     "nigam": 91,
+     "code": "N111_91",
+     "en": "Boring or handpump at the cremation ground is faulty",
+     "hi": "श्मशान के बोरिंग / हैंडपंप खराब है",
+     "portal": "Boaring/Handpump of Cremation Ground is Out of Order ( श्मशान के बोरिंग / हैंडपंप खराब है)"
+    },
+    {
+     "nigam": 92,
+     "code": "N111_92",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 113,
+   "code": "N113",
+   "en": "Door-to-door garbage collection",
+   "hi": "घर-घर कचरा संग्रह",
+   "round_the_clock": false,
+   "portal": "Door to Door Garbage Collection",
+   "subcategories": [
+    {
+     "nigam": 104,
+     "code": "N113_104",
+     "en": "Garbage not picked up from the house",
+     "hi": "घर से कचरा नहीं उठता है",
+     "portal": "Garbage is not Picked from House ( घर से कचरा नहीं उठता है)"
+    },
+    {
+     "nigam": 105,
+     "code": "N113_105",
+     "en": "Garbage not picked up from the depot",
+     "hi": "कचरा डिपो से कचरा नहीं उठता है",
+     "portal": "Garbage is not being picked from Dipo ( कचरा डिपो से कचरा नहीं उठता है)"
+    },
+    {
+     "nigam": 106,
+     "code": "N113_106",
+     "en": "Empty the dustbin outside the colony",
+     "hi": "कॉलोनी के बाहर की डस्टबिन खाली करवानी है",
+     "portal": "Dustbin Outside of Colony Needs to be Empity ( कॉलोनी के बाहर की डस्टबिन खाली करवानी है)"
+    },
+    {
+     "nigam": 107,
+     "code": "N113_107",
+     "en": "Garbage vehicle does not come",
+     "hi": "कचरे वाली गाडी नहीं आ रही है",
+     "portal": "Garbage Vehicle is not Arriving ( कचरे वाली गाडी नहीं आ रही है)"
+    },
+    {
+     "nigam": 108,
+     "code": "N113_108",
+     "en": "Garbage vehicle does not come on time",
+     "hi": "कचरे वाली गाडी समय पर नहीं आती है",
+     "portal": "Garbage Vehicle is not Arriving On Time (कचरे वाली गाडी समय पर नहीं आती है)"
+    },
+    {
+     "nigam": 109,
+     "code": "N113_109",
+     "en": "Garbage vehicle does not play its song",
+     "hi": "कचरे वाली गाडी पर गाना नहीं बजता है",
+     "portal": "Jingle Song is not Playing on Garbage Vehicle (कचरे वाली गाडी पर गाना नहीं बजता है)"
+    },
+    {
+     "nigam": 110,
+     "code": "N113_110",
+     "en": "Garbage vehicle does not stop",
+     "hi": "कचरे की गाडी नहीं रूकती है तेजी से चली जाती है",
+     "portal": "Garbage Vehicle does not Stop. (कचरे की गाडी नहीं रूकती है तेजी से चली जाती है)"
+    },
+    {
+     "nigam": 111,
+     "code": "N113_111",
+     "en": "Helper does not come",
+     "hi": "हैल्पर नहीं आता है",
+     "portal": "Helper do not Come (हैल्पर नहीं आता है)"
+    },
+    {
+     "nigam": 112,
+     "code": "N113_112",
+     "en": "Driver asks for money",
+     "hi": "गाडी वाला पैसे मांगता है",
+     "portal": "Driver Ask for Money ( गाडी वाला पैसे मांगता है)"
+    },
+    {
+     "nigam": 113,
+     "code": "N113_113",
+     "en": "Helper does not pick up garbage",
+     "hi": "हैल्पर कचरा नहीं उठता है",
+     "portal": "Helper does not Pick Garbage (हैल्पर कचरा नहीं उठता है)"
+    },
+    {
+     "nigam": 114,
+     "code": "N113_114",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 114,
+   "code": "N114",
+   "en": "LED street light (ESCO)",
+   "hi": "एलईडी स्ट्रीट लाइट (ESCO)",
+   "round_the_clock": false,
+   "portal": "LED Light O&M Related (ESCO)",
+   "subcategories": [
+    {
+     "nigam": 115,
+     "code": "N114_115",
+     "en": "LED light is not working",
+     "hi": "एल ई डी ख़राब है",
+     "portal": "LED Light is Out of Order (एल ई डी ख़राब है)"
+    },
+    {
+     "nigam": 116,
+     "code": "N114_116",
+     "en": "LED light stays on all day",
+     "hi": "एल ई डी लाइट दिन में भी जलती रहती है",
+     "portal": "LED Light Lits Entier Day (एल ई डी लाइट दिन में भी जलती रहती है)"
+    },
+    {
+     "nigam": 117,
+     "code": "N114_117",
+     "en": "Park LED light is not working",
+     "hi": "पार्क की एल ई डी लाइट खराब है",
+     "portal": "Park LED Light is Out of Order ( पार्क की एल ई डी लाइट खराब है)"
+    },
+    {
+     "nigam": 118,
+     "code": "N114_118",
+     "en": "A switch is needed",
+     "hi": "स्विच लगवाना है",
+     "portal": "Need to Install Switch (स्विच लगवाना है)"
+    },
+    {
+     "nigam": 119,
+     "code": "N114_119",
+     "en": "LED light points the wrong way",
+     "hi": "एल ई डी लाइट का डायरेक्शन सही करवाना है",
+     "portal": "Direction of the Light Needs to be Corrected (एल ई डी लाइट का डायरेक्शन सही करवाना है)"
+    },
+    {
+     "nigam": 120,
+     "code": "N114_120",
+     "en": "Whole street's LED lights are off",
+     "hi": "पूरी गली की एल ई डी लाइट बंद है",
+     "portal": "Entire Street LED Light is Off (पूरी गली की एल ई डी लाइट बंद है)"
+    },
+    {
+     "nigam": 121,
+     "code": "N114_121",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    },
+    {
+     "nigam": 188,
+     "code": "N114_188",
+     "en": "LED light wire is broken",
+     "hi": "एल ई डी लाइट का वायर टूट गया है",
+     "portal": "LED Light Wire is Broken (एल ई डी लाइट का वायर टूट गया है)"
+    }
+   ]
+  },
+  {
+   "nigam": 116,
+   "code": "N116",
+   "en": "Sewer",
+   "hi": "सीवर",
+   "round_the_clock": true,
+   "portal": "Sewer Related",
+   "subcategories": [
+    {
+     "nigam": 130,
+     "code": "N116_130",
+     "en": "Clean the sewer line",
+     "hi": "सीवर लाइन की सफाई करवानी है",
+     "portal": "Cleaning of sewer line (सीवर लाइन की सफाई करवानी है)"
+    },
+    {
+     "nigam": 131,
+     "code": "N116_131",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 118,
+   "code": "N118",
+   "en": "House tax",
+   "hi": "गृह कर",
+   "round_the_clock": false,
+   "portal": "House Tax Section",
+   "subcategories": [
+    {
+     "nigam": 146,
+     "code": "N118_146",
+     "en": "Tax receipt not received",
+     "hi": "टैक्स की रसीद प्राप्त नहीं हुई",
+     "portal": "Tax Receipt Not Recevied (टैक्स की रसीद प्राप्त नहीं हुई)"
+    },
+    {
+     "nigam": 147,
+     "code": "N118_147",
+     "en": "Problem with tax calculation",
+     "hi": "कर गणना की समस्या",
+     "portal": "Tax Calculation Problem (कर गणना की समस्या)"
+    },
+    {
+     "nigam": 191,
+     "code": "N118_191",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य )"
+    }
+   ]
+  },
+  {
+   "nigam": 119,
+   "code": "N119",
+   "en": "Birth and death certificates",
+   "hi": "जन्म-मृत्यु प्रमाणपत्र",
+   "round_the_clock": false,
+   "portal": "Birth Death Section",
+   "subcategories": [
+    {
+     "nigam": 148,
+     "code": "N119_148",
+     "en": "Certificate not received",
+     "hi": "प्रमाणपत्र प्राप्त नहीं हुआ",
+     "portal": "Certificate Not Recevied (प्रमाणपत्र प्राप्त नहीं हुआ)"
+    },
+    {
+     "nigam": 149,
+     "code": "N119_149",
+     "en": "Add a name to a certificate",
+     "hi": "प्रमाणपत्र में नाम जोड़ें",
+     "portal": "Certificate Name Add (प्रमाणपत्र में नाम जोड़ें)"
+    },
+    {
+     "nigam": 192,
+     "code": "N119_192",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 120,
+   "code": "N120",
+   "en": "Health",
+   "hi": "स्वास्थ्य",
+   "round_the_clock": false,
+   "portal": "Health Section",
+   "subcategories": [
+    {
+     "nigam": 150,
+     "code": "N120_150",
+     "en": "Health problem",
+     "hi": "स्वास्थ्य संबन्धित",
+     "portal": "Health Related (स्वास्थ्य संबन्धित)"
+    },
+    {
+     "nigam": 193,
+     "code": "N120_193",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 122,
+   "code": "N122",
+   "en": "Planning II (patta)",
+   "hi": "योजना शाखा II (पट्टा)",
+   "round_the_clock": false,
+   "portal": "Planning Section II",
+   "subcategories": [
+    {
+     "nigam": 178,
+     "code": "N122_178",
+     "en": "Patta (land title)",
+     "hi": "पट्टा संबन्धित",
+     "portal": "Patta Related (पट्टा संबन्धित)"
+    },
+    {
+     "nigam": 179,
+     "code": "N122_179",
+     "en": "Name transfer",
+     "hi": "नाम हस्तान्तरण",
+     "portal": "Name Transfer (नाम हस्तान्तरण)"
+    },
+    {
+     "nigam": 194,
+     "code": "N122_194",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 123,
+   "code": "N123",
+   "en": "NULM (livelihood mission)",
+   "hi": "एनयूएलएम (आजीविका मिशन)",
+   "round_the_clock": false,
+   "portal": "NULM Section",
+   "subcategories": [
+    {
+     "nigam": 180,
+     "code": "N123_180",
+     "en": "NULM matter",
+     "hi": "एन यू एल एम संबन्धित",
+     "portal": "NULM Related (एन यू एल एम संबन्धित)"
+    },
+    {
+     "nigam": 195,
+     "code": "N123_195",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य )"
+    }
+   ]
+  },
+  {
+   "nigam": 125,
+   "code": "N125",
+   "en": "Revenue",
+   "hi": "राजस्व",
+   "round_the_clock": false,
+   "portal": "Revenue Section",
+   "subcategories": [
+    {
+     "nigam": 152,
+     "code": "N125_152",
+     "en": "Revenue matter",
+     "hi": "राजस्व संबन्धित",
+     "portal": "Revenue Related (राजस्व संबन्धित)"
+    },
+    {
+     "nigam": 197,
+     "code": "N125_197",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य )"
+    }
+   ]
+  },
+  {
+   "nigam": 126,
+   "code": "N126",
+   "en": "Hoardings",
+   "hi": "होर्डिंग",
+   "round_the_clock": false,
+   "portal": "Hoarding Section",
+   "subcategories": [
+    {
+     "nigam": 153,
+     "code": "N126_153",
+     "en": "Illegal hoardings being put up",
+     "hi": "अवैध होर्डिंग बोर्ड लगाये जा रहा है",
+     "portal": "Illegal Hoardings are Being Put Up (अवैध होर्डिंग बोर्ड लगाये जा रहा है)"
+    },
+    {
+     "nigam": 198,
+     "code": "N126_198",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 127,
+   "code": "N127",
+   "en": "Staff matters (Karmik)",
+   "hi": "कार्मिक",
+   "round_the_clock": false,
+   "portal": "Karmik Section",
+   "subcategories": [
+    {
+     "nigam": 160,
+     "code": "N127_160",
+     "en": "Staff matter",
+     "hi": "कार्मिक संबन्धित",
+     "portal": "Karmik Related (कार्मिक संबन्धित)"
+    },
+    {
+     "nigam": 199,
+     "code": "N127_199",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 128,
+   "code": "N128",
+   "en": "Licences",
+   "hi": "लाइसेंस",
+   "round_the_clock": false,
+   "portal": "Licence Section",
+   "subcategories": [
+    {
+     "nigam": 154,
+     "code": "N128_154",
+     "en": "Illegal mobile tower being put up",
+     "hi": "अवैध मोबाइल टावर लगाया जा रहा है",
+     "portal": "Illegal Mobile Tower are Being Installed (अवैध मोबाइल टावर लगाया जा रहा है)"
+    },
+    {
+     "nigam": 162,
+     "code": "N128_162",
+     "en": "Lease deed",
+     "hi": "लीज डीड",
+     "portal": "Lease Deed (लीज डीड)"
+    },
+    {
+     "nigam": 200,
+     "code": "N128_200",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 129,
+   "code": "N129",
+   "en": "Planning I (patta)",
+   "hi": "योजना शाखा I (पट्टा)",
+   "round_the_clock": false,
+   "portal": "Planning Section I",
+   "subcategories": [
+    {
+     "nigam": 155,
+     "code": "N129_155",
+     "en": "Patta (land title)",
+     "hi": "पट्टा संबन्धित",
+     "portal": "Patta Related (पट्टा संबन्धित)"
+    },
+    {
+     "nigam": 156,
+     "code": "N129_156",
+     "en": "Name transfer",
+     "hi": "नाम हस्तान्तरण",
+     "portal": "Name Transfer (नाम हस्तान्तरण)"
+    }
+   ]
+  },
+  {
+   "nigam": 130,
+   "code": "N130",
+   "en": "Lease",
+   "hi": "लीज़",
+   "round_the_clock": false,
+   "portal": "Lease Section",
+   "subcategories": [
+    {
+     "nigam": 161,
+     "code": "N130_161",
+     "en": "Name transfer",
+     "hi": "नाम हस्तान्तरण",
+     "portal": "Name Transfer (नाम हस्तान्तरण)"
+    },
+    {
+     "nigam": 163,
+     "code": "N130_163",
+     "en": "Lease calculation",
+     "hi": "लीज गणना",
+     "portal": "Lease Calculation (लीज गणना)"
+    },
+    {
+     "nigam": 201,
+     "code": "N130_201",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 134,
+   "code": "N134",
+   "en": "Malaria and mosquitoes",
+   "hi": "मलेरिया और मच्छर",
+   "round_the_clock": false,
+   "portal": "Malaria Section",
+   "subcategories": [
+    {
+     "nigam": 165,
+     "code": "N134_165",
+     "en": "Spray medicine (anti-larva)",
+     "hi": "दवाई का छिड़काव करवाना है",
+     "portal": "Medicine have to sprinkle (दवाई का छिड़कव करवाना है )"
+    },
+    {
+     "nigam": 166,
+     "code": "N134_166",
+     "en": "Fogging needed",
+     "hi": "फोगिंग करवाना है",
+     "portal": "Fogging require (फोगिंग करवाना है)"
+    },
+    {
+     "nigam": 204,
+     "code": "N134_204",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 136,
+   "code": "N136",
+   "en": "Handpump and boring (XEN HQ)",
+   "hi": "हैंडपंप और बोरिंग (XEN मुख्यालय)",
+   "round_the_clock": false,
+   "portal": "Xen(HQ) Related",
+   "subcategories": [
+    {
+     "nigam": 175,
+     "code": "N136_175",
+     "en": "Handpump repair",
+     "hi": "हेंडपम्प रिपेयरिंग",
+     "portal": "Handpump Repair (हेंडपम्प रिपेयरिंग)"
+    },
+    {
+     "nigam": 176,
+     "code": "N136_176",
+     "en": "Boring repair",
+     "hi": "बोरिंग रिपेयरिंग",
+     "portal": "Boaring Repair (बोरिंग रिपेयरिंग)"
+    },
+    {
+     "nigam": 205,
+     "code": "N136_205",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य )"
+    }
+   ]
+  },
+  {
+   "nigam": 138,
+   "code": "N138",
+   "en": "Slaughter house and meat shops",
+   "hi": "बूचड़खाना और मीट की दुकान",
+   "round_the_clock": false,
+   "portal": "Slaughter House/Meat Shop",
+   "subcategories": [
+    {
+     "nigam": 177,
+     "code": "N138_177",
+     "en": "Illegal meat being sold",
+     "hi": "अवैध मीट बेचा जा रहा है",
+     "portal": "Sale of illegal meat (अवैध मीट बेचा जा रहा है)"
+    }
+   ]
+  },
+  {
+   "nigam": 146,
+   "code": "N146",
+   "en": "Construction and demolition waste",
+   "hi": "निर्माण और तोड़फोड़ का मलबा",
+   "round_the_clock": false,
+   "portal": "C & D Material",
+   "subcategories": [
+    {
+     "nigam": 211,
+     "code": "N146_211",
+     "en": "Gravel is lying on the road",
+     "hi": "बजरी रोड पर पड़ी है",
+     "portal": "Gravel is Lying on Road (बजरी रोड पर पड़ी है )"
+    },
+    {
+     "nigam": 212,
+     "code": "N146_212",
+     "en": "Construction material on the road",
+     "hi": "निर्माण सामग्री रोड पर पड़ी है",
+     "portal": "Construction material on road (निर्माण सामग्री रोड पर पड़ी है )"
+    },
+    {
+     "nigam": 213,
+     "code": "N146_213",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य )"
+    },
+    {
+     "nigam": 260,
+     "code": "N146_260",
+     "en": "Illegal dumping of construction and demolition waste",
+     "hi": "निर्माण एंड तोड़फोड़ के मलवे की अवैध डंपिंग",
+     "portal": "Illegal dumping of construction and demolition wast (निर्माण एंड तोड़फोड़ के मलवे की अवैध डंपिंग )"
+    }
+   ]
+  },
+  {
+   "nigam": 147,
+   "code": "N147",
+   "en": "Public toilet",
+   "hi": "सार्वजनिक शौचालय",
+   "round_the_clock": false,
+   "portal": "public Toilet Related",
+   "subcategories": [
+    {
+     "nigam": 217,
+     "code": "N147_217",
+     "en": "No electricity in the public toilet",
+     "hi": "सार्वजनिक शौचालय में लाइट की समस्या",
+     "portal": "No Electricity in Public Toilet (सार्वजनिक शौचालय में लाइट की समस्या)"
+    },
+    {
+     "nigam": 218,
+     "code": "N147_218",
+     "en": "No water in the public toilet",
+     "hi": "सार्वजनिक शौचालय में पानी की समस्या",
+     "portal": "No Water Supply in Public Toilet (सार्वजनिक शोचलाय में पानी की समस्या)"
+    },
+    {
+     "nigam": 219,
+     "code": "N147_219",
+     "en": "Public toilet needs cleaning",
+     "hi": "सार्वजनिक शौचालय की सफाई",
+     "portal": "Public Toilet Cleaning (सार्वजनिल शौचालय की सफाई)"
+    },
+    {
+     "nigam": 221,
+     "code": "N147_221",
+     "en": "Public toilet is blocked",
+     "hi": "सार्वजनिक शौचालय अवरुद्ध है",
+     "portal": "Public toilet(s) blockage (सार्वजनिक शौचालय अवरुद्ध है)"
+    }
+   ]
+  },
+  {
+   "nigam": 148,
+   "code": "N148",
+   "en": "Street light (JMC)",
+   "hi": "स्ट्रीट लाइट (नगर निगम)",
+   "round_the_clock": false,
+   "portal": "Street Light O&M JMC",
+   "subcategories": [
+    {
+     "nigam": 224,
+     "code": "N148_224",
+     "en": "Sodium light is not working",
+     "hi": "सोडियम लाइट खराब है",
+     "portal": "Sodium Light is Out of Order (सोडियम लाइट खराब है)"
+    },
+    {
+     "nigam": 225,
+     "code": "N148_225",
+     "en": "LED light is not working",
+     "hi": "एल ई डी लाइट ख़राब है",
+     "portal": "LED Light is Out of Order (एल ई डी लाइट ख़राब है)"
+    },
+    {
+     "nigam": 226,
+     "code": "N148_226",
+     "en": "Tube light is not working",
+     "hi": "ट्यूब लाइट खराब है",
+     "portal": "Tube Light is Out of Order (ट्यूब लाइट खराब है)"
+    },
+    {
+     "nigam": 227,
+     "code": "N148_227",
+     "en": "Phase wire is faulty",
+     "hi": "फेज वायर ख़राब है",
+     "portal": "Phase Wire is Faulty (फेज वायर ख़राब है)"
+    },
+    {
+     "nigam": 228,
+     "code": "N148_228",
+     "en": "Park lights are not working",
+     "hi": "पार्क की लाइट बंद है",
+     "portal": "Park Light's is Out of Order (पार्क की लाइट बंद है)"
+    },
+    {
+     "nigam": 229,
+     "code": "N148_229",
+     "en": "Light points the wrong way",
+     "hi": "लाइट का डायरेक्शन सही करना है",
+     "portal": "Direction of the Light Needs to be Correct (लाइट का डायरेक्शन सही करना है)"
+    },
+    {
+     "nigam": 230,
+     "code": "N148_230",
+     "en": "Street light stays on all day",
+     "hi": "रोड लाइट दिन में भी जल रही है",
+     "portal": "Street Light Burns Entire Day (रोड लाइट दिन में भी जल रही है)"
+    },
+    {
+     "nigam": 231,
+     "code": "N148_231",
+     "en": "Illegal connection from a street light",
+     "hi": "रोड़ लाइट से अवैध कनेक्शन ले लिया है",
+     "portal": "Illegal Connection Has Been Taken From Street Light (रोड़ लाइट से अवैध कनेक्शन ले लिया है)"
+    },
+    {
+     "nigam": 232,
+     "code": "N148_232",
+     "en": "Whole street's lights are off",
+     "hi": "पूरी गली की लाइट बंद है",
+     "portal": "Entire Street Light is Off (पूरी गली की लाइट बंद है)"
+    },
+    {
+     "nigam": 233,
+     "code": "N148_233",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 149,
+   "code": "N149",
+   "en": "Street light switch (CCMS)",
+   "hi": "स्ट्रीट लाइट स्विच (CCMS)",
+   "round_the_clock": false,
+   "portal": "CCMS (Switch Related )",
+   "subcategories": [
+    {
+     "nigam": 222,
+     "code": "N149_222",
+     "en": "Switch is faulty",
+     "hi": "स्विच खराब है",
+     "portal": "Switch is Faulty (स्विच खराब है)"
+    },
+    {
+     "nigam": 223,
+     "code": "N149_223",
+     "en": "A new switch is needed",
+     "hi": "नया स्विच लगाना है",
+     "portal": "New Switch Required (नया स्विच लगाना है)"
+    }
+   ]
+  },
+  {
+   "nigam": 158,
+   "code": "N158",
+   "en": "Smart City light",
+   "hi": "स्मार्ट सिटी लाइट",
+   "round_the_clock": false,
+   "portal": "Smart City Light",
+   "subcategories": [
+    {
+     "nigam": 257,
+     "code": "N158_257",
+     "en": "Lights are off",
+     "hi": "लाइट बंद है",
+     "portal": "Lights are off (लाइट बंद है )"
+    },
+    {
+     "nigam": 258,
+     "code": "N158_258",
+     "en": "Light wire is broken",
+     "hi": "लाइट का वायर टूटा हुआ है",
+     "portal": "Light wire is broken (लाइट का वायर टुटा हुआ है )"
+    },
+    {
+     "nigam": 259,
+     "code": "N158_259",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "other (अन्य)"
+    }
+   ]
+  },
+  {
+   "nigam": 159,
+   "code": "N159",
+   "en": "Fire",
+   "hi": "अग्निशमन",
+   "round_the_clock": true,
+   "portal": "Fire Related",
+   "subcategories": [
+    {
+     "nigam": 261,
+     "code": "N159_261",
+     "en": "Fire NOC",
+     "hi": "फायर एन ओ सी से सम्बंधित",
+     "portal": "Fire NOC Related (फायर एन ओ सी से सम्बंधित )"
+    },
+    {
+     "nigam": 262,
+     "code": "N159_262",
+     "en": "Fire equipment",
+     "hi": "फायर उपकरण से सम्बंधित",
+     "portal": "Fire Equipment Related (फायर उपकरण से सम्बंधित )"
+    },
+    {
+     "nigam": 263,
+     "code": "N159_263",
+     "en": "Other",
+     "hi": "अन्य",
+     "portal": "Other (अन्य)"
+    }
+   ]
+  }
+ ]
+}

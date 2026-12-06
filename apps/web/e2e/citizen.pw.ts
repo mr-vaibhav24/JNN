@@ -26,8 +26,8 @@ test("a page opens at once in the chosen language", async ({ page }) => {
 
 test("public pages: services, wards, news, help and a wrong address", async ({ page }) => {
   await page.goto("/services");
-  await page.getByRole("link", { name: "Report this: Tree" }).click();
-  await expect(page.getByRole("radio", { name: "Tree", exact: true })).toBeChecked();
+  await page.getByRole("link", { name: "Report this: Garden and park" }).click();
+  await expect(page.getByRole("radio", { name: "Garden and park", exact: true })).toBeChecked();
   await page.goto("/wards");
   await page.getByLabel("Ward number or name").fill("44");
   await expect(page.getByText("Wards: 1", { exact: true })).toBeVisible();
@@ -67,10 +67,10 @@ test("the complaint form goes step by step and keeps everything", async ({ page 
   const next = page.getByRole("button", { name: "Next", exact: true });
   const step = (name: string) => expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
   await page.goto("/complain");
-  await page.getByRole("radio", { name: "Garbage", exact: true }).waitFor();
+  await page.getByRole("radio", { name: "Door-to-door garbage collection", exact: true }).waitFor();
   await next.click(); // nothing is chosen yet
   await step("What is the problem?");
-  await page.getByRole("radio", { name: "Garbage", exact: true }).check();
+  await page.getByRole("radio", { name: "Door-to-door garbage collection", exact: true }).check();
   await page.locator("[name=description]").fill("TEST heap at the corner");
   await page.locator("[name=photos]").setInputFiles([picture, picture]);
   await page.getByRole("button", { name: "Remove photo 2" }).click();

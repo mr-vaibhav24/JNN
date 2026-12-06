@@ -9,7 +9,7 @@
 - **Project Name:** Jaipur Nagar Nigam (JNN) — Civic Grievance & AI Voice Redressal Platform
 - **Current Stage:** everything that can be built without the owner is built; the one-ward pilot waits for the owner
 - **Active Goal (`/goal`):** the owner's list in `docs/OWNER.md`
-- **Completion Progress:** `37 / 56 tickets` done, 3 ready for checking, 9 in progress, 7 not started. `JNN-003` was dropped and is not counted. The list is in `ROADMAP.md`; do not repeat it here.
+- **Completion Progress:** `38 / 57 tickets` done, 3 ready for checking, 9 in progress, 7 not started. `JNN-003` was dropped and is not counted. The list is in `ROADMAP.md`; do not repeat it here.
 
 ---
 
@@ -151,3 +151,9 @@
 - **New tickets:** `053` two listeners and a place-name list; `054` confidence score and reading back; `055` check list in the voice lab; `056` fixed test sounds and a release gate; `057` training from corrected calls and a mistake fixer.
 - **Rules kept:** only calls with consent are used; personal details are removed first; nothing goes to a free public service; Neha still has only three tools and saves only after a clear yes.
 - **Needs from the owner:** real callers who agree to be recorded, and a graphics card for training.
+
+### MoM #013 — Official categories and one box before a call (6 Dec 2026)
+- **Decision:** Project Owner asked to use the complaint categories of the Nagar Nigam portal, so complaints can later go to the portal, and for Neha to ask about the exact problem.
+- **Built (`JNN-058`):** 34 categories and 181 sub-categories with the portal's own numbers (`docs/CATEGORIES.md`). Neha understands the caller's words and asks one short question when only the kind is clear ("safai karwani hai").
+- **Decision:** the call page shows one box only: "I agree to the call policy". All points are on the page `/talk-to-neha/policy`.
+- **What the box covers:** the details are used for the complaint, and the sound and words of the call are kept with it, so staff can check the call. **Training Neha is off for web calls:** under the DPDP law that needs its own, separate yes, and a separate box was not wanted. So web calls do not feed the voice training (`JNN-055`, `JNN-057`) until the owner decides otherwise.

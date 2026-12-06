@@ -23,3 +23,6 @@ web.txt
 test-results/
 
 models/
+
+# Helper sessions work in their own copies here
+.claude/worktrees/

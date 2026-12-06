@@ -3,7 +3,8 @@ import type { IconName } from "@/components/icon";
 const pictures: [RegExp, IconName][] = [
   [/light|electric|lamp/i, "lamp"], [/garbage|waste|clean|sweep/i, "bin"], [/drain|sewer/i, "drain"], [/dead/i, "warning"],
   [/animal|dog|cattle|monkey/i, "paw"], [/toilet/i, "toilet"], [/park|garden/i, "bench"], [/tree/i, "tree"],
-  [/mosquito|insect/i, "bug"], [/road|pothole|footpath/i, "road"], [/water/i, "drop"], [/encroach|building|construction|wall/i, "wall"],
+  [/mosquito|insect|malaria|health/i, "bug"], [/fire/i, "warning"], [/handpump|boring/i, "drop"], [/hoarding/i, "wall"],
+  [/tax|certificate|planning|lease|licen|revenue|staff|nulm/i, "form"], [/road|pothole|footpath/i, "road"], [/water/i, "drop"], [/encroach|building|construction|wall/i, "wall"],
 ];
 
 /** The picture of a kind of problem, found from its English name. New kinds get the last one. */

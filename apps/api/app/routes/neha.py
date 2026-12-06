@@ -57,12 +57,16 @@ class Place(BaseModel):
     ward_no: int | None = Field(default=None, gt=0, lt=1000)
 
 
+CODE = r"^[A-Z0-9_]{2,30}$"
+
+
 class NehaTicket(BaseModel):
     call: UUID
     name: Annotated[str, words(2, 100)]
     mobile: Annotated[str, words(10, 20)]
     ward_id: int = Field(gt=0, lt=2**31)
-    category: str = Field(pattern=r"^[A-Z_]{2,30}$")
+    category: str = Field(pattern=CODE)
+    subcategory: str | None = Field(default=None, pattern=CODE)
     description: Annotated[str, words(5, 2000)]
     address: Annotated[str, words(3, 300)]
     consent: Literal[True]
@@ -76,10 +80,14 @@ class CallEnd(BaseModel):
     seconds: int = Field(ge=0, le=7200)
 
 
-class Category(BaseModel):
+class Sub(BaseModel):
     code: str
     name_en: str
     name_hi: str
+
+
+class Category(Sub):
+    subcategories: list[Sub] = []
 
 
 class TicketState(BaseModel):
@@ -105,11 +113,20 @@ async def categories(services: ServicesDep) -> list[Category]:
     async with session(services.engines.public) as db:
         rows = await db.execute(
             text(
-                "SELECT code, name_en, name_hi FROM jnn.categories"
-                " WHERE level = 1 AND is_active ORDER BY id"
+                "SELECT c.code, c.name_en, c.name_hi, p.code AS parent FROM jnn.categories c"
+                " LEFT JOIN jnn.categories p ON p.id = c.parent_id"
+                " WHERE c.level <= 2 AND c.is_active ORDER BY c.level, c.id"
             )
         )
-        return [Category(**r._mapping) for r in rows]
+        kinds: dict[str, Category] = {}
+        for r in rows:
+            if r.parent is None:
+                kinds[r.code] = Category(code=r.code, name_en=r.name_en, name_hi=r.name_hi)
+            elif r.parent in kinds:
+                kinds[r.parent].subcategories.append(
+                    Sub(code=r.code, name_en=r.name_en, name_hi=r.name_hi)
+                )
+        return list(kinds.values())
 
 
 @internal.post("/ward")
@@ -142,11 +159,15 @@ async def create_guest_ticket(body: NehaTicket, services: ServicesDep) -> Receip
                 # The call is also the key, so one call makes one complaint, even after a retry.
                 "SELECT jnn.submit_complaint(:call, :name, :enc, :hash, :ward,"
                 " (SELECT id FROM jnn.categories WHERE code = :category AND level = 1),"
-                " NULL, NULL, :description, NULL, :address, NULL, NULL,"
+                " (SELECT s.id FROM jnn.categories s JOIN jnn.categories p ON p.id = s.parent_id"
+                "  WHERE s.code = :subcategory AND p.code = :category AND s.level = 2),"
+                " NULL, :description, NULL, :address, NULL, NULL,"
                 " CAST(:source AS jnn.ticket_source), 'MEDIUM', false, 'test-v1', :language)"
             ),
             {
-                **body.model_dump(include={"call", "name", "category", "description", "address"}),
+                **body.model_dump(
+                    include={"call", "name", "category", "subcategory", "description", "address"}
+                ),
                 "enc": services.vault.encrypt(mobile),
                 "hash": services.vault.keyed_hash("mobile", mobile),
                 "ward": body.ward_id,

@@ -3,6 +3,8 @@
 import re
 import unicodedata
 
+from agent import topics
+
 # 0 to 99. Each word group: Devanagari first, then spellings in English letters.
 NUMBERS = [
     "शून्य जीरो ज़ीरो shunya zero", "एक ek one", "दो do two", "तीन teen tin three",
@@ -191,25 +193,10 @@ def spoken(code: str) -> str:
     return " ".join(c for c in code if c.isalnum())
 
 
-CATEGORY_WORDS = {
-    "LIGHT": "light लाइट bijli बिजली bulb बल्ब pole खंभा khamba streetlight lamp",
-    "GARBAGE": "garbage कचरा kachra kooda कूड़ा kuda trash waste गंदगी gandagi",
-    "DRAIN": "drain नाली nali sewer सीवर gutter नाला nala chamber चैंबर",
-    "ROAD": "road सड़क sadak gaddha गड्ढा gaddhe गड्ढे pothole",
-    "WATER": "water पानी pani paani leakage pipeline नल nal",
-    "DEAD": "dead मरा मृत mara mari",
-    "ANIMAL": "animal dog कुत्ता kutta kutte कुत्ते cow गाय gaay bandar बंदर cattle",
-    "PARK": "park पार्क garden बगीचा",
-    "TOILET": "toilet शौचालय shauchalay",
-    "ENCROACH": "encroachment अतिक्रमण atikraman kabja कब्जा",
-    "TREE": "tree पेड़ ped branch",
-    "MOSQUITO": "mosquito mosquitoes मच्छर machhar machar fogging",
-}
-
-
 def category(text: str) -> str | None:
-    words = {w.lower().strip(".,!?।") for w in text.split()}
-    for code, names in CATEGORY_WORDS.items():
-        if words & set(names.split()):
-            return code
-    return None
+    """The official category the words are about (see agent/topics.py)."""
+    found = topics.match(text)
+    if found is None:
+        return None
+    topic, choice = found
+    return choice.category if choice else topic.category

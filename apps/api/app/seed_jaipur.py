@@ -1,10 +1,14 @@
-"""TEST data for developers. It is NOT official: official data comes with JNN-041.
+"""TEST data for developers. Wards and people are NOT official: they come with JNN-041.
+The complaint categories are the official list of the Nagar Nigam portal.
 
 Run after migrations: python -m app.seed_jaipur
 Running it again changes nothing.
 """
 
+import json
 import os
+from pathlib import Path
+from typing import Any
 
 import psycopg
 from sqlalchemy.engine import make_url
@@ -14,97 +18,15 @@ from app.security import hash_password
 ZONES = 13
 WARDS = 150
 
-# code, English, Hindi, works day and night, sub-categories
-Sub = tuple[str, str, str]
-CATEGORIES: list[tuple[str, str, str, bool, list[Sub]]] = [
-    (
-        "LIGHT",
-        "Street light",
-        "स्ट्रीट लाइट",
-        False,
-        [("OFF", "Light is off", "लाइट बंद है"), ("WIRE", "Open wire", "खुला तार")],
-    ),
-    (
-        "GARBAGE",
-        "Garbage",
-        "कचरा",
-        False,
-        [("PICKUP", "Not collected", "कचरा नहीं उठा"), ("BIN", "Bin is full", "कचरा पात्र भरा है")],
-    ),
-    (
-        "DRAIN",
-        "Drain and sewer",
-        "नाली और सीवर",
-        True,
-        [("OVERFLOW", "Overflowing", "ओवरफ्लो"), ("COVER", "Missing cover", "ढक्कन नहीं है")],
-    ),
-    (
-        "ROAD",
-        "Road",
-        "सड़क",
-        False,
-        [("POTHOLE", "Pothole", "गड्ढा"), ("BROKEN", "Broken footpath", "टूटा फुटपाथ")],
-    ),
-    (
-        "WATER",
-        "Water",
-        "पानी",
-        True,
-        [("LEAK", "Leaking pipe", "पाइप लीक"), ("STANDING", "Standing water", "जलभराव")],
-    ),
-    (
-        "ANIMAL",
-        "Stray animals",
-        "आवारा पशु",
-        False,
-        [("CATTLE", "Cattle", "गाय-बैल"), ("DOG", "Dogs", "कुत्ते")],
-    ),
-    (
-        "DEAD",
-        "Dead animal",
-        "मृत पशु",
-        True,
-        [("SMALL", "Small animal", "छोटा पशु"), ("LARGE", "Large animal", "बड़ा पशु")],
-    ),
-    (
-        "PARK",
-        "Park",
-        "पार्क",
-        False,
-        [("CLEAN", "Not clean", "सफाई नहीं"), ("SWING", "Broken swing", "टूटा झूला")],
-    ),
-    (
-        "TOILET",
-        "Public toilet",
-        "सार्वजनिक शौचालय",
-        False,
-        [("DIRTY", "Dirty", "गंदा"), ("NOWATER", "No water", "पानी नहीं")],
-    ),
-    (
-        "ENCROACH",
-        "Encroachment",
-        "अतिक्रमण",
-        False,
-        [("ROADSIDE", "Roadside", "सड़क किनारे"), ("FOOTPATH", "Footpath", "फुटपाथ")],
-    ),
-    (
-        "TREE",
-        "Tree",
-        "पेड़",
-        False,
-        [("FALLEN", "Fallen tree", "गिरा हुआ पेड़"), ("BRANCH", "Dangerous branch", "खतरनाक डाली")],
-    ),
-    (
-        "MOSQUITO",
-        "Mosquitoes",
-        "मच्छर",
-        False,
-        [
-            ("FOGGING", "Fogging needed", "फॉगिंग चाहिए"),
-            ("LARVA", "Breeding place", "मच्छर पनप रहे हैं"),
-        ],
-    ),
-]
+# The official categories of the Nagar Nigam portal (read on 6 Dec 2026). Not TEST data.
+NIGAM_LIST = Path(__file__).parent / "data" / "nigam_categories.json"
+
+
+def nigam_categories() -> list[dict[str, Any]]:
+    data: dict[str, Any] = json.loads(NIGAM_LIST.read_text(encoding="utf-8"))
+    return list(data["categories"])
+
+
 # priority: reminder 1, reminder 2, escalate (minutes). Placeholders until the Nigam decides.
 DEADLINES = {
     "LOW": (960, 1920, 2880),
@@ -151,25 +73,25 @@ def main() -> None:
         )
         for day in range(1, 7):  # Monday to Saturday
             db.execute("INSERT INTO working_hours VALUES (%s, '09:30', '18:00')", (day,))
-        for code, en, hi, always, subs in CATEGORIES:
+        for kind in nigam_categories():
             row = db.execute(
                 "INSERT INTO categories(level, code, name_en, name_hi)"
                 " VALUES (1, %s, %s, %s) RETURNING id",
-                (code, en, hi),
+                (kind["code"], kind["en"], kind["hi"]),
             ).fetchone()
             assert row is not None  # noqa: S101 RETURNING always gives a row
-            for sub, sub_en, sub_hi in subs:
+            for sub in kind["subcategories"]:
                 db.execute(
                     "INSERT INTO categories(parent_id, level, code, name_en, name_hi)"
                     " VALUES (%s, 2, %s, %s, %s)",
-                    (row[0], f"{code}_{sub}", sub_en, sub_hi),
+                    (row[0], sub["code"], sub["en"], sub["hi"]),
                 )
             for priority, (first, second, escalate) in DEADLINES.items():
                 db.execute(
                     "INSERT INTO sla_policies(category_id, priority, reminder1_min,"
                     " reminder2_min, escalate_min, round_the_clock)"
                     " VALUES (%s, %s, %s, %s, %s, %s)",
-                    (row[0], priority, first, second, escalate, always),
+                    (row[0], priority, first, second, escalate, kind["round_the_clock"]),
                 )
 
         hashed = hash_password(password)

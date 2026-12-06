@@ -22,10 +22,10 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from pydantic import Field, SecretStr, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from agent.hindi import CATEGORY_WORDS, phone_number
+from agent.hindi import phone_number
 from agent.line import Heard, Key, Line, PhoneLine, Start, WebLine, phone_start
 from agent.llm import ModelServer
-from agent.neha import Brain, Conversation, FreeTalk, Guided, Model
+from agent.neha import CATEGORIES, Brain, Conversation, FreeTalk, Guided, Model
 from agent.record import Recorder
 from agent.speech import SpeechError, SpeechServer, sentences
 from agent.tools import Core, CoreError, HttpCore
@@ -76,7 +76,7 @@ class Service:
     def brain(self) -> Brain:
         if self.model is None:
             return Guided()
-        return FreeTalk(self.model, {code: code.lower() for code in CATEGORY_WORDS})
+        return FreeTalk(self.model, CATEGORIES)
 
     @property
     def busy(self) -> bool:

@@ -62,7 +62,6 @@ test("a survey is made, answered and closed", async ({ page, browser }) => {
 test("Neha files a complaint, and the Parshad reads the call", async ({ page }) => {
   await page.goto("/talk-to-neha");
   await page.locator("[name=consent]").check();
-  await page.locator("[name=recording]").check();
   await page.getByRole("button", { name: "Start the call" }).click();
   const say = async (words: string, next: string) => {
     await page.getByLabel("Type here").fill(words);

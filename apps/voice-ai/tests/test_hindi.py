@@ -57,8 +57,9 @@ def test_codes_and_categories() -> None:
     assert hindi.ticket_code("JNN-००००१२३") == "JNN-0000123"
     assert hindi.ticket_code("0000012") is None
     assert hindi.spoken("JNN-0000012").endswith("0 0 0 0 0 1 2")
-    assert hindi.category("gali ki light band hai") == "LIGHT"
-    assert hindi.category("कुत्ता मरा पड़ा है") == "DEAD"
+    assert hindi.category("gali ki light band hai") == "N148"
+    assert hindi.category("कुत्ता मरा पड़ा है") == "N101"  # a small dead animal: cleaning
+    assert hindi.category("gaay mar gayi") == "N103"  # a big one: dead animal
     assert hindi.category("namaste") is None
 
 

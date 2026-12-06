@@ -55,7 +55,7 @@ export type Filed = { code: string; worker: string };
 export async function file(page: Page, changes: { mobile?: string; name?: string; directory?: boolean; photo?: boolean; ward?: number } = {}): Promise<Filed> {
   await page.goto("/complain");
   const next = page.getByRole("button", { name: "Next", exact: true });
-  await page.getByRole("radio", { name: "Street light", exact: true }).check();
+  await page.getByRole("radio", { name: "Street light (JMC)", exact: true }).check();
   await page.locator("[name=description]").fill("TEST light is off");
   if (changes.photo) {
     await page.locator("[name=photos]").setInputFiles(picture);

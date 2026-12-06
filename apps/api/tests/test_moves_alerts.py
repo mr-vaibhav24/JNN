@@ -160,7 +160,7 @@ def test_duplicates_are_joined_and_the_citizen_is_told(api: TestClient) -> None:
 
 
 def test_different_problems_cannot_be_joined(api: TestClient) -> None:
-    drain = sql("SELECT id FROM jnn.categories WHERE code = 'DRAIN'")[0][0]
+    drain = sql("SELECT id FROM jnn.categories WHERE code = 'N102'")[0][0]
     one, two = ticket_row(file_one(api))[0], ticket_row(file_one(api, category_id=drain))[0]
     three = ticket_row(file_one(api, ward=44))[0]
     nigam = login(api, "nigam")
