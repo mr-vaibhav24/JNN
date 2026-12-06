@@ -85,6 +85,7 @@ services:
       JNN_SPEECH_KEY:
       JNN_VAD_MODEL: ${JNN_SPEECH_URL:+/models/silero_vad_v6.onnx}
       JNN_PHONE_STREAM_KEY:
+      JNN_SECOND_LISTENER: ${JNN_SECOND_LISTENER:-after} # off, after or live (JNN-054)
     volumes: ["../models:/models:ro"]
     depends_on: { api: { condition: service_healthy } }
     healthcheck:

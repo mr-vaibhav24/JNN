@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import httpx
 
-from agent.main import Call, Service
+from agent.main import Call, Service, Settings
 from agent.neha import Conversation, Guided
 from agent.speech import SpeechServer
 from agent.trial import LEAST, Trial, difference
@@ -57,7 +57,7 @@ class Line:
 
 
 def call_with(
-    mode: Any, fail_trial: bool = False, second: bool = False, pieces: int = 1
+    mode: Any, fail_trial: bool = False, second: Any = "off", pieces: int = 1, after: bool = False
 ) -> tuple[list[str], list[str], Service]:
     asked: list[str] = []
 
@@ -69,9 +69,17 @@ def call_with(
         asked.append(ears)
         if ears != "main" and fail_trial:
             return httpx.Response(422, json={"detail": "no_trial"})
+        if ears == "both":  # how sure, and how much the two agree
+            segment = {"avg_logprob": -0.1, "no_speech_prob": 0.01, "compression_ratio": 1.2}
+            return httpx.Response(200, json={
+                "text": "heard by both", "segments": [segment],
+                "words": [{"word": "heard", "probability": 0.9}],
+                "agreement": 0.4, "second_text": "heard by the second",
+            })  # fmt: skip
         return httpx.Response(200, json={"text": f"heard by {ears}"})
 
     heard: list[str] = []
+    transcripts: list[str] = []
 
     async def run() -> Service:
         async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as http:
@@ -84,9 +92,14 @@ def call_with(
             await asyncio.sleep(0)
             await asyncio.gather(*call._comparing)
             await call.close()
+            if after:
+                await call.hear_again()
+                transcripts.append(talk.transcript())
             return service
 
     service = asyncio.run(run())
+    if after:
+        heard.append(transcripts[0])
     return asked, heard, service
 
 
@@ -109,11 +122,35 @@ def test_a_broken_trial_model_never_stops_a_call() -> None:
 
 
 def test_both_listeners_hear_when_asked_and_neha_stops_asking_if_there_is_no_second() -> None:
-    asked, heard, _ = call_with("off", second=True)
+    asked, heard, _ = call_with("off", second="live")
     assert asked == ["both"] and heard == ["heard by both"]
-    asked, heard, service = call_with("off", fail_trial=True, second=True, pieces=2)
+    asked, heard, service = call_with("off", fail_trial=True, second="live", pieces=2)
     assert asked == ["both", "main", "main"] and heard == ["heard by main"] * 2
-    assert service.second_listener is False
+    assert service.second_listener == "off"
+
+
+def test_after_the_call_both_listeners_hear_each_piece_again() -> None:
+    asked, heard, service = call_with("off", second="after", pieces=2, after=True)
+    assert asked == ["main", "main", "both", "both"]  # nobody waited for the second one
+    transcript = heard[-1].splitlines()
+    assert [line.split(":")[0] for line in transcript[:6]] == [
+        "CALLER", "SECOND", "NEHA", "CALLER", "SECOND", "NEHA",
+    ]  # fmt: skip
+    assert transcript[1] == "SECOND: heard by the second"
+    assert "listeners agree 0.40" in transcript[-1]  # on the check list (JNN-055)
+    asked, heard, service = call_with("off", fail_trial=True, second="after", after=True)
+    assert asked == ["main", "both"] and service.second_listener == "off"
+    assert "SECOND" not in heard[-1]
+    _, heard, _ = call_with("off", second="off", after=True)
+    assert "SECOND" not in heard[-1]
+
+
+def test_the_old_true_or_false_switch_still_works() -> None:
+    def second(value: str) -> str:
+        return Settings(_env_file=None, second_listener=value).second_listener  # type: ignore[call-arg, arg-type]
+
+    assert (second("true"), second("false"), second("after")) == ("live", "off", "after")
+    assert Settings(_env_file=None).second_listener == "after"  # type: ignore[call-arg]
 
 
 def test_only_our_own_speech_server_can_have_a_trial() -> None:

@@ -15,11 +15,11 @@ import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from functools import partial
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from pydantic import Field, SecretStr, ValidationError
+from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from agent.hindi import phone_number
@@ -35,6 +35,9 @@ from agent.turns import RATE, Ears, Listener, Loudness, Silero, Turns, Voice
 
 log = logging.getLogger("uvicorn.error")
 MOST_SECONDS = 600
+MOST_AGAIN = 30  # pieces heard again after a call
+AGAIN_SECONDS = 120
+Second = Literal["off", "after", "live"]
 START_SECONDS = 15
 
 
@@ -57,12 +60,22 @@ class Settings(BaseSettings):
     sure_low: float = Field(default=LOW, ge=0, le=1)
     # How many calls a hearing model on trial hears for real (JNN-056). At most 10 of 100.
     trial_share: float = Field(default=SHARE, ge=0, le=0.1)
-    # Both listeners hear every piece; how much they agree goes into the score (JNN-053/054).
-    # The speech server needs a second listener: JNN_SPEECH_TRIAL=indic-conformer.
-    second_listener: bool = False
+    # How much the two listeners agree (JNN-053/054); the speech server needs a second listener
+    # (JNN_SPEECH_TRIAL). "after": both hear each piece again after the call, only for the check
+    # list, so nobody waits. "live": both hear every piece during the call and it goes into the
+    # score; each answer waits for the slower one. "off": one listener.
+    second_listener: Second = "after"
     vad_model: str = ""  # the Silero file; empty means she listens to loudness only
     # Telephone calls from Exotel. Empty means off. Exotel sends it as a password.
     phone_stream_key: SecretStr | None = None
+
+    @field_validator("second_listener", mode="before")
+    @classmethod
+    def _old_switch(cls, value: object) -> object:
+        """JNN_SECOND_LISTENER was true or false before "after" was added."""
+        if isinstance(value, bool) or str(value).lower() in ("true", "false", "1", "0"):
+            return "live" if str(value).lower() in ("true", "1") else "off"
+        return value
 
 
 class Service:
@@ -78,7 +91,7 @@ class Service:
         phone_key: str = "",
         limits: Limits | None = None,
         trial: Trial | None = None,
-        second_listener: bool = False,
+        second_listener: Second = "off",
     ) -> None:
         self.core, self.model, self.ears, self.voice = core, model, ears, voice
         self.second_listener = second_listener
@@ -132,6 +145,7 @@ class Call:
         self._work: asyncio.Queue[Heard] = asyncio.Queue(20)
         self._speaking: asyncio.Task[None] | None = None
         self._silent_at = 0.0  # when the caller has heard everything
+        self._pieces: list[tuple[bytes, int]] = []  # sound and its CALLER line, heard again later
 
     async def say(self, words: str) -> None:
         await self._line.say(words, self._talk.card)
@@ -189,7 +203,7 @@ class Call:
         """What Neha answers."""
         if isinstance(item, Key):
             return await self._talk.press(item.digit)
-        signals = None
+        signals, sound = None, None
         if isinstance(item, bytes):
             if self._service.ears is None:
                 return None
@@ -206,7 +220,34 @@ class Call:
             if not item.strip():
                 return None  # noise, not words
             await self._line.heard(item)
-        return await self._talk.hear(item, signals)
+        at = len(self._talk.lines)
+        answer = await self._talk.hear(item, signals)
+        caller = self._talk.lines[at][0] == "CALLER" if len(self._talk.lines) > at else False
+        if sound is not None and caller and self._service.second_listener == "after":
+            self._pieces.append((sound, at))
+        return answer
+
+    def _no_second(self, error: SpeechError) -> None:
+        if "422" in str(error):  # the speech server has no second listener
+            self._service.second_listener = "off"
+            log.warning("no second listener on the speech server; Neha uses one")
+
+    async def hear_again(self) -> None:
+        """After the call, both listeners hear each piece again (JNN-054). How much they agree
+        and what the second one heard go to the check list. The caller has hung up."""
+        ears, found = self._service.ears, []
+        for sound, at in self._pieces[:MOST_AGAIN]:
+            if ears is None or self._service.second_listener != "after":
+                return
+            try:
+                _, signals = await listen(ears, sound, self._talk.language, both=True)
+            except SpeechError as error:
+                self._no_second(error)
+                break
+            if signals is not None and signals.listeners_agree is not None:
+                found.append((at, signals.listeners_agree, signals.second_words))
+        for at, agree, second in reversed(found):  # from the end, so the places stay right
+            self._talk.heard_again(at, agree, second)
 
     async def _listen(self, ears: Ears, sound: bytes) -> tuple[str, Signals | None]:
         if self._trial == "live" and not self._service.trial.stopped:
@@ -214,13 +255,11 @@ class Call:
                 return await listen(ears, sound, self._talk.language, trial=True)
             except SpeechError:  # the usual model takes over at once
                 self._service.trial.failed += 1
-        if self._service.second_listener:
+        if self._service.second_listener == "live":
             try:
                 return await listen(ears, sound, self._talk.language, both=True)
             except SpeechError as error:  # the usual one alone
-                if "422" in str(error):  # the speech server has no second listener
-                    self._service.second_listener = False
-                    log.warning("no second listener on the speech server; Neha uses one")
+                self._no_second(error)
         return await listen(ears, sound, self._talk.language)
 
     async def _compare(self, sound: bytes, heard: str) -> None:
@@ -370,6 +409,10 @@ async def _talk(
     finally:
         await call.close()
         seconds = int(time.monotonic() - began)
+        try:
+            await asyncio.wait_for(call.hear_again(), AGAIN_SECONDS)
+        except Exception as error:  # the call itself must still be saved
+            log.warning("the call was not heard again: %s", type(error).__name__)
         await _save(talk, recorder, seconds)
 
 

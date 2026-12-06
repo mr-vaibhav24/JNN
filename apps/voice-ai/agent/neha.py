@@ -218,10 +218,7 @@ class Conversation:
             return self._keep("NEHA", self.text("again"))
         self._keep("CALLER", marked(words, signals.unsure_words if signals else ()))
         if signals is not None and signals.listeners_agree is not None:
-            self.doubts.agree(signals.listeners_agree)
-            if signals.listeners_agree < 1 and signals.second_words:
-                # Only for the check list (JNN-055); never shown to the language model or staff.
-                self._keep("SECOND", re.sub(r"\s+", " ", signals.second_words)[:MOST_LETTERS])
+            self._second(len(self.lines), signals.listeners_agree, signals.second_words)
         if self.over or self.turns > MOST_TURNS:
             self.over = True
             return self._keep("NEHA", self.text("end"))
@@ -347,6 +344,16 @@ class Conversation:
             return self.text("no_ticket")
         status = STATUS[self.language].get(found["status"], found["status"])
         return self.text("status", code=hindi.spoken(code), status=status)
+
+    def heard_again(self, at: int, agree: float, second: str | None) -> None:
+        """Both listeners heard the caller's line at `at` again after the call (JNN-054)."""
+        self._second(at + 1, agree, second)
+
+    def _second(self, at: int, agree: float, second: str | None) -> None:
+        self.doubts.agree(agree)
+        if agree < 1 and second:
+            # Only for the check list (JNN-055); never shown to the language model or staff.
+            self.lines.insert(at, ("SECOND", re.sub(r"\s+", " ", second).strip()[:MOST_LETTERS]))
 
     def transcript(self) -> str:
         lines = [f"{who}: {words}" for who, words in self.lines]
