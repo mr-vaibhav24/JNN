@@ -20,6 +20,8 @@ from collections.abc import Callable, Iterable
 from dataclasses import asdict, astuple, dataclass, field
 from pathlib import Path
 
+from speech.mixed import english_letters
+
 SETS = ("clean_hindi", "telephone", "mixed", "places")
 FOLDER = Path(__file__).parent.parent / "testsets"
 METRICS = ("wer", "cer", "mer", "entity")
@@ -34,11 +36,12 @@ NAMES = {"wer": "words", "cer": "letters", "mer": "matched words", "entity": "pl
 # ---------- counting mistakes ----------
 def plain(text: str) -> str:
     """Lower case, no punctuation, one space between words.
-    Two ways of writing the same Hindi sound count as one: हाँ and हां, ज़ and ज."""
+    Two ways of writing the same Hindi sound count as one: हाँ and हां, ज़ and ज.
+    An English word in Hindi letters counts as the English word: स्ट्रीट is street (JNN-053)."""
     text = unicodedata.normalize("NFD", text).lower()
     text = text.replace(NUKTA, "").replace(CHANDRABINDU, ANUSVARA)
     text = re.sub(r"[^\w\sऀ-ॿ]|[।॥]", " ", text)
-    return " ".join(unicodedata.normalize("NFC", text).split())
+    return english_letters(" ".join(unicodedata.normalize("NFC", text).split()))
 
 
 @dataclass

@@ -15,6 +15,7 @@ from typing import Any, Literal
 import numpy as np
 
 from speech.models import folder
+from speech.places import fix_places
 from speech.settings import Settings
 from speech.wav import RATE, Sound
 
@@ -54,6 +55,7 @@ class Whisper:
         from faster_whisper.vad import get_speech_timestamps
 
         self._least = settings.speech_least_seconds
+        self._fix_places = settings.speech_fix_places
         self._has_speech = get_speech_timestamps
         self._model = WhisperModel(
             str(folder(settings, settings.speech_ears)),
@@ -83,6 +85,8 @@ class Whisper:
         heard, again = self._try(sound, language, size)
         if again and size < FULL_SECONDS * RATE:
             heard, _ = self._try(sound, language, FULL_SECONDS * RATE)
+        if self._fix_places:
+            heard.text = fix_places(heard.text)
         return heard
 
     def _try(self, sound: Sound, language: Language, size: int) -> tuple[Hearing, bool]:

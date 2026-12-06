@@ -21,7 +21,9 @@ One line is one sentence:
 - `entities`: words that must be heard right. `kind` is `ward`, `mobile`, `place` (these count three times) or `other`. Any of the `forms` counts.
 - `audio` instead of `say`: a WAV file in this folder. Only computer-made sound or sound from a person who agreed in writing. **Never a real caller's voice in Git.**
 
-The rule for writing mixed sentences (Hindi words in Hindi letters, English words in English letters) comes from `JNN-053`.
+The rule for writing mixed sentences (`JNN-053`): **Hindi words in Hindi letters, English words in English letters**, as in `मेरे घर के पास street light तीन दिन से off है`. All `text` lines follow it. Whisper often writes an English word in Hindi letters (`स्ट्रीट लाइट`); the gate counts that as the same word, with the table of complaint words in `speech/mixed.py`. A word that is missing there counts as wrong: add it to the table, not to one test line.
+
+Place names that Whisper nearly heard right (`मालवी नगर`) are written as on the list in `speech/jaipur_places.txt` by `speech/places.py`, inside the speech server, so the gate measures it. `JNN_SPEECH_FIX_PLACES=false` turns it off to compare. The list was written knowing the test places (they are well-known places of Jaipur), so the place set measures what the fix can do, not how well the list covers the city. The official colony list (`JNN-041`) will replace it.
 
 ## Results
 

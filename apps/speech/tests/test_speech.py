@@ -187,6 +187,7 @@ class FakeWords:
 def whisper(fake: FakeWhisper, speech: bool = True) -> Whisper:
     made = Whisper.__new__(Whisper)
     made._least, made._model, made._words = 10, fake, {"hi": FakeWords(), "en": FakeWords()}
+    made._fix_places = True
     made._has_speech = lambda _: [{"start": 0}] if speech else []
     return made
 

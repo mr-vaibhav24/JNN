@@ -106,3 +106,9 @@ def test_running_with_made_up_ears(tmp_path: Path) -> None:
     saved = tmp_path / "r.json"
     saved.write_text(json.dumps({k: v.__dict__ for k, v in results.items()}), encoding="utf-8")
     assert gate.load(str(saved)) == results
+
+
+def test_an_english_word_in_hindi_letters_is_the_same_word() -> None:
+    assert gate.plain("स्ट्रीट लाइट ऑफ़ है।") == "street light off है"
+    edits = gate.word_edits("मेरे घर के पास street light off है", "मेरे घर के पास स्ट्रीट लाइट ऑफ है")
+    assert edits.wrong == 0

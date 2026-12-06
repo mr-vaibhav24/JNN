@@ -1,0 +1,66 @@
+# Well-known places of Jaipur, in Hindi and in English letters (JNN-053).
+# Public names from maps and road signs, not from complaints. One place a line: Hindi | English.
+# The official list of colonies per ward (JNN-041) will replace this list when it comes.
+आदर्श नगर | adarsh nagar
+अजमेर रोड | ajmer road
+आगरा रोड | agra road
+आमेर | amer
+आमेर रोड | amer road
+बाईस गोदाम | bais godam
+बनी पार्क | bani park
+बापू बाज़ार | bapu bazar
+बापू नगर | bapu nagar
+बरकत नगर | barkat nagar
+ब्रह्मपुरी | brahmpuri
+चांदपोल | chandpol
+सी स्कीम | c scheme
+चांदपोल बाज़ार | chandpol bazar
+सिविल लाइंस | civil lines
+दिल्ली रोड | delhi road
+दुर्गापुरा | durgapura
+गलता गेट | galta gate
+घाट गेट | ghat gate
+गोनेर रोड | goner road
+गोपालपुरा | gopalpura
+हसनपुरा | hasanpura
+हीरापुरा | heerapura
+जगतपुरा | jagatpura
+जवाहर नगर | jawahar nagar
+झालाना | jhalana
+झोटवाड़ा | jhotwara
+जौहरी बाज़ार | johari bazar
+कालवाड़ रोड | kalwar road
+करतारपुरा | kartarpura
+खातीपुरा | khatipura
+किशनपोल | kishanpol
+किशनपोल बाज़ार | kishanpol bazar
+लालकोठी | lalkothi
+महेश नगर | mahesh nagar
+मालवीय नगर | malviya nagar
+मानसरोवर | mansarovar
+मोती डूंगरी | moti doongri
+मुहाना | muhana
+मुरलीपुरा | muralipura
+नाहरगढ़ | nahargarh
+नाहरी का नाका | nahari ka naka
+निर्माण नगर | nirman nagar
+निवारू | niwaru
+प्रताप नगर | pratap nagar
+राजा पार्क | raja park
+रामगंज | ramganj
+सांगानेर | sanganer
+सांगानेरी गेट | sanganeri gate
+शास्त्री नगर | shastri nagar
+श्याम नगर | shyam nagar
+सीकर रोड | sikar road
+सिंधी कैंप | sindhi camp
+सीतापुरा | sitapura
+सोडाला | sodala
+स्टेशन रोड | station road
+तिलक नगर | tilak nagar
+टोंक फाटक | tonk phatak
+टोंक रोड | tonk road
+ट्रांसपोर्ट नगर | transport nagar
+त्रिपोलिया बाज़ार | tripolia bazar
+वैशाली नगर | vaishali nagar
+विद्याधर नगर | vidhyadhar nagar
