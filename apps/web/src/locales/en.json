@@ -634,5 +634,10 @@
   "yesContinue": "Yes, continue",
   "noStop": "No, go back",
   "areYouSure": "Are you sure?",
-  "lookShort": "Look"
+  "lookShort": "Look",
+  "wardShare": "This ward's own page:",
+  "wardComing": "Coming up",
+  "wardPast": "Recent work and events",
+  "wardGallery": "Pictures",
+  "wardCopy": "Copy link"
 }

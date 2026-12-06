@@ -37,7 +37,7 @@ def user_id(name: str) -> str:
 
 
 def light() -> int:
-    return int(sql("SELECT id FROM jnn.categories WHERE code = 'LIGHT'")[0][0])
+    return int(sql("SELECT id FROM jnn.categories WHERE code = 'N148'")[0][0])
 
 
 def audits(action: str) -> int:

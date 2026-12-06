@@ -263,7 +263,7 @@ def test_new_complaints_during_deletion_are_never_lost(
         " WHERE r.state = 'REQUESTED' LIMIT 1) ELSE jnn.submit_complaint(gen_random_uuid(), 'T',"
         " 'x', %s, w.id, c.id, NULL, NULL, 'T', 'T', 'T', NULL, NULL, 'WEB_GUEST', 'MEDIUM', false,"
         " 'test-v1', 'en') END FROM jnn.wards w, jnn.categories c"
-        " WHERE w.ward_no = 72 AND c.code = 'LIGHT'"
+        " WHERE w.ward_no = 72 AND c.code = 'N148'"
     )
     with ThreadPoolExecutor(12) as pool:
         list(pool.map(lambda n: sql(query, n % 4 == 0, phone_hash), range(12)))

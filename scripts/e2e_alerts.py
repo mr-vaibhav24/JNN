@@ -51,14 +51,14 @@ def wait_for(goal: tuple[int, int], seconds: int) -> None:
 db.execute(
     "UPDATE jnn.sla_policies SET reminder1_min=1, reminder2_min=2, escalate_min=3,"
     " nigam_after_escalation_min=1, round_the_clock=true"
-    " WHERE category_id=(SELECT id FROM jnn.categories WHERE code='PARK') AND priority='MEDIUM'"
+    " WHERE category_id=(SELECT id FROM jnn.categories WHERE code='N105') AND priority='MEDIUM'"
 )
 worker = start()
 try:
     begin = time.time()
     code = db.execute(
         "SELECT jnn.submit_complaint(%s,'TEST',%s,'real-time',w.id,c.id,NULL,NULL,'TEST','TEST','TEST',NULL,NULL,"
-        "'WEB_GUEST','MEDIUM',false,'test-v1','en') FROM jnn.wards w, jnn.categories c WHERE w.ward_no=72 AND c.code='PARK'",
+        "'WEB_GUEST','MEDIUM',false,'test-v1','en') FROM jnn.wards w, jnn.categories c WHERE w.ward_no=72 AND c.code='N105'",
         (uuid.uuid4(), b"not a real number"),
     ).fetchone()[0]
     ticket = db.execute("SELECT id FROM jnn.tickets WHERE ticket_code=%s", (code,)).fetchone()[0]

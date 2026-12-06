@@ -29,7 +29,7 @@ async def main() -> None:
     async with httpx.AsyncClient(base_url=ADDRESS, timeout=90, limits=limits) as client:
         catalog = (await client.get("/api/v1/public/catalog")).json()
         ward = next(w["id"] for w in catalog["wards"] if w["ward_no"] == 72)
-        category = next(c["id"] for c in catalog["categories"] if c["name_en"] == "Street light")
+        category = next(c["id"] for c in catalog["categories"] if c["name_en"] == "Street light (JMC)")
 
         async def one(n: int) -> tuple[int, str, float]:
             data = {

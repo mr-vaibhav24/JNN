@@ -634,5 +634,10 @@
   "yesContinue": "हाँ, आगे बढ़ें",
   "noStop": "नहीं, वापस जाएँ",
   "areYouSure": "क्या आप निश्चित हैं?",
-  "lookShort": "रंग"
+  "lookShort": "रंग",
+  "wardShare": "इस वार्ड का अपना पेज:",
+  "wardComing": "आने वाले कार्यक्रम",
+  "wardPast": "हाल के काम और कार्यक्रम",
+  "wardGallery": "तस्वीरें",
+  "wardCopy": "लिंक कॉपी करें"
 }
