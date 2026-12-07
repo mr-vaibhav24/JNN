@@ -67,7 +67,7 @@ export function PublicPage({ title, help, wide = false, hero, quiet = false, chi
             <Dropdown name={t.more} items={more} buttonClass="group flex min-h-11 items-center gap-1 rounded-xl px-3 text-sm hover:bg-subdued aria-expanded:bg-wall"
               button={<>{t.more}<span className="transition-[rotate] duration-200 group-aria-expanded:rotate-180"><Icon name="down" size={16} /></span></>} />
           </div>
-          <button type="button" lang={other} className={small} onClick={() => setLocale(other)}><Icon name="language" size={18} />{t.language}</button>
+          <button type="button" lang={other} className={`${small} phone-font`} onClick={() => setLocale(other)}><Icon name="language" size={18} />{t.language}</button>
           <span className="hidden sm:block">{look(false)}</span>
           <Link href="/complain" className="hidden min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-medium text-on-brand shadow-soft hover:bg-[var(--brand-2)] hover:shadow-lift lg:flex"><Icon name="plus" size={18} />{t.goComplain}</Link>
           <div className="lg:hidden">

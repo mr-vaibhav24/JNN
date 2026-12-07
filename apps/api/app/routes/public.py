@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field, StringConstraints, ValidationError, model_validator
 from sqlalchemy import text
 
@@ -121,7 +121,9 @@ class Status(BaseModel):
 
 
 @router.get("/catalog")
-async def catalog(services: ServicesDep) -> Catalog:
+async def catalog(response: Response, services: ServicesDep) -> Catalog:
+    # The same for everyone; a new category shows within 10 minutes.
+    response.headers["Cache-Control"] = "public, max-age=600"
     async with session(services.engines.public) as db:
         categories = await db.execute(
             text(

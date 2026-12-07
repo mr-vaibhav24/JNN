@@ -16,6 +16,13 @@ type Props = {
   about?: (ward: MapWard) => ReactNode;
 };
 
+let mapLoad: Promise<CityMap> | null = null;
+/** Starts loading the drawing once; a page can call it early so it comes at the same time as the list. */
+export function loadMap(): Promise<CityMap> {
+  mapLoad ??= api<CityMap>("/public/map").catch((e: unknown) => { mapLoad = null; throw e; });
+  return mapLoad;
+}
+
 /** A drawing of all wards. Every page that shows it also has the same wards in a list, for keyboards and screen readers. */
 export function WardMap({ marked = null, tones, about }: Props) {
   const { t, locale } = useText();
@@ -28,7 +35,7 @@ export function WardMap({ marked = null, tones, about }: Props) {
   useEffect(() => {
     let active = true;
     // The list still works if the map cannot be loaded.
-    api<CityMap>("/public/map").then((c) => { if (active) setCity(c); }, () => undefined);
+    loadMap().then((c) => { if (active) setCity(c); }, () => undefined);
     return () => { active = false; };
   }, []);
   const { shapes, view } = useMemo(() => draw(city?.wards ?? []), [city]);

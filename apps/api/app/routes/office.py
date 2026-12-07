@@ -6,7 +6,7 @@ The database decides which wards a person may see. `ward` only narrows that furt
 from datetime import date, datetime, time
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
@@ -293,8 +293,11 @@ async def times(request: Request, services: ServicesDep) -> list[PublicTime]:
 
 
 @router.get("/public/wards")
-async def ward_names(request: Request, services: ServicesDep) -> list[PublicWardName]:
+async def ward_names(
+    request: Request, response: Response, services: ServicesDep
+) -> list[PublicWardName]:
     await services.limit(services.engines.public, "city-ip", client_ip(request), 240, 60)
+    response.headers["Cache-Control"] = "public, max-age=3600"  # the same for everyone
     async with session(services.engines.public) as db:
         rows = await db.execute(
             text(

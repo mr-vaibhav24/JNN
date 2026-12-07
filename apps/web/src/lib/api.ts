@@ -63,7 +63,8 @@ async function send<T>(path: string, { body, form, login, method, file }: Option
       method: method ?? (body !== undefined || form ? "POST" : "GET"),
       headers,
       body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
-      cache: "no-store",
+      // Public lists (wards, map, categories) may be kept for a while, when the server says so in Cache-Control.
+      cache: !login && !form && body === undefined && path.startsWith("/public/") ? "default" : "no-store",
       credentials: "same-origin",
     });
   } catch {

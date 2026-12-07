@@ -190,6 +190,13 @@ def test_ward_cover_pictures(api: TestClient) -> None:
         sql("SELECT jnn.set_parshad_covers(ARRAY['complaints/x.jpg'])")
 
 
+def test_public_lists_may_be_kept(api: TestClient) -> None:
+    """The same for everyone, so a slow phone may keep them; anything with a login never."""
+    assert api.get(f"{P}/wards").headers["cache-control"] == "public, max-age=3600"
+    assert api.get(f"{P}/catalog").headers["cache-control"] == "public, max-age=600"
+    assert api.get(f"{P}/stats").headers["cache-control"] == "no-store"
+
+
 def test_ward_map(api: TestClient) -> None:
     answer = api.get(f"{P}/map")
     assert answer.status_code == 200, answer.text

@@ -108,7 +108,7 @@ export function StaffArea({ children }: { children: ReactNode }) {
               <Link href="/staff/account" aria-current={path === "/staff/account" ? "page" : undefined} onClick={() => setMenu(false)} className={item}><Icon name="user" />{t.account}</Link>
               <div className="mt-1 grid grid-cols-3 gap-1">
                 <button type="button" aria-label={`${t.lookShort}: ${lookName}`} className={small} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><Icon name={theme === "dark" ? "sun" : "moon"} size={18} /><span aria-hidden="true">{t.lookShort}</span></button>
-                <button type="button" lang={locale === "en" ? "hi" : "en"} className={small} onClick={() => setLocale(locale === "en" ? "hi" : "en")}><Icon name="language" size={18} />{t.language}</button>
+                <button type="button" lang={locale === "en" ? "hi" : "en"} className={`${small} phone-font`} onClick={() => setLocale(locale === "en" ? "hi" : "en")}><Icon name="language" size={18} />{t.language}</button>
                 <button type="button" className={small} onClick={() => void leave()}><Icon name="out" size={18} />{t.logout}</button>
               </div>
             </div>

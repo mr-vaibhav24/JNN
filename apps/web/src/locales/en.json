@@ -60,6 +60,8 @@
   "addAfter": "Add after photo",
   "afterReady": "After photo is saved.",
   "beforeSaved": "Before photo is saved.",
+  "offlineKept": "No signal. Saved on this phone; it will be sent when there is signal.",
+  "offlineWaiting": "{n} waiting for signal. They are sent by themselves; keep this page open.",
   "finish": "Finish work",
   "late": "Late",
   "deadline": "Finish by",

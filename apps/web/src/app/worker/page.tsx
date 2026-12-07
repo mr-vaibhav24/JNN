@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
 import { ArchIcon, Badge, Button, Empty, Loading, Segment } from "@/components/polaris/ui";
 import { ErrorNote, showTime, StatusBadge } from "@/components/public-page";
@@ -10,12 +10,24 @@ import { hoursLeft, isOpen, workerTab, type WorkerTab } from "@/lib/board";
 import { getPlace, shrinkPhoto, useText } from "@/lib/browser";
 import { kindIcon } from "@/lib/kinds";
 import { mapLink } from "@/lib/mobile";
+import { applyWaiting, keep, noSignal, remove, waiting, type Saved, type Step } from "@/lib/outbox";
 
 type Task = {
   id: string; ticket_code: string; status: string; category_en: string; category_hi: string; description: string;
   colony: string | null; address: string; landmark: string | null; lat: number | null; lon: number | null;
   escalate_at: string | null; escalation_level: number; has_after_photo: boolean;
 };
+
+/** One step as the server takes it. */
+async function sendStep(step: Step) {
+  if (step.kind !== "photo") return api(`/staff/tickets/${step.ticket}/${step.kind}`, { login: true, method: "POST" });
+  const form = new FormData();
+  form.set("kind", step.photoKind);
+  form.set("lat", String(step.lat));
+  form.set("lon", String(step.lon));
+  form.set("photo", step.photo, "photo.jpg");
+  return api(`/staff/tickets/${step.ticket}/photos`, { login: true, form });
+}
 
 export default function WorkerPage() {
   const { t, locale } = useText();
@@ -25,22 +37,66 @@ export default function WorkerPage() {
   const [busy, setBusy] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const loaded = useRef(false);
 
   const load = useCallback(async () => {
     try {
       const tasks = await api<Task[]>("/staff/tickets", { login: true });
       setData({ tasks, at: Date.now() });
+      loaded.current = true;
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) router.replace("/login");
-      else setError(errorText(e, t));
+      else if (!(noSignal(e) && loaded.current)) setError(errorText(e, t)); // no signal: keep showing the list we have
     }
   }, [router, t]);
 
+  const [queue, setQueue] = useState<Saved[]>([]);
+  const sending = useRef(false);
+
+  /** Sends the steps kept without signal, oldest first. Stops at the first one that still has no signal. */
+  const sendWaiting = useCallback(async () => {
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      for (const saved of await waiting()) {
+        try {
+          await sendStep(saved);
+        } catch (e) {
+          if (noSignal(e)) break;
+          // A fault on our side or an ended login: keep the step and try again later.
+          if (e instanceof ApiError && (e.status >= 500 || e.status === 401)) { setError(errorText(e, t)); break; }
+          setError(errorText(e, t)); // the server said no: drop this step so the others can go
+        }
+        await remove(saved.id);
+      }
+    } catch {
+      // this phone cannot keep steps (for example a private window): nothing waits
+    } finally {
+      sending.current = false;
+      setQueue(await waiting().catch(() => []));
+    }
+  }, [t]);
+
   useEffect(() => {
     // Waits one step, so the page is drawn before loading starts.
-    const timer = setTimeout(() => void load(), 0);
-    return () => clearTimeout(timer);
-  }, [load]);
+    const again = () => void sendWaiting().then(load);
+    const timer = setTimeout(again, 0);
+    window.addEventListener("online", again);
+    return () => { clearTimeout(timer); window.removeEventListener("online", again); };
+  }, [load, sendWaiting]);
+
+  /** Without signal the step is kept on the phone and sent later, so the worker can carry on. */
+  async function doOrKeep(step: Step) {
+    try {
+      await sendStep(step);
+      return false;
+    } catch (e) {
+      if (!noSignal(e)) throw e;
+      await keep(step);
+      setQueue(await waiting());
+      return true;
+    }
+  }
 
   async function act(task: Task, work: () => Promise<void>) {
     setBusy(task.id);
@@ -56,19 +112,16 @@ export default function WorkerPage() {
   }
 
   const step = (task: Task, name: "start" | "finish") =>
-    act(task, () => api(`/staff/tickets/${task.id}/${name}`, { login: true, method: "POST" }));
+    act(task, async () => {
+      if (await doOrKeep({ ticket: task.id, kind: name })) setNote(t.offlineKept);
+    });
 
   const addPhoto = (task: Task, kind: "BEFORE" | "AFTER", file: File) =>
     act(task, async () => {
       const place = await getPlace().catch(() => { throw new Error(t.locationNeeded); });
       const small = await shrinkPhoto(file).catch(() => { throw new Error(t.error_photo); });
-      const form = new FormData();
-      form.set("kind", kind);
-      form.set("lat", String(place.lat));
-      form.set("lon", String(place.lon));
-      form.set("photo", small, "photo.jpg");
-      await api(`/staff/tickets/${task.id}/photos`, { login: true, form });
-      setNote(kind === "AFTER" ? t.afterReady : t.beforeSaved);
+      const kept = await doOrKeep({ ticket: task.id, kind: "photo", photoKind: kind, lat: place.lat, lon: place.lon, photo: small });
+      setNote(kept ? t.offlineKept : kind === "AFTER" ? t.afterReady : t.beforeSaved);
     });
 
   const openChat = (task: Task) =>
@@ -97,7 +150,7 @@ export default function WorkerPage() {
     return <Badge tone={hours < 0 ? "delayed" : hours < 6 ? "progress" : "neutral"}>{Math.abs(hours)} {hours < 0 ? t.overHours : t.leftHours}</Badge>;
   }
 
-  const tasks = data?.tasks ?? [];
+  const tasks = applyWaiting(data?.tasks ?? [], queue);
   const shown = tasks.filter((x) => workerTab(x.status) === tab);
   const tabs = [["todo", t.tabTodo], ["wait", t.tabWait], ["done", t.tabDone]] as const;
   return (
@@ -105,6 +158,11 @@ export default function WorkerPage() {
       <h1 className="font-display text-3xl text-brand">{t.tasks}</h1>
       <ErrorNote text={error} />
       <p aria-live="polite" className="flex items-center gap-3 rounded-xl bg-[var(--closed-bg)] px-4 py-3 text-sm text-[var(--closed)] empty:absolute empty:p-0">{note}</p>
+      {queue.length ? (
+        <p role="status" className="flex items-center gap-3 rounded-xl border border-line bg-subdued px-4 py-3 text-sm font-medium">
+          <span className="text-rose"><Icon name="clock" /></span>{t.offlineWaiting.replace("{n}", String(queue.length))}
+        </p>
+      ) : null}
       {!data ? (error ? null : <Loading text={t.wait} />) : tasks.length === 0 ? <Empty icon="check" text={t.noTasks} /> : (
         <>
           <Segment label={t.view} value={tab} onChange={setTab} className="w-full" options={tabs.map(([key, name]) => [key, `${name} · ${tasks.filter((x) => workerTab(x.status) === key).length}`])} />

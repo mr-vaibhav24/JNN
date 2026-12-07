@@ -38,6 +38,9 @@
 }
 html { background: var(--canvas); }
 body { background: var(--canvas); color: var(--ink); -webkit-tap-highlight-color: transparent; }
+/* One Hindi word on an English page (the language button): the phone's own font draws it,
+   so English pages do not download the 119 KB Hindi font for a single word. */
+:lang(en) .phone-font { font-family: "Nirmala UI", "Kohinoor Devanagari", "Noto Sans Devanagari", system-ui, sans-serif; }
 ::selection { background: var(--brand); color: var(--on-brand); }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .night :focus-visible, aside :focus-visible { outline-color: #f6c766; }

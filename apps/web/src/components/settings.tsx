@@ -12,7 +12,7 @@ export function Settings({ leave }: { leave: () => Promise<void> }) {
     <Card>
       <div className={group}>
         <span className="font-medium">{t.languageWord}</span>
-        <Segment label={t.languageWord} value={locale} onChange={setLocale} options={[["en", <span key="en" lang="en">English</span>], ["hi", <span key="hi" lang="hi">हिन्दी</span>]]} />
+        <Segment label={t.languageWord} value={locale} onChange={setLocale} options={[["en", <span key="en" lang="en">English</span>], ["hi", <span key="hi" lang="hi" className="phone-font">हिन्दी</span>]]} />
       </div>
       <div className={group}>
         <span className="font-medium">{t.look}</span>
