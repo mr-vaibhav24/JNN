@@ -11,7 +11,7 @@ Everything that can be built without you is built. This page lists the rest, in 
 | 3 | Read and approve the permission sentences | 040 | 30 minutes | Section 4 |
 | 4 | Send the letter to the Nagar Nigam (permission and ward file) | 044, 041 | Weeks: start early | Section 5 |
 | 5 | Open accounts: MSG91, Meta WhatsApp, Exotel | 024, 032, 033 | 1 to 3 weeks | `docs/COMPANIES.md` |
-| 6 | Choose a server and a domain | 037, 008 | 1 day | `infra/README.md` |
+| 6 | Choose a server and a domain, then set it up | 037, 008 | 1 day | `docs/LIVE.md` |
 | 7 | Choose a second place for backups, and who keeps the key | 037 | 1 hour | Main README, "Backups" |
 | 8 | Press **Save** on the admin page "Data keeping" | 040 | 1 minute | 3 years and 1 year are already filled in |
 | 9 | Let a few people talk to Neha, with their permission | 029, 035 | 1 day | Section 6 |

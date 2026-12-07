@@ -54,7 +54,7 @@ Calls go only to workers and Parshads, only from 8 in the morning to 9 in the ev
 
 ## 4. Exotel (citizens call Neha)
 
-Neha must be able to hear and speak first: see "Neha's voice" in `infra/README.md`.
+Neha must be able to hear and speak first: see `docs/LIVE.md`, step 9.
 
 1. Make a long random word (32 letters or more). Put it in `JNN_PHONE_STREAM_KEY` in `.env` and start the server again.
 2. Ask Exotel to turn on **Voicebot** (streaming in both directions) for the account.

@@ -31,12 +31,12 @@ x-server: &server
   JNN_NEHA_KEY:
 
 services:
-  setup: # new tables and account passwords, before the server starts
+  setup: # new tables, account passwords and the Nigam's categories, before the server starts
     <<: *own
     image: jnn-api
     build: { context: .., dockerfile: apps/api/Dockerfile }
     restart: "no"
-    command: ["sh", "-c", "python -m alembic upgrade head && python -m app.set_passwords"]
+    command: ["sh", "-c", "python -m alembic upgrade head && python -m app.set_passwords && python -m app.load_rules"]
     environment:
       JNN_MIGRATION_DATABASE_URL:
       JNN_APP_DATABASE_URL:
@@ -92,7 +92,7 @@ services:
       <<: *python-health
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/health', timeout=4)"]
 
-  speech: # only with "--profile speech"; needs the models folder (infra/README.md)
+  speech: # only with "--profile speech"; needs the models folder (docs/LIVE.md, step 9)
     <<: *own
     profiles: [speech]
     image: jnn-speech

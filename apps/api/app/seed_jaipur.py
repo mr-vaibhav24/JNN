@@ -1,39 +1,20 @@
 """TEST data for developers. Wards and people are NOT official: they come with JNN-041.
-The complaint categories are the official list of the Nagar Nigam portal.
+The complaint categories are official and come from app.load_rules, as on the live server.
 
 Run after migrations: python -m app.seed_jaipur
 Running it again changes nothing.
 """
 
-import json
 import os
-from pathlib import Path
-from typing import Any
 
 import psycopg
 from sqlalchemy.engine import make_url
 
+from app.load_rules import load
 from app.security import hash_password
 
 ZONES = 13
 WARDS = 150
-
-# The official categories of the Nagar Nigam portal (read on 6 Dec 2026). Not TEST data.
-NIGAM_LIST = Path(__file__).parent / "data" / "nigam_categories.json"
-
-
-def nigam_categories() -> list[dict[str, Any]]:
-    data: dict[str, Any] = json.loads(NIGAM_LIST.read_text(encoding="utf-8"))
-    return list(data["categories"])
-
-
-# priority: reminder 1, reminder 2, escalate (minutes). Placeholders until the Nigam decides.
-DEADLINES = {
-    "LOW": (960, 1920, 2880),
-    "MEDIUM": (480, 960, 1440),
-    "HIGH": (240, 480, 720),
-    "CRITICAL": (60, 120, 180),
-}
 
 
 def main() -> None:
@@ -71,28 +52,7 @@ def main() -> None:
             "INSERT INTO localities(ward_id, name, name_hi)"
             " SELECT id, 'TEST Colony ' || ward_no, 'परीक्षण कॉलोनी ' || ward_no FROM wards"
         )
-        for day in range(1, 7):  # Monday to Saturday
-            db.execute("INSERT INTO working_hours VALUES (%s, '09:30', '18:00')", (day,))
-        for kind in nigam_categories():
-            row = db.execute(
-                "INSERT INTO categories(level, code, name_en, name_hi)"
-                " VALUES (1, %s, %s, %s) RETURNING id",
-                (kind["code"], kind["en"], kind["hi"]),
-            ).fetchone()
-            assert row is not None  # noqa: S101 RETURNING always gives a row
-            for sub in kind["subcategories"]:
-                db.execute(
-                    "INSERT INTO categories(parent_id, level, code, name_en, name_hi)"
-                    " VALUES (%s, 2, %s, %s, %s)",
-                    (row[0], sub["code"], sub["en"], sub["hi"]),
-                )
-            for priority, (first, second, escalate) in DEADLINES.items():
-                db.execute(
-                    "INSERT INTO sla_policies(category_id, priority, reminder1_min,"
-                    " reminder2_min, escalate_min, round_the_clock)"
-                    " VALUES (%s, %s, %s, %s, %s, %s)",
-                    (row[0], priority, first, second, escalate, kind["round_the_clock"]),
-                )
+        load(db)
 
         hashed = hash_password(password)
 

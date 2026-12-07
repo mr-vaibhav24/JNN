@@ -88,7 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      LIVE: docker compose --env-file .env -f infra/docker-compose.yml -f infra/docker-compose.live.yml
+      LIVE: bash scripts/live.sh # the same command as on the server
       JNN_DOMAIN: jnn.test
       JNN_TLS_EMAIL: test@example.com
       JNN_ACME_SERVER: https://127.0.0.1:9/
@@ -105,6 +105,14 @@ jobs:
           }
       - name: Check the live server
         run: bash scripts/live-test.sh
+      - name: The first admin is made on the server and can log in (docs/LIVE.md)
+        run: |
+          pw=$(openssl rand -hex 16)
+          printf '%s\n%s\n' "$pw" "$pw" | $LIVE run --rm -T setup python -m app.add_admin NIGAM_ADMIN "TEST Admin" 6922200001
+          code=$(curl -sk -o /dev/null -w '%{http_code}' --resolve jnn.test:443:127.0.0.1 \
+            -H 'Content-Type: application/json' -d "{\"login\":\"+916922200001\",\"password\":\"$pw\"}" \
+            https://jnn.test/api/v1/auth/password)
+          test "$code" = 200 || { echo "::error::admin login gave $code"; exit 1; }
       - name: Neha's speech program in the same closed box (without the big models)
         run: |
           $LIVE --profile speech build -q speech

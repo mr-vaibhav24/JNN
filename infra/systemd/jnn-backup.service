@@ -1,0 +1,11 @@
+# A backup of the database and photos (docs/LIVE.md, step 6). Copy both files to /etc/systemd/system/,
+# change YOUR-USER and /home/YOUR-USER/JNN, then: sudo systemctl enable --now jnn-backup.timer
+[Unit]
+Description=JNN backup
+After=docker.service
+
+[Service]
+Type=oneshot
+User=YOUR-USER
+WorkingDirectory=/home/YOUR-USER/JNN/apps/api
+ExecStart=/home/YOUR-USER/.local/bin/uv run --env-file ../../.env python -m app.backup run

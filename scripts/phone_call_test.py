@@ -8,6 +8,7 @@ The made-up caller is a test person: no real number or name.
     set -a; . ./.env; set +a
     apps/voice-ai/.venv/Scripts/python scripts/phone_call_test.py --save call.wav
     apps/voice-ai/.venv/Scripts/python scripts/phone_call_test.py --calls 5   (5 calls at once)
+    ... --calls 2 --no-complaint   (on the live server: hangs up before the yes, files nothing)
 
 Needs Neha (port 8001) with JNN_PHONE_STREAM_KEY, the speech server (8002) and the main server.
 """
@@ -156,8 +157,10 @@ async def one_call(
     login: str,
     talk: Callable[[str], Awaitable[None]] | None,
     save: Path | None = None,
+    complaint: bool = True,
 ) -> list[float]:
-    """One whole call. `talk` prints what was said; None for many calls at once (quiet)."""
+    """One whole call. `talk` prints what was said; None for many calls at once (quiet).
+    Without `complaint` the caller hangs up before the last yes, so nothing is filed."""
     speech_url, speech_key = (
         os.environ.get("JNN_SPEECH_URL", "http://127.0.0.1:8002"),
         os.environ.get("JNN_SPEECH_KEY", ""),
@@ -198,12 +201,15 @@ async def one_call(
                 if talk:
                     await talk(f"  (she started answering after {wait:.1f} s)")
             # 1 means yes on the telephone: the complaint is filed.
-            await call.send({"event": "dtmf", "stream_sid": sid, "dtmf": {"digit": "1"}})
-            call.first_sound, call.neha = None, bytearray()
-            await call.neha_done()
-            if talk:
-                await talk("Caller presses 1 (yes)")
-            await heard("Neha", bytes(call.neha))
+            if complaint:
+                await call.send({"event": "dtmf", "stream_sid": sid, "dtmf": {"digit": "1"}})
+                call.first_sound, call.neha = None, bytearray()
+                await call.neha_done()
+                if talk:
+                    await talk("Caller presses 1 (yes)")
+                await heard("Neha", bytes(call.neha))
+            elif talk:
+                await talk("Caller hangs up before the yes: nothing is filed")
             await call.send({"event": "stop", "stop": {"reason": "callended"}})
         finally:
             listening.cancel()
@@ -223,6 +229,9 @@ async def main() -> int:
     parser.add_argument("--neha", default="ws://127.0.0.1:8001/voice/phone")
     parser.add_argument("--save", type=Path, help="a WAV file with the whole call")
     parser.add_argument("--calls", type=int, default=1, help="calls at the same moment (quiet)")
+    parser.add_argument(
+        "--no-complaint", action="store_true", help="hang up before the yes (live server)"
+    )
     given = parser.parse_args()
     key = os.environ.get("JNN_PHONE_STREAM_KEY", "")
     speech_key = os.environ.get("JNN_SPEECH_KEY", "")
@@ -238,13 +247,17 @@ async def main() -> int:
     async with httpx.AsyncClient(trust_env=False) as client:
         lines = [await caller_voice(client, speech_url, speech_key, w) for w in CALLER]
         if given.calls == 1:
-            waits = await one_call(1, client, lines, given.neha, login, talk, given.save)
+            waits = await one_call(
+                1, client, lines, given.neha, login, talk, given.save, not given.no_complaint
+            )
             broken = 0
         else:
             began = time.monotonic()
             found = await asyncio.gather(
                 *(
-                    one_call(n, client, lines, given.neha, login, None)
+                    one_call(
+                        n, client, lines, given.neha, login, None, None, not given.no_complaint
+                    )
                     for n in range(1, given.calls + 1)
                 ),
                 return_exceptions=True,

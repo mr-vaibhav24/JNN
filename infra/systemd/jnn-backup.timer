@@ -1,0 +1,11 @@
+# Every hour. Work done after the last backup is lost, so keep it short.
+[Unit]
+Description=JNN backup every hour
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
