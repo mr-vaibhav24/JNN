@@ -22,6 +22,7 @@ The real design is the SQL in [database/](../database/). If this page and the SQ
 | `database/16_ward_covers.sql` | Cover pictures of a ward's own page, chosen by its Parshad |
 | `database/17_switches.sql` | Switches a developer admin turns on and off, like Neha |
 | `database/18_hearing_trial.sql` | The switch for trying a new hearing model on real calls |
+| `database/19_voice_notes.sql` | Voice notes in staff chats: the sound's name and length, who may hear it |
 | `database/tests/isolation_test.sql` | Tests, using made-up data that is removed afterwards |
 | `database/tests/run.mjs` | Runs the tests without Docker |
 

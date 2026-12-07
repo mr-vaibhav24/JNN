@@ -653,5 +653,14 @@
   "servicesKinds": "kinds of problem",
   "servicesPick": "Choose your exact problem:",
   "servicesNotListed": "My problem is not in the list",
-  "servicesKind": "kind of problem"
+  "servicesKind": "kind of problem",
+  "voiceRecord": "Record a voice note",
+  "voiceShort": "Voice",
+  "voiceRecording": "Recording",
+  "voiceSend": "Stop and send",
+  "voiceCancel": "Cancel",
+  "voiceNote": "Voice note",
+  "voiceNoMic": "The microphone cannot be used. Allow it in the browser, or type instead.",
+  "error_voice": "This voice note cannot be used. Please record it again.",
+  "error_voiceStore": "Voice notes cannot be sent now. Please type instead."
 }

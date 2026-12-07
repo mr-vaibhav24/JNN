@@ -4,11 +4,12 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Icon, type IconName } from "@/components/icon";
 import { ArchIcon, Badge, Button, Card, Empty, Field, FormEnd, Loading, control } from "@/components/polaris/ui";
 import { ErrorNote, showTime } from "@/components/public-page";
+import { VoicePlayer, VoiceRecorder } from "@/components/voice-note";
 import { api, errorText, liveToken } from "@/lib/api";
 import { useText } from "@/lib/browser";
 
 type Thread = { id: string; kind: string; title: string; can_post: boolean; last_at: string; last_id: number; unread: number };
-type Message = { id: number; sender: string; mine: boolean; body: string; at: string };
+type Message = { id: number; sender: string; mine: boolean; body: string; at: string; voice_seconds?: number | null };
 type Person = { id: string; name: string; role: string; ward_no: number | null };
 const wide = `${control} w-full`;
 const icons: Record<string, IconName> = { DIRECT: "user", TICKET: "form", NOTICE: "bell" };
@@ -141,6 +142,16 @@ export function Chat({ role }: { role: string }) {
     });
   }
 
+  function sendVoice(sound: Blob, seconds: number) {
+    const form = new FormData();
+    form.append("seconds", String(seconds));
+    form.append("voice", sound, sound.type.includes("mp4") ? "note.m4a" : sound.type.includes("ogg") ? "note.ogg" : "note.webm");
+    void run(async () => {
+      await api(`/staff/chat/threads/${open}/voice`, { login: true, form });
+      look();
+    });
+  }
+
   function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -224,17 +235,20 @@ export function Chat({ role }: { role: string }) {
               {messages.map((m) => (
                 <li key={m.id} className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm ${m.mine ? "self-end rounded-br-md bg-brand text-on-brand" : "self-start rounded-bl-md bg-[var(--neutral-bg)]"}`}>
                   {m.mine ? null : <strong className="mb-0.5 block text-xs text-brand">{m.sender}</strong>}
-                  <span className="whitespace-pre-wrap break-words">{m.body}</span>
+                  {m.voice_seconds ? <VoicePlayer id={m.id} seconds={m.voice_seconds} /> : <span className="whitespace-pre-wrap break-words">{m.body}</span>}
                   <span className={`mt-1 block text-xs ${m.mine ? "text-right opacity-80" : "text-ink-2"}`}>{showTime(m.at, locale)}</span>
                 </li>
               ))}
               <li ref={end} aria-hidden="true" />
             </ol>
             {thread && !thread.can_post ? <p className="border-t border-line p-4 text-sm text-ink-2">{t.readOnly}</p> : (
-              <form className="flex items-end gap-2 border-t border-line p-3" onSubmit={post}>
-                <textarea aria-label={t.message} placeholder={t.message} className={`${wide} py-2.5`} name="body" rows={2} required maxLength={4000} />
-                <Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{named("send", t.send)}</Button>
-              </form>
+              <div className="flex flex-col gap-2 border-t border-line p-3">
+                <form className="flex items-end gap-2" onSubmit={post}>
+                  <textarea aria-label={t.message} placeholder={t.message} className={`${wide} py-2.5`} name="body" rows={2} required maxLength={4000} />
+                  <Button kind="primary" type="submit" loading={busy} loadingLabel={t.wait}>{named("send", t.send)}</Button>
+                </form>
+                <div className="flex justify-end"><VoiceRecorder key={open} busy={busy} onSend={sendVoice} onProblem={setError} /></div>
+              </div>
             )}
           </section>
         ) : <div className="hidden @3xl:block"><Empty icon="chat" text={t.pickChat} /></div>}

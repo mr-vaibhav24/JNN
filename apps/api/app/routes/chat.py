@@ -6,12 +6,24 @@ The live connection carries only the id of a chat that has news, never any words
 import asyncio
 import contextlib
 import logging
+import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
 import asyncpg  # type: ignore[import-untyped]
-from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
+)
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.engine import URL
@@ -26,6 +38,21 @@ log = logging.getLogger("uvicorn.error")
 LOGIN_SECONDS = 10
 LIVE_SECONDS = 14 * 60  # shorter than the login token, so a removed person cannot stay
 MOST_PER_PERSON = 5
+VOICE_BYTES = 2 * 1024 * 1024  # two minutes of speech is far less
+
+
+def voice_kind(data: bytes) -> str | None:
+    """What browsers record. The file's first bytes say what it is, not its name."""
+    if data.startswith(bytes.fromhex("1a45dfa3")):
+        return "webm"
+    if data.startswith(b"OggS"):
+        return "ogg"
+    if data[4:8] == b"ftyp":
+        return "m4a"
+    return None
+
+
+VOICE_TYPES = {"webm": "audio/webm", "ogg": "audio/ogg", "m4a": "audio/mp4"}
 
 
 class Person(BaseModel):
@@ -51,6 +78,7 @@ class Message(BaseModel):
     mine: bool
     body: str
     at: datetime
+    voice_seconds: int | None = None
 
 
 class NewMessage(BaseModel):
@@ -137,6 +165,55 @@ async def post(thread: UUID, body: NewMessage, user: UserDep, services: Services
     async with session(services.engines.app, user) as db:
         query = "SELECT jnn.chat_post(:id, :body)"
         return MessageId(id=await one(db, query, {"id": thread, "body": body.body}))
+
+
+@router.post("/threads/{thread}/voice", status_code=201)
+async def post_voice(
+    thread: UUID,
+    user: UserDep,
+    services: ServicesDep,
+    seconds: Annotated[int, Form(ge=1, le=120)],
+    voice: Annotated[UploadFile, File()],
+) -> MessageId:
+    """A voice note. Kept like a photo; only people who may read the chat can hear it."""
+    await post_limit(services, user)
+    if services.storage is None:
+        raise HTTPException(503, "voice_not_available")
+    data = await voice.read(VOICE_BYTES + 1)
+    if len(data) > VOICE_BYTES:
+        raise HTTPException(413, "voice_too_big")
+    end = voice_kind(data)
+    if end is None or len(data) < 100:
+        raise HTTPException(422, "bad_voice")
+    key = f"voice/{uuid.uuid4()}.{end}"
+    try:
+        await run_in_threadpool(services.storage.save, key, data)
+    except Exception:
+        log.exception("voice note storage failed")
+        raise HTTPException(503, "voice_not_available") from None
+    try:
+        async with session(services.engines.app, user) as db:
+            query = "SELECT jnn.chat_post_voice(:id, :key, :seconds)"
+            values = {"id": thread, "key": key, "seconds": seconds}
+            return MessageId(id=await one(db, query, values))
+    except BaseException:
+        await run_in_threadpool(services.storage.delete, key)  # not allowed: nothing is kept
+        raise
+
+
+@router.get("/messages/{message}/voice")
+async def hear_voice(message: int, user: UserDep, services: ServicesDep) -> Response:
+    async with session(services.engines.app, user) as db:
+        key = (
+            await db.execute(text("SELECT jnn.chat_voice(:id)"), {"id": message})
+        ).scalar_one_or_none()
+    if key is None or services.storage is None:
+        raise HTTPException(404, "not_found")
+    data = await run_in_threadpool(services.storage.load, key)
+    if data is None:
+        raise HTTPException(404, "not_found")
+    kind = VOICE_TYPES[key.rsplit(".", 1)[1]]
+    return Response(data, media_type=kind, headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.post("/threads/{thread}/read")

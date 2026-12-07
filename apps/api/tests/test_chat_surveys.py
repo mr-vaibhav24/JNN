@@ -113,6 +113,64 @@ def test_complaint_chat_follows_the_worker(api: TestClient) -> None:
     assert say(api, parshad, thread).status_code == 409
 
 
+WEBM = bytes.fromhex("1a45dfa3") + b"TEST voice" * 20  # made-up sound: only its first bytes count
+
+
+def voice(api: TestClient, who: Who, thread: str, data: bytes = WEBM, seconds: int = 7) -> Any:
+    files = {"voice": ("note.webm", data, "audio/webm")}
+    return api.post(
+        f"{C}/threads/{thread}/voice", headers=who, data={"seconds": seconds}, files=files
+    )
+
+
+def test_voice_notes_only_for_the_chat(api: TestClient) -> None:
+    parshad, worker = login(api, "parshad72"), login(api, "worker722")
+    thread = api.post(f"{C}/people/{user_id('worker722')}", headers=parshad).json()["id"]
+    sent = voice(api, parshad, thread)
+    assert sent.status_code == 201, sent.text
+    said = api.get(f"{C}/threads/{thread}/messages", headers=worker).json()[-1]
+    assert said["voice_seconds"] == 7 and said["body"] == "[voice note]"
+    heard = api.get(f"{C}/messages/{said['id']}/voice", headers=worker)
+    assert heard.status_code == 200 and heard.content == WEBM
+    assert heard.headers["content-type"] == "audio/webm"
+    for stranger in (login(api, "parshad44"), login(api, "nigam")):
+        assert api.get(f"{C}/messages/{said['id']}/voice", headers=stranger).status_code == 404
+        before = len(storage.files)
+        assert voice(api, stranger, thread).status_code == 403
+        assert len(storage.files) == before  # a refused sound is not kept
+    assert voice(api, worker, thread, b"<html>" * 50).status_code == 422
+    assert voice(api, worker, thread, seconds=121).status_code == 422
+    big = bytes.fromhex("1a45dfa3") + bytes(2 * 1024 * 1024)
+    assert voice(api, worker, thread, big).status_code == 413
+
+
+def test_voice_notes_wait_when_the_store_is_down(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    parshad = login(api, "parshad72")
+    thread = api.post(f"{C}/people/{user_id('worker722')}", headers=parshad).json()["id"]
+
+    def down(key: str, data: bytes) -> None:
+        raise OSError("TEST store is down")
+
+    monkeypatch.setattr(storage, "save", down)
+    answer = voice(api, parshad, thread)
+    assert answer.status_code == 503 and answer.json()["detail"] == "voice_not_available"
+
+
+def test_deleting_a_complaint_deletes_its_voice_notes(api: TestClient) -> None:
+    ticket, _, email = ticket_row(file_one(api))
+    worker = login(api, email.split("@")[0])
+    thread = api.post(f"{C}/tickets/{ticket}", headers=worker).json()["id"]
+    assert voice(api, worker, thread).status_code == 201
+    key = sql("SELECT voice_object_key FROM jnn.messages WHERE thread_id = %s", thread)[0][0]
+    sql("UPDATE jnn.tickets SET erased_at = now() WHERE id = %s", ticket)
+    assert sql("SELECT voice_object_key FROM jnn.messages WHERE thread_id = %s", thread) == [
+        (None,)
+    ]
+    assert sql("SELECT count(*) FROM jnn.files_to_delete WHERE object_key = %s", key) == [(1,)]
+
+
 def test_notices(api: TestClient) -> None:
     nigam, parshad = login(api, "nigam"), login(api, "parshad72")
     worker, far = login(api, "worker721"), login(api, "worker441")
