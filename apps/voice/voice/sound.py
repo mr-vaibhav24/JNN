@@ -37,6 +37,26 @@ def write(sound: Sound, rate: int = RATE) -> bytes:
     return out.getvalue()
 
 
+DIGITS = ["शून्य", "एक", "दो", "तीन", "चार", "पाँच", "छह", "सात", "आठ", "नौ"]
+LETTERS = dict(
+    zip(
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        "ए बी सी डी ई एफ़ जी एच आई जे के एल एम एन ओ पी क्यू आर एस टी यू वी डब्ल्यू एक्स वाई ज़ेड".split(),
+        strict=True,
+    )
+)
+
+
+def readable(sentence: str, language: str) -> str:
+    """In Hindi the model reads words well and single digits or English letters badly, so a
+    complaint or mobile number is written out: "J N N 0 0 1" becomes "जे एन एन शून्य शून्य एक"."""
+    if language != "hi":
+        return sentence
+    sentence = re.sub(r"\d", lambda m: f" {DIGITS[int(m.group())]} ", sentence)
+    sentence = re.sub(r"\b[A-Z]\b", lambda m: LETTERS[m.group()], sentence)
+    return re.sub(r" +", " ", sentence).replace(" ।", "।").strip()
+
+
 def pieces(words: str) -> list[str]:
     """Sentences: each gets its own feeling, and a long answer is never cut in the middle."""
     parts = re.split(r"(?<=[।.?!])\s+", re.sub(r"\s+", " ", words).strip())

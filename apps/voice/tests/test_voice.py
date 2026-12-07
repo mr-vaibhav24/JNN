@@ -84,3 +84,9 @@ def test_lower_rate_and_sentences() -> None:
         "क्या परेशानी है?",
         "बताइए।",
     ]
+
+
+def test_numbers_and_letters_are_read_as_hindi_words() -> None:
+    said = sound.readable("शिकायत नंबर है J N N 0 0 1 2।", "hi")
+    assert said == "शिकायत नंबर है जे एन एन शून्य शून्य एक दो।"
+    assert sound.readable("Ward 72.", "en") == "Ward 72."
