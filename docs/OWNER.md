@@ -9,7 +9,7 @@ Everything that can be built without you is built. This page lists the rest, in 
 | 1 | Turn on protection for `main` on GitHub | 001 | 5 minutes | Section 2 |
 | 2 | Try the website on a real phone | 051 | 1 hour | Section 3 |
 | 3 | Read and approve the permission sentences | 040 | 30 minutes | Section 4 |
-| 4 | Send the letter to the Nagar Nigam (permission and ward file) | 044, 041 | Weeks: start early | Section 5 |
+| 4 | Show the demo to Nagar Nigam officers, then send the letter (permission and ward file) | 044, 041 | 1 hour for the demo; the answer takes weeks | `docs/DEMO.md`, then section 5 |
 | 5 | Open accounts: MSG91, Meta WhatsApp, Exotel | 024, 032, 033 | 1 to 3 weeks | `docs/COMPANIES.md` |
 | 6 | Choose a server and a domain, then set it up | 037, 008 | 1 day | `docs/LIVE.md` |
 | 7 | Choose a second place for backups, and who keeps the key | 037 | 1 hour | Main README, "Backups" |
@@ -63,7 +63,8 @@ Telephone calls are not recorded. Complaints and contacts are kept for 3 years, 
 
 ## 5. Letter to the Nagar Nigam (draft)
 
-Fill in the parts in [brackets]. Ask someone to check the Hindi if you send it in Hindi.
+Send it after the demo (`docs/DEMO.md`): no permission is needed to show the test version to the
+officers. Fill in the parts in [brackets]. Ask someone to check the Hindi if you send it in Hindi.
 
 > To: The Commissioner, Nagar Nigam Jaipur
 >

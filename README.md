@@ -39,6 +39,7 @@ Node 22+, pnpm, Python 3.12+ and [uv](https://docs.astral.sh/uv/).
     uv run --env-file ../../.env alembic upgrade head
     uv run --env-file ../../.env python -m app.set_passwords
     uv run --env-file ../../.env python -m app.seed_jaipur       # test data only
+    uv run --env-file ../../.env python -m app.seed_demo         # made-up complaints for a demo (docs/DEMO.md)
     uv run uvicorn app.main:app                                  # server
     uv run python -m procrastinate --app=app.jobs.app worker     # reminders, in a second window
     uv run --env-file ../../.env python -m app.dev_messages      # shows waiting alerts and links
