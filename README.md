@@ -59,6 +59,16 @@ Then set `JNN_SPEECH_URL` and `JNN_VAD_MODEL` in `.env` (see `.env.example`) and
 
 `uv run python -m speech.measure -v` counts wrongly heard words.
 
+A more natural voice (optional, JNN-068): AI4Bharat's Indic Parler-TTS in `apps/voice`. Accept its
+terms on Hugging Face first. It is slow without a graphics card.
+
+    cd apps/voice
+    uv sync --group model
+    uv run python -m voice.parler        # once: downloads the model (about 3.8 GB)
+    uv run uvicorn --factory voice.main:create_app --host 127.0.0.1 --port 8003
+
+Then set `JNN_VOICE_URL=http://127.0.0.1:8003` in `.env` and start Neha again.
+
 ## Backups
 Run these from `apps/api`. The backup folder must be on another computer or disk.
 

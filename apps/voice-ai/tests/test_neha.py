@@ -151,7 +151,7 @@ def test_a_clear_kind_gets_one_follow_up_question(language: Language) -> None:
     core = FakeCore()
     conversation = talk(core, language=language)
     asked = say(conversation, "safai karwani hai")[0]
-    assert asked == topics.BY_NAME["cleaning"].ask[language]
+    assert asked.endswith(topics.BY_NAME["cleaning"].ask[language])  # after a kind word
     said = say(conversation, "naali saaf karni hai", "72", "TEST street", "TEST Name", "9876543210")
     assert "safai karwani hai. naali saaf karni hai" in said[-1]
     say(conversation, "haan")
@@ -375,3 +375,13 @@ def test_without_a_core_server_no_call_starts() -> None:
     ):
         ws.receive_json()
     assert closed.value.code == 1013
+
+
+def test_neha_talks_like_a_person_not_a_form() -> None:
+    conversation = talk(FakeCore(), language="hi")
+    said = say(conversation, "gali ki light band hai", "72", "TEST gali 4", "रमेश", "9876543210")
+    assert said[1].startswith("अच्छा, समझ गई।")  # a short word before the next question
+    assert "धन्यवाद, रमेश जी।" in said[3]  # the caller's name, with जी
+    # Asked again, she says it another way, not the same recording twice.
+    again = say(talk(FakeCore(), language="hi"), "", "")
+    assert again[0] != again[1]

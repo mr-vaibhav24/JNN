@@ -1,0 +1,57 @@
+[project]
+name = "jnn-voice"
+version = "0.1.0"
+description = "Neha's natural voice (Indic Parler-TTS), on our own server"
+# The Parler library needs an older transformers that does not install on newer Python.
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.165,<0.166",
+    "uvicorn>=0.54,<0.56",
+    "pydantic-settings>=2.16,<3",
+    "numpy>=2,<3",
+]
+
+[dependency-groups]
+dev = ["pytest>=9.2,<10", "ruff>=0.17,<0.18", "mypy>=2.4,<3", "httpx>=0.28.1,<0.30"]
+# The model itself (Apache 2.0), about 2 GB of programs: uv sync --group model
+model = [
+    "torch>=2.9,<3",
+    "parler-tts @ git+https://github.com/huggingface/parler-tts@d108732cd57788ec86bc857d99a6cabd66663d68",
+    "huggingface-hub>=0.26,<1",
+]
+
+[tool.uv]
+# A new release waits a week: hacked releases are usually found by then.
+exclude-newer = "7 days"
+package = false
+
+# PyTorch without graphics-card parts (about 200 MB instead of 2 GB)
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "ASYNC"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "RUF001"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+
+[[tool.mypy.overrides]]
+module = ["parler_tts.*", "transformers.*", "torch.*", "huggingface_hub.*"]
+ignore_missing_imports = true

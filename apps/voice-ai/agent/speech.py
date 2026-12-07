@@ -36,7 +36,13 @@ def sentences(words: str) -> list[str]:
 # Neha's fixed sentences. Only these are kept, so nothing about a caller is.
 FIXED: dict[Language, list[str]] = {
     language: sorted(
-        {s for words in texts.values() for s in sentences(words) if "{" not in s and "}" not in s}
+        {
+            s
+            for said in texts.values()
+            for words in (said if isinstance(said, tuple) else (said,))
+            for s in sentences(words)
+            if "{" not in s and "}" not in s
+        }
     )
     for language, texts in SAY.items()
 }

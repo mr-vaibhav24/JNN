@@ -199,7 +199,7 @@ def test_a_telephone_call_files_a_complaint(rate: str) -> None:
     assert (made.mobile, made.ward_id, made.name) == ("9876543210", 7, "TEST Caller")
     assert core.started == [("phone:9876543210", False, "PSTN")] and core.channels == ["PSTN"]
     assert core.sounds == []  # telephone calls are never recorded
-    assert ("नमस्ते, मैं नेहा हूँ, कंप्यूटर सहायक।", "hi") in mouth.said
+    assert ("मैं नेहा बोल रही हूँ, कंप्यूटर सहायक।", "hi") in mouth.said
 
 
 @pytest.mark.parametrize(

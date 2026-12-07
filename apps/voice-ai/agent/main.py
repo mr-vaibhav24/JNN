@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     # Neha's hearing and speaking (apps/speech). Empty means callers type.
     speech_url: str = ""
     speech_key: SecretStr | None = None
+    # Neha's natural voice (apps/voice, Indic Parler-TTS), with the same key. Empty: the speech
+    # server's own voice (Kokoro).
+    voice_url: str = ""
     # How sure Neha must be (JNN-054): below high she reads the detail back, below low she asks
     # again. Change them only after checking them against corrected calls (agent/sure.py).
     sure_high: float = Field(default=HIGH, ge=0, le=1)
@@ -439,11 +442,15 @@ def create_app(service: Service | None = None) -> FastAPI:
         if settings.llm_url and settings.llm_model:
             llm_key = settings.llm_key.get_secret_value() if settings.llm_key else ""
             model = ModelServer(client, settings.llm_url, settings.llm_model, llm_key)
-        speech = None  # without it, callers type
+        speech = voice = None  # without them, callers type and read
         if settings.speech_url and settings.speech_key:
-            speech = SpeechServer(
+            speech = voice = SpeechServer(
                 client, settings.speech_url, settings.speech_key.get_secret_value()
             )
+            if settings.voice_url:
+                voice = SpeechServer(
+                    client, settings.voice_url, settings.speech_key.get_secret_value()
+                )
         listener: Callable[[], Listener] = Loudness
         if settings.vad_model:
             model_file = Silero.load(settings.vad_model)
@@ -457,7 +464,7 @@ def create_app(service: Service | None = None) -> FastAPI:
             raise ValueError("JNN_SURE_LOW must not be above JNN_SURE_HIGH")
         limits = Limits(settings.sure_high, settings.sure_low)
         service = Service(
-            core, model, speech, speech, settings.allowed_origins, settings.neha_most_calls,
+            core, model, speech, voice, settings.allowed_origins, settings.neha_most_calls,
             listener, phone_key, limits, Trial(settings.trial_share), settings.second_listener,
         )  # fmt: skip
     running = service
