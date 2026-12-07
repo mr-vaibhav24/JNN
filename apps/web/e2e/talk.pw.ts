@@ -1,4 +1,6 @@
-import { expect, file, login, menu, sayYes, test } from "./helpers";
+import { clearLimits, expect, file, login, menu, sayYes, test } from "./helpers";
+
+test.beforeAll(clearLimits); // the tests before these logged in many times
 
 test.use({ permissions: ["geolocation", "microphone"], launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] } });
 

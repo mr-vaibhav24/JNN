@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { pageRules } from "@/lib/csp";
+import { robotsHeader } from "@/lib/search";
 
 /** Gives every page a new one-time code. Only scripts with that code may run. */
 export function proxy(request: NextRequest) {
@@ -9,6 +10,8 @@ export function proxy(request: NextRequest) {
   headers.set("Content-Security-Policy", rules); // Next.js reads the code from here
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", rules);
+  const robots = robotsHeader(request.nextUrl.pathname);
+  if (robots) response.headers.set("X-Robots-Tag", robots); // staff pages never, others only after launch
   return response;
 }
 

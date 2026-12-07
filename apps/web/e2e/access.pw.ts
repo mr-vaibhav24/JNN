@@ -1,9 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, file, login, test } from "./helpers";
+import { clearLimits, expect, file, login, test } from "./helpers";
 
 // Every page must work with a screen reader, a keyboard and low eyesight (WCAG 2.2 AA, as the
 // Government of India's GIGW asks). axe-core checks labels, names, headings, contrast and more.
+
+test.afterAll(clearLimits); // these tests log in 8 times
 
 const look = [
   { name: "light, English", cookies: [] },

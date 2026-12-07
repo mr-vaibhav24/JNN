@@ -118,9 +118,16 @@ export function approvalLink(code: string): string {
   return helper(code, "link");
 }
 
+const python = path.join(api, process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python");
+
 /** Citizens never see the worker's login or the secret link, so a small script reads them. */
 function helper(code: string, wanted: "link" | "worker"): string {
-  return execFileSync(path.join(api, process.platform === "win32" ? ".venv/Scripts/python.exe" : ".venv/bin/python"), ["../../scripts/approval_link.py", code, wanted], { cwd: api, env: { ...process.env, PYTHONPATH: "." } }).toString().trim();
+  return execFileSync(python, ["../../scripts/approval_link.py", code, wanted], { cwd: api, env: { ...process.env, PYTHONPATH: "." } }).toString().trim();
+}
+
+/** Page tests log in more often than one person may in 15 minutes. Used between groups of tests. */
+export function clearLimits(): void {
+  execFileSync(python, ["../../scripts/clear_limits.py"], { cwd: api, env: { ...process.env, PYTHONPATH: "." } });
 }
 
 /** The newest code "sent" to a number. In development the server writes it to its log. */

@@ -1,5 +1,7 @@
 import { devices, type Page } from "@playwright/test";
-import { approvalLink, doWork, expect, file, login, test, track } from "./helpers";
+import { clearLimits, approvalLink, doWork, expect, file, login, test, track } from "./helpers";
+
+test.beforeAll(clearLimits); // the tests before these logged in many times
 
 // The checks in docs/OWNER.md, section 3 (JNN-051), on an Android phone in Chrome and an iPhone in
 // Safari (WebKit). A person still tries real phones; this finds most problems first. Test data only.

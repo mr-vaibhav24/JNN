@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { readLook, type Look } from "@/lib/look";
 import { getMessages } from "@/lib/messages";
+import { searchOn } from "@/lib/search";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-devanagari";
 import "@fontsource/rozha-one";
@@ -17,7 +18,7 @@ async function chosen(): Promise<Look> {
 export async function generateMetadata(): Promise<Metadata> {
   return {
     title: getMessages((await chosen()).locale).title,
-    robots: { index: false, follow: false }, // hidden from search until launch is approved
+    robots: searchOn() ? { index: true, follow: true } : { index: false, follow: false }, // after launch only; staff pages never (src/proxy.ts)
     icons: { icon: "/icon.svg" },
   };
 }

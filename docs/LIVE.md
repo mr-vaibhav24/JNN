@@ -197,6 +197,10 @@ All of these are in `docs/OWNER.md`:
 - a restore practised once (step 6)
 - one real SMS, one WhatsApp message and one telephone call to your own phone
 
+Then, on launch day, set `JNN_SEARCH_ENGINES=on` in `.env` and run `scripts/live.sh up -d --wait`.
+Google and other search engines may then show the public pages; staff, worker and developer pages stay hidden.
+Until then every page tells search engines to stay away.
+
 ## When something is wrong
 
 | You see | Look at |

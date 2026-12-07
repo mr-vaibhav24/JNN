@@ -1,4 +1,6 @@
-import { expect, login, menu, test } from "./helpers";
+import { clearLimits, expect, login, menu, test } from "./helpers";
+
+test.beforeAll(clearLimits); // the tests before these logged in many times
 
 // A Parshad writes and speaks to a worker in the staff chat; the worker reads and hears it.
 // Chrome's made-up microphone plays a tone, so no real voice is needed. Test data only.

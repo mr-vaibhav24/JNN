@@ -138,6 +138,8 @@ services:
     environment:
       JNN_API_URL: http://127.0.0.1:8000
       JNN_VOICE_URL: http://127.0.0.1:8001
+      JNN_SITE_URL: https://${JNN_DOMAIN}
+      JNN_SEARCH_ENGINES: ${JNN_SEARCH_ENGINES:-off} # on only after the launch is approved
     tmpfs: [/tmp, "/jnn/apps/web/.next/cache:uid=1000"]
     healthcheck:
       <<: *python-health
