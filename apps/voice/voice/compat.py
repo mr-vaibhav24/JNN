@@ -38,14 +38,16 @@ def fill_in() -> None:
     import transformers.pytorch_utils as utils
 
     if not hasattr(utils, "isin_mps_friendly"):
-        utils.isin_mps_friendly = _isin  # type: ignore[attr-defined]
+        setattr(utils, "isin_mps_friendly", _isin)  # noqa: B010
 
     # Parler reads the remembered keys and values as two lists; the new cache keeps them per layer.
     from transformers.cache_utils import Cache
 
     if not hasattr(Cache, "key_cache"):
-        Cache.key_cache = property(lambda self: [layer.keys for layer in self.layers])  # type: ignore[attr-defined]
-        Cache.value_cache = property(lambda self: [layer.values for layer in self.layers])  # type: ignore[attr-defined]
+        keys = property(lambda self: [layer.keys for layer in self.layers])
+        setattr(Cache, "key_cache", keys)  # noqa: B010
+        values = property(lambda self: [layer.values for layer in self.layers])
+        setattr(Cache, "value_cache", values)  # noqa: B010
 
     import parler_tts
 
