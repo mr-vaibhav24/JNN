@@ -262,6 +262,21 @@ def test_health_is_for_developers(api: TestClient) -> None:
     assert after["minutes_month"] - answer.json()["minutes_month"] in (1, 2)
 
 
+def test_ready_to_launch_shows_what_is_missing(api: TestClient) -> None:
+    assert api.get("/api/v1/dev/launch", headers=login(api, "nigam")).status_code == 403
+    answer = api.get("/api/v1/dev/launch", headers=login(api, "dev"))
+    assert answer.status_code == 200, answer.text
+    items = {i["name"]: i for i in answer.json()}
+    assert not items["Live settings"]["done"]  # a test server
+    assert not items["Official wards"]["done"]
+    assert items["Official wards"]["detail"] == "150 test wards: never on the live server."
+    assert items["Complaint categories"]["done"]
+    assert items["Parshads"]["detail"].endswith("of 150 wards have a Parshad.")
+    assert not items["Parshads"]["done"] and not items["Workers"]["done"]
+    assert items["Photo storage"]["done"]
+    assert all(i["guide"].startswith("docs/") for i in items.values())
+
+
 OPEN_TO_ALL = {
     "/health", "/ready",
     "/api/v1/auth/password", "/api/v1/auth/code", "/api/v1/auth/code/login",

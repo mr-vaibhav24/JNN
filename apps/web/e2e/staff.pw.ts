@@ -266,6 +266,9 @@ test("developer pages are for developers only", async ({ page, browser }) => {
   await dev.goto("/dev/system");
   await expect(dev.getByText(/Database \(PostgreSQL 18/)).toBeVisible();
   await expect(dev.getByText("Alerts failed")).toBeVisible();
+  await dev.getByRole("link", { name: "Ready to launch" }).click();
+  await expect(dev.getByText("150 test wards: never on the live server.", { exact: false })).toBeVisible();
+  await expect(dev.getByText("Written permission from the Nagar Nigam", { exact: false })).toBeVisible();
   await dev.getByRole("link", { name: "Roadmap" }).click();
   await expect(dev.getByText("JNN-017").first()).toBeVisible();
   await other.close();

@@ -8,6 +8,7 @@ const nav = [
   { href: "/dev/style-guide", label: "Style guide", icon: "book" },
   { href: "/dev/dashboard", label: "Sample dashboard", icon: "chart" },
   { href: "/dev/system", label: "Server health", icon: "history" },
+  { href: "/dev/launch", label: "Ready to launch", icon: "check" },
   { href: "/dev/voice-lab", label: "Voice lab", icon: "mic" },
   { href: "/dev/voice-test", label: "Voice test", icon: "chat" },
   { href: "/dev/switches", label: "Switches", icon: "tools" },

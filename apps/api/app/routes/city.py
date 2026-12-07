@@ -639,6 +639,114 @@ async def dev_health(user: UserDep, services: ServicesDep) -> Health:
     )
 
 
+class LaunchItem(BaseModel):
+    name: str
+    done: bool
+    detail: str
+    guide: str
+
+
+@router.get("/dev/launch")
+async def dev_launch(user: UserDep, services: ServicesDep) -> list[LaunchItem]:
+    """What the server still needs before citizens use it (docs/LIVE.md). Counts only."""
+    async with session(services.engines.app, user) as db:
+        role = (await db.execute(text("SELECT jnn.ctx_role()::text"))).scalar()
+        if role != "DEV_ADMIN":
+            raise HTTPException(403, "not_allowed")
+        row = (
+            await db.execute(
+                text(
+                    "WITH now_wards AS (SELECT w.id, w.boundary_source FROM jnn.wards w"
+                    "   JOIN jnn.delimitations d ON d.id = w.delimitation_id"
+                    "   WHERE d.valid_during @> jnn.today_ist())"
+                    " SELECT (SELECT count(*) FROM now_wards) AS wards,"
+                    " (SELECT count(*) FROM now_wards"
+                    "   WHERE boundary_source ILIKE '%not official%') AS test_wards,"
+                    " (SELECT count(DISTINCT t.ward_id) FROM jnn.parshad_terms t"
+                    "   JOIN now_wards n ON n.id = t.ward_id"
+                    "   WHERE t.during @> jnn.today_ist()) AS with_parshad,"
+                    " (SELECT count(DISTINCT p.ward_id) FROM jnn.worker_profiles p"
+                    "   JOIN now_wards n ON n.id = p.ward_id) AS with_workers,"
+                    " (SELECT count(*) FROM jnn.categories WHERE is_active AND level = 1)"
+                    "   AS categories,"
+                    " (SELECT count(*) FROM jnn.get_retention()) AS keep_times"
+                )
+            )
+        ).one()
+    s = services.settings
+    wards = row.wards
+    photos = await storage_works(services)
+    phone = all((s.phone_account, s.phone_key, s.phone_token, s.phone_number, s.phone_flow))
+    return [
+        LaunchItem(
+            name="Live settings",
+            done=s.environment == "production",
+            detail=f"This server runs as {s.environment}.",
+            guide="docs/LIVE.md, step 5",
+        ),
+        LaunchItem(
+            name="Official wards",
+            done=wards > 0 and row.test_wards == 0,
+            detail="No wards yet."
+            if wards == 0
+            else f"{wards} test wards: never on the live server."
+            if row.test_wards
+            else f"{wards} official wards.",
+            guide="docs/WARDS.md",
+        ),
+        LaunchItem(
+            name="Complaint categories",
+            done=row.categories > 0,
+            detail=f"{row.categories} categories.",
+            guide="docs/LIVE.md, step 5",
+        ),
+        LaunchItem(
+            name="Parshads",
+            done=wards > 0 and row.with_parshad == wards,
+            detail=f"{row.with_parshad} of {wards} wards have a Parshad.",
+            guide="docs/LIVE.md, step 8",
+        ),
+        LaunchItem(
+            name="Workers",
+            done=wards > 0 and row.with_workers == wards,
+            detail=f"{row.with_workers} of {wards} wards have a worker.",
+            guide="docs/LIVE.md, step 8",
+        ),
+        LaunchItem(
+            name="Data keeping",
+            done=row.keep_times > 0,
+            detail="Saved." if row.keep_times else "Press Save on the page Data keeping.",
+            guide="docs/LIVE.md, step 7",
+        ),
+        LaunchItem(
+            name="Photo storage",
+            done=photos,
+            detail="Photos can be saved and read."
+            if photos
+            else "The photo store does not answer.",
+            guide="docs/LIVE.md, step 5",
+        ),
+        LaunchItem(
+            name="SMS (MSG91)",
+            done=s.sms_key is not None,
+            detail="Login codes and messages to citizens.",
+            guide="docs/COMPANIES.md, section 1",
+        ),
+        LaunchItem(
+            name="WhatsApp (Meta)",
+            done=s.whatsapp_key is not None and bool(s.whatsapp_phone_id),
+            detail="Messages to citizens.",
+            guide="docs/COMPANIES.md, section 2",
+        ),
+        LaunchItem(
+            name="Reminder calls (Exotel)",
+            done=phone,
+            detail="Neha calls late workers and Parshads.",
+            guide="docs/COMPANIES.md, section 3",
+        ),
+    ]
+
+
 async def storage_works(services: Services) -> bool:
     if services.storage is None:
         return False
