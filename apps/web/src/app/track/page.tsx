@@ -112,8 +112,8 @@ export default function TrackPage() {
               <div className="flex flex-col gap-6 p-5 text-sm sm:p-6">
                 <Steps status={found.status} />
                 <dl className="grid gap-3 sm:grid-cols-2">
-                  <div className="flex items-center gap-3 rounded-xl bg-subdued p-3"><span className="text-rose"><Icon name="calendar" /></span><div><dt className="text-ink-2">{t.filedOn}</dt><dd className="font-medium">{showTime(found.created_at, locale)}</dd></div></div>
-                  {found.worker ? <div className="flex items-center gap-3 rounded-xl bg-subdued p-3"><span className="text-rose"><Icon name="user" /></span><div><dt className="text-ink-2">{t.workerName}</dt><dd className="font-medium">{found.worker}</dd></div></div> : null}
+                  <div className="rounded-xl bg-subdued p-3"><dt className="flex items-center gap-3 text-ink-2"><span className="text-rose" aria-hidden="true"><Icon name="calendar" /></span>{t.filedOn}</dt><dd className="pl-9 font-medium">{showTime(found.created_at, locale)}</dd></div>
+                  {found.worker ? <div className="rounded-xl bg-subdued p-3"><dt className="flex items-center gap-3 text-ink-2"><span className="text-rose" aria-hidden="true"><Icon name="user" /></span>{t.workerName}</dt><dd className="pl-9 font-medium">{found.worker}</dd></div> : null}
                 </dl>
                 <div>
                   <h3 className="mb-3 text-base font-semibold">{t.timeline}</h3>
