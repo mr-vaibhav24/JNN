@@ -662,5 +662,9 @@
   "voiceNote": "Voice note",
   "voiceNoMic": "The microphone cannot be used. Allow it in the browser, or type instead.",
   "error_voice": "This voice note cannot be used. Please record it again.",
-  "error_voiceStore": "Voice notes cannot be sent now. Please type instead."
+  "error_voiceStore": "Voice notes cannot be sent now. Please type instead.",
+  "printPdf": "Print or PDF",
+  "printPdfHelp": "In the print window, choose “Save as PDF” to keep a PDF file.",
+  "printedOn": "Printed on",
+  "printRows": "complaints"
 }

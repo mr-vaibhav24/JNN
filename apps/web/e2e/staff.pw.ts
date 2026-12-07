@@ -296,3 +296,16 @@ async function codeLogin(page: import("@playwright/test").Page, mobile: string):
   await page.getByRole("button", { name: "Log in" }).click();
   await page.getByRole("button", { name: "Log out" }).waitFor();
 }
+
+test("the complaint list prints as a list, or saves as a PDF", async ({ page }) => {
+  await login(page, "nigam");
+  await page.getByRole("button", { name: "Board" }).click();
+  await page.evaluate(() => { window.print = () => { document.body.dataset.printed = "yes"; }; });
+  await page.getByRole("button", { name: "Print or PDF" }).click();
+  await expect(page.locator("body[data-printed=yes]")).toBeAttached();
+  await expect(page.getByRole("region", { name: "Complaints", exact: true }).getByRole("table")).toBeVisible(); // the list, not the board
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByText(/^Printed on .* complaints$/)).toBeVisible();
+  await expect(page.getByRole("searchbox")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Print or PDF" })).toBeHidden();
+});

@@ -146,12 +146,25 @@ export default function StaffPage() {
   const s = data?.summary;
   const tickets = data?.tickets ?? [];
   const first = (change: () => void) => { setOffset(0); change(); };
+  /** The list, never the board, on paper. The browser's print window can also save a PDF. */
+  function printList() {
+    setBoard(false);
+    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+  }
+  const chosen = [
+    status && label(t, "status", status),
+    category && categories.find((c) => String(c.id) === category)?.[locale === "hi" ? "name_hi" : "name_en"],
+    late && t.onlyLate,
+    code && `${t.ticketCode}: ${code}`,
+  ].filter(Boolean).join(" · ");
   return (
     <>
       <PageHead title={t.staffTitle}>
         <Button disabled={busy} onClick={() => download("tickets.xlsx")}><span className="flex items-center gap-2"><Icon name="download" size={18} />Excel</span></Button>
         <Button disabled={busy} onClick={() => download("tickets.csv")}><span className="flex items-center gap-2"><Icon name="download" size={18} />CSV</span></Button>
+        <Button disabled={!data} title={t.printPdfHelp} onClick={printList}><span className="flex items-center gap-2"><Icon name="form" size={18} />{t.printPdf}</span></Button>
       </PageHead>
+      <p className="hidden text-sm print:block">{t.printedOn} {showTime(new Date().toISOString(), locale)} · {offset + 1}–{offset + tickets.length} {t.printRows}{chosen ? ` · ${chosen}` : ""}</p>
       <ErrorNote text={error} />
       {s ? (
         <KpiRow>
@@ -164,14 +177,14 @@ export default function StaffPage() {
       ) : null}
       {s && s.total > 0 ? <Share parts={[[t.status_TODO, s.todo, "todo"], [t.status_IN_PROGRESS, s.in_progress, "progress"], [t.status_PENDING_APPROVAL, s.waiting, "approval"], [t.status_CLOSED, s.closed, "closed"]]} /> : null}
       {s && s.escalated + s.needs_worker > 0 ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-[var(--delayed-bg)] px-4 py-3 text-sm text-[var(--delayed)]">
+        <div className="no-print flex flex-wrap items-center gap-3 rounded-2xl bg-[var(--delayed-bg)] px-4 py-3 text-sm text-[var(--delayed)]">
           <Icon name="warning" />
           <p role="status" className="flex-1">{t.escalated}: {s.escalated} · {t.noWorker}: {s.needs_worker}. {t.assignNow}</p>
           {late ? null : <Button onClick={() => first(() => setLate(true))}>{t.onlyLate}</Button>}
         </div>
       ) : null}
       {data && data.moves.length > 0 ? (
-        <Card icon="map" title={t.movesTitle}>
+        <div className="no-print"><Card icon="map" title={t.movesTitle}>
           <ul className="flex flex-col gap-3 text-sm">
             {data.moves.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-4 rounded-2xl bg-subdued p-4">
@@ -186,9 +199,9 @@ export default function StaffPage() {
               </li>
             ))}
           </ul>
-        </Card>
+        </Card></div>
       ) : null}
-      <div className="grid grid-cols-2 items-center gap-3 rounded-2xl border border-line bg-card p-3 text-sm shadow-soft md:flex md:flex-wrap">
+      <div className="no-print grid grid-cols-2 items-center gap-3 rounded-2xl border border-line bg-card p-3 text-sm shadow-soft md:flex md:flex-wrap">
         <input type="search" aria-label={t.ticketCode} placeholder={t.ticketCode} className={`${control} min-w-40 flex-1 ${board ? "" : "max-md:col-span-2"}`} value={code} onChange={(e) => first(() => setCode(e.target.value))} />
         {board ? null : (
           <select aria-label={t.statusWord} className={`${control} min-w-0 md:min-w-44`} value={status} onChange={(e) => first(() => setStatus(e.target.value))}>
@@ -250,7 +263,7 @@ export default function StaffPage() {
         </Table>
       ) : null}
       {offset > 0 || tickets.length === PAGE ? (
-        <div className="flex gap-2">
+        <div className="no-print flex gap-2">
           <Button disabled={offset === 0} onClick={() => setOffset(offset - PAGE)}>{t.back}</Button>
           <Button disabled={tickets.length < PAGE} onClick={() => setOffset(offset + PAGE)}>{t.next}</Button>
         </div>
