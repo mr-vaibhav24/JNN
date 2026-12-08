@@ -9,7 +9,6 @@ type Item = { name: string; done: boolean; detail: string; guide: string };
 /** Only the owner knows these; the server cannot check them. */
 const owner = [
   "Written permission from the Nagar Nigam, asked for after the demo (docs/DEMO.md; letter in docs/OWNER.md, section 5)",
-  "The consent wording is approved (docs/OWNER.md, section 4)",
   "A test by an outside security person, on this server",
   "A restore practised once on an empty server (docs/LIVE.md, step 6)",
   "One real SMS, WhatsApp message and telephone call to your own phone",

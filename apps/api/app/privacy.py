@@ -12,6 +12,10 @@ from app.photos import Storage
 
 log = logging.getLogger("jnn.privacy")
 
+# The version of the permission sentences citizens agree to (docs/OWNER.md, section 4).
+# Approved by the owner on 8 December 2026. A new wording gets a new version.
+CONSENT_VERSION = "v1"
+
 
 async def _list(engine: AsyncEngine, function: str) -> list[str]:
     async with session(engine) as db:

@@ -9,7 +9,8 @@ import { api, errorText } from "@/lib/api";
 import { useText } from "@/lib/browser";
 import { useStaff } from "../context";
 
-// The project owner chose these on 3 December 2026. An admin still has to press Save.
+// The project owner chose these on 3 December 2026. The live setup saves them by itself
+// (apps/api/app/load_rules.py); an admin can change them here.
 const suggested = { CLOSED_TICKETS: 1095, DIRECTORY: 1095, CALLS: 365, NOTIFICATIONS: 365 } as const;
 type Kind = keyof typeof suggested;
 const kinds = Object.keys(suggested) as Kind[];

@@ -8,20 +8,20 @@ Everything that can be built without you is built. This page lists the rest, in 
 |---|---|---|---|---|
 | 1 | Turn on protection for `main` on GitHub | 001 | 5 minutes | Section 2 |
 | 2 | Try the website on a real phone | 051 | 1 hour | Section 3 |
-| 3 | Read and approve the permission sentences | 040 | 30 minutes | Section 4 |
+| 3 | ~~Read and approve the permission sentences~~ Approved on 8 December 2026 (`v1`) | 040 | Done | Section 4 |
 | 4 | Show the demo to Nagar Nigam officers, then send the letter (permission and ward file) | 044, 041, 059 | 1 hour for the demo; the answer takes weeks | `docs/DEMO.md`, then section 5 |
 | 5 | Open accounts: MSG91, Meta WhatsApp, Exotel | 024, 032, 033 | 1 to 3 weeks | `docs/COMPANIES.md` |
-| 6 | Choose a server and a domain, then set it up | 037, 008 | 1 day | `docs/LIVE.md` |
+| 6 | Choose a server (with an NVIDIA L4 graphics card, for the natural voice) and a domain, then set it up | 037, 008, 068 | 1 day | `docs/LIVE.md` |
 | 7 | Choose a second place for backups, and who keeps the key | 037 | 1 hour | Main README, "Backups" |
-| 8 | Press **Save** on the admin page "Data keeping" | 040 | 1 minute | 3 years and 1 year are already filled in |
-| 9 | Let a few people talk to Neha, with their permission | 029, 035 | 1 day | Section 6 |
+| 8 | ~~Press **Save** on "Data keeping"~~ Not needed: the live setup saves 3 years and 1 year by itself | 040 | Done | An admin can still change them |
+| 9 | Record the 10 test complaints in your own voice, then let a few people talk to Neha | 029, 055, 035 | 30 minutes, then 1 day | Section 6 |
 | 10 | Ask an outside security person for a test | 036 | 1 to 2 weeks | After the server is ready |
 
 Only if you want them:
 
 | What | Ticket | What it needs |
 |---|---|---|
-| Neha answers in about 1 second instead of 3 to 5 | 028 | A server with a graphics card |
+| Neha answers in about 1 second instead of 3 to 5, in her natural voice | 028, 068 | **Chosen (8 December 2026).** Rent the server with an NVIDIA L4 card (row 6), then `docs/LIVE.md` step 9, "Neha's natural voice" |
 | The questions of the Ward 44 form | None | The form needs a login. Copy its questions and send them |
 
 ## 2. Protect `main`
@@ -45,7 +45,9 @@ Write down what was hard to read, hard to press or slow.
 
 ## 4. Permission sentences to approve
 
-Citizens agree to these words. A lawyer or the Nagar Nigam should read them. They are marked as a test (`test-v1`) until then.
+Citizens agree to these words. The owner approved them on 8 December 2026; they are saved as version `v1`.
+If the Nagar Nigam or a lawyer asks for other words, change them here and on the pages, and raise the
+version (`CONSENT_VERSION` in `apps/api/app/privacy.py`).
 
 | Where | English | Hindi |
 |---|---|---|
@@ -96,6 +98,26 @@ When the ward file arrives, follow `docs/WARDS.md`.
 ## 6. Let people talk to Neha
 
 Neha was tried with a computer voice only. Real people speak differently.
+
+**Start with your own voice (owner's choice, 8 December 2026).** On `/talk-to-neha`, tick all three
+boxes, press the microphone and file one complaint for each line below. Say the line, then answer
+Neha's questions with the made-up details in brackets. Speak as you normally would on the phone.
+
+| # | Say first | Then give (made up) |
+|---|---|---|
+| 1 | मेरी गली की स्ट्रीट लाइट तीन दिन से बंद है। | Ward 72, Raja Park, name "Test Ek", 6000030001 |
+| 2 | हमारे मोहल्ले में कचरा नहीं उठ रहा, बहुत बदबू आ रही है। | Ward 44, Malviya Nagar, "Test Do", 6000030002 |
+| 3 | Sewer line block ho gayi hai, paani road par aa raha hai. | Ward बहत्तर (say it in Hindi), "Test Teen", 6000030003 |
+| 4 | सड़क पर बड़ा गड्ढा है, कल एक स्कूटर गिर गया। | Ward 44, near the temple, "Test Char", 6000030004 |
+| 5 | Park mein ghaas bahut badh gayi hai aur jhoole toote hain. | Ward 72, "Test Paanch", 6000030005 |
+| 6 | नल में गंदा पानी आ रहा है। | Ward 44, "Test Chhah", mobile number said digit by digit |
+| 7 | Mere ghar ke saamne awaara kutte bahut hain. | Ward 72, "Test Saat", mobile number said in pairs ("साठ, शून्य …") |
+| 8 | नाली ओवरफ्लो हो रही है, मच्छर बहुत हो गए हैं। | Ward 44, "Test Aath", 6000030008 |
+| 9 | Street light ka pole tedha ho gaya hai, gir sakta hai. | Ward 72, "Test Nau", 6000030009 |
+| 10 | Encroachment hai, dukaan wale ne footpath gher liya hai. | Ward 44, "Test Das", 6000030010 |
+
+Then tell Claude "recordings done". Claude checks the voice lab check list (JNN-055) and counts the
+wrongly heard words in your real voice (JNN-029).
 
 1. Ask 10 people of different ages to file one made-up complaint each. Use no real names or numbers.
 2. They tick all three boxes before the call.

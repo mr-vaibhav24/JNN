@@ -29,6 +29,14 @@ def folder(settings: Settings) -> Path:
     return Path(settings.speech_models) / "indic-parler-tts"
 
 
+def precision(torch: Any, settings: Settings) -> Any:
+    if settings.voice_device == "cpu" or settings.voice_precision == "float32":
+        return torch.float32
+    if settings.voice_precision == "auto":
+        return torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    return getattr(torch, settings.voice_precision)
+
+
 class Parler:
     def __init__(self, settings: Settings) -> None:
         import torch
@@ -44,7 +52,8 @@ class Parler:
         place = folder(settings)
         self._torch = torch
         self._device = settings.voice_device
-        model = ParlerTTSForConditionalGeneration.from_pretrained(place)
+        size = precision(torch, settings)
+        model = ParlerTTSForConditionalGeneration.from_pretrained(place, dtype=size)
         link_shared(model)
         self._model: Any = model.to(self._device).eval()
         self._words: Any = AutoTokenizer.from_pretrained(place)
@@ -52,6 +61,9 @@ class Parler:
         self._rate = int(self._model.config.sampling_rate)
         self._speakers = {"hi": settings.voice_hindi, "en": settings.voice_english}
         self._one_by_one = threading.Lock()
+        if self._device == "cuda":
+            # The card prepares its programs on the first sentence; the first caller must not wait.
+            self.speak("नमस्ते।", "hi")
 
     def speak(self, words: str, language: str) -> Sound:
         out: list[Sound] = []
@@ -68,7 +80,7 @@ class Parler:
                     prompt_attention_mask=said.attention_mask,
                     num_return_sequences=1,  # new transformers leaves it empty
                 )
-            sound = np.asarray(made.cpu().numpy(), dtype=np.float32).reshape(-1)
+            sound = np.asarray(made.float().cpu().numpy(), dtype=np.float32).reshape(-1)
             out += [change_rate(sound, self._rate, RATE), PAUSE]
         return np.concatenate(out) if out else np.zeros(0, dtype=np.float32)
 

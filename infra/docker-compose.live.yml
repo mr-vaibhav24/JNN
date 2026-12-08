@@ -86,6 +86,8 @@ services:
       JNN_VAD_MODEL: ${JNN_SPEECH_URL:+/models/silero_vad_v6.onnx}
       JNN_PHONE_STREAM_KEY:
       JNN_SECOND_LISTENER: ${JNN_SECOND_LISTENER:-after} # off, after or live (JNN-054)
+      # Neha's natural voice on the graphics card (--profile gpu-voice). Empty: the speech server.
+      JNN_VOICE_URL:
     volumes: ["../models:/models:ro"]
     depends_on: { api: { condition: service_healthy } }
     healthcheck:
@@ -112,6 +114,45 @@ services:
       <<: *python-health
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8002/health', timeout=4)"]
       start_period: 90s
+
+  natural-voice: # only with "--profile gpu-voice" on a server with an NVIDIA card (docs/LIVE.md, step 9)
+    <<: *own
+    profiles: [gpu-voice]
+    image: jnn-natural-voice
+    build:
+      context: ..
+      dockerfile: apps/voice/Dockerfile
+      args: { GROUPS: "${JNN_VOICE_BUILD_GROUPS:---group gpu}" }
+    environment:
+      JNN_SPEECH_KEY:
+      JNN_SPEECH_MODELS: /models
+      JNN_VOICE_DEVICE: ${JNN_VOICE_DEVICE:-cuda}
+      JNN_VOICE_PRECISION: ${JNN_VOICE_PRECISION:-auto}
+    volumes: ["../models:/models:ro"]
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+    healthcheck:
+      <<: *python-health
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8003/health', timeout=4)"]
+      start_period: 300s # loading the model and the first sentence
+
+  natural-voice-model: # run once: downloads Neha's natural voice (3.8 GB); needs HF_TOKEN
+    <<: *own
+    profiles: [gpu-voice-model]
+    image: jnn-natural-voice
+    build:
+      context: ..
+      dockerfile: apps/voice/Dockerfile
+      args: { GROUPS: "${JNN_VOICE_BUILD_GROUPS:---group gpu}" }
+    restart: "no"
+    user: "0" # the folder belongs to the owner of the server
+    command: ["python", "-m", "voice.parler"]
+    environment:
+      JNN_SPEECH_MODELS: /models
+      HF_TOKEN: # after the model's terms are accepted on Hugging Face
+    volumes: ["../models:/models"]
 
   models: # run once: downloads the speech models (2 GB)
     <<: *own

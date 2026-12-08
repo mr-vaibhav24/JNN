@@ -19,6 +19,12 @@ model = [
     "parler-tts @ git+https://github.com/huggingface/parler-tts@d108732cd57788ec86bc857d99a6cabd66663d68",
     "huggingface-hub>=1,<2",
 ]
+# The same on a server with an NVIDIA graphics card: uv sync --group gpu
+gpu = [
+    "torch>=2.9,<3",
+    "parler-tts @ git+https://github.com/huggingface/parler-tts@d108732cd57788ec86bc857d99a6cabd66663d68",
+    "huggingface-hub>=1,<2",
+]
 
 [tool.uv]
 # A new release waits a week: hacked releases are usually found by then.
@@ -27,6 +33,8 @@ package = false
 # The Parler library asks for transformers 4.46.1, which has known security holes. A current one
 # is used instead (the owner agreed on 7 December 2026); the voice was checked with it.
 override-dependencies = ["transformers>=5.10,<6"]
+# One computer has either the normal PyTorch or the graphics-card one, never both.
+conflicts = [[{ group = "model" }, { group = "gpu" }]]
 
 # PyTorch without graphics-card parts (about 200 MB instead of 2 GB)
 [[tool.uv.index]]
@@ -34,8 +42,17 @@ name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
+# PyTorch for NVIDIA cards (CUDA 12.6: works with drivers from 560 on, T4, L4, A10 and newer)
+[[tool.uv.index]]
+name = "pytorch-cuda"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
 [tool.uv.sources]
-torch = { index = "pytorch-cpu" }
+torch = [
+    { index = "pytorch-cpu", group = "model" },
+    { index = "pytorch-cuda", group = "gpu" },
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

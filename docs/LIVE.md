@@ -19,7 +19,11 @@ Never run the test data command (`app.seed_jaipur`) on the live server.
 
 - **System:** Ubuntu 24.04 (this is what is tried).
 - **Where:** a data centre in India (for example a Mumbai or Delhi region). Citizens' phone numbers and complaints stay in India.
-- **Graphics card:** not needed to start. It lets more voice calls run at once (step 9).
+- **Graphics card:** not needed to start. It lets more voice calls run at once, and it is needed for
+  Neha's natural voice (step 9, "Neha's natural voice"). The choice (8 December 2026) is one server with
+  an **NVIDIA L4** card (24 GB) for everything, in India (for example E2E Networks, Delhi or Chennai,
+  about ₹49 an hour or ₹36,000 a month without GST in December 2026; check the price page first).
+  A T4 (16 GB) also works, a bit slower.
 - **A second disk or place for backups**, not the server's own disk (step 6).
 - **A domain** (for example `jnn.example.in`), where you can add an "A record".
 
@@ -164,9 +168,26 @@ Try 1, 2, 4 calls. Choose the largest number where "95 of 100 within" stays unde
 and set it as `JNN_NEHA_MOST_CALLS` in `.env`. On a 12-thread computer without a graphics card it was 2.
 Needs `JNN_PHONE_STREAM_KEY` (step 10, part 1).
 
-**With a graphics card.** The settings exist (`JNN_SPEECH_DEVICE=cuda`), but the speech part is built for the CPU today.
-Using the card needs a build with the graphics-card versions of PyTorch and onnxruntime, tried on that server.
-It has not been tried, because no graphics-card server exists yet. Ask Claude to do it once the server is there.
+**Neha's natural voice (needs an NVIDIA graphics card).** Indic Parler-TTS (AI4Bharat, Apache 2.0) speaks
+each sentence with its own feeling and sounds like a person on the phone. Without a card it takes about
+9 seconds per second of speech, so it is only used on a card.
+
+1. Install the card's driver (version 560 or newer) and the NVIDIA Container Toolkit:
+   `sudo apt install -y ubuntu-drivers-common && sudo ubuntu-drivers install`, restart, then follow
+   NVIDIA's "Installing the NVIDIA Container Toolkit" page for Ubuntu. Check: `nvidia-smi` shows the card.
+2. On Hugging Face, accept the terms of `ai4bharat/indic-parler-tts` and put a **read** key in `.env` as `HF_TOKEN`.
+3. Download the voice (3.8 GB, once): `scripts/live.sh --profile gpu-voice-model run --rm --build natural-voice-model`
+4. Remove `HF_TOKEN` from `.env` again.
+5. Set `JNN_VOICE_URL=http://127.0.0.1:8003` in `.env`, then `scripts/live.sh up -d --build --wait`.
+   `scripts/live.sh` adds the natural voice by itself once this is set. The first start takes a few minutes.
+6. Check: `scripts/live.sh logs --tail 5 natural-voice` and talk to Neha on `/talk-to-neha`.
+   Then measure the calls at once again (above): on the card the number should be higher.
+
+To go back to the old voice, empty `JNN_VOICE_URL` and run step 5 again.
+
+**Hearing on the card too.** The settings exist (`JNN_SPEECH_DEVICE=cuda`), but the speech part is built for the CPU today.
+Using the card for hearing needs a build with the graphics-card versions of PyTorch and onnxruntime, tried on that server.
+Ask Claude to do it once the server is there; the CPU is fast enough for hearing (0.7 s).
 
 ## 10. Telephone (Exotel)
 

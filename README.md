@@ -60,7 +60,8 @@ Then set `JNN_SPEECH_URL` and `JNN_VAD_MODEL` in `.env` (see `.env.example`) and
 `uv run python -m speech.measure -v` counts wrongly heard words.
 
 A more natural voice (optional, JNN-068): AI4Bharat's Indic Parler-TTS in `apps/voice`. Accept its
-terms on Hugging Face first. It is slow without a graphics card.
+terms on Hugging Face first. It is slow without a graphics card; on a server with an NVIDIA card use
+`uv sync --group gpu` and `JNN_VOICE_DEVICE=cuda` (the live server: `docs/LIVE.md`, step 9).
 
     cd apps/voice
     uv sync --group model

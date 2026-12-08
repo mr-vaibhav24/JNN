@@ -90,3 +90,28 @@ def test_numbers_and_letters_are_read_as_hindi_words() -> None:
     said = sound.readable("शिकायत नंबर है J N N 0 0 1 2।", "hi")
     assert said == "शिकायत नंबर है जे एन एन शून्य शून्य एक दो।"
     assert sound.readable("Ward 72.", "en") == "Ward 72."
+
+
+class FakeTorch:
+    float32, float16, bfloat16 = "float32", "float16", "bfloat16"
+
+    def __init__(self, bf16: bool) -> None:
+        self.cuda = type("Cuda", (), {"is_bf16_supported": staticmethod(lambda: bf16)})
+
+
+@pytest.mark.parametrize(
+    ("device", "chosen", "bf16", "used"),
+    [
+        ("cpu", "auto", True, "float32"),  # the CPU is always full size
+        ("cpu", "bfloat16", True, "float32"),
+        ("cuda", "auto", True, "bfloat16"),  # L4, A10 and newer
+        ("cuda", "auto", False, "float16"),  # T4
+        ("cuda", "float32", True, "float32"),
+        ("cuda", "float16", True, "float16"),
+    ],
+)
+def test_number_size_fits_the_card(device: str, chosen: str, bf16: bool, used: str) -> None:
+    from voice.parler import precision
+
+    settings = Settings(voice_device=device, voice_precision=chosen)  # type: ignore[arg-type]
+    assert precision(FakeTorch(bf16), settings) == used

@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import text
 
 from app.database import session
+from app.privacy import CONSENT_VERSION
 from app.routes.auth import mobile_or_422
 from app.routes.public import Status, words
 from app.routes.workspace import audit, manager
@@ -302,9 +303,10 @@ async def answer(slug: Slug, body: Response, request: Request, services: Service
         await db.execute(
             text(
                 "SELECT jnn.survey_answer(:slug, :ward, CAST(:answers AS jsonb), :name, :enc,"
-                " :hash, :colony, 'test-v1', :language)"
+                " :hash, :colony, :consent, :language)"
             ),
             {
+                "consent": CONSENT_VERSION,
                 "slug": slug,
                 "ward": body.ward_id,
                 "answers": json.dumps(good),

@@ -8,6 +8,7 @@ from sqlalchemy import text
 
 from app.database import session
 from app.photos import MAX_BYTES, Point
+from app.privacy import CONSENT_VERSION
 from app.routes.auth import mobile_or_422
 from app.security import token_hash
 from app.services import ServicesDep, client_ip
@@ -199,9 +200,10 @@ async def submit(
                 text(
                     "SELECT jnn.submit_complaint(:key, :name, :enc, :hash, :ward, :cat, :sub1,"  # noqa: S608
                     f" :sub2, :description, :colony, :address, :landmark, {POINT},"
-                    " 'WEB_GUEST', 'MEDIUM', :directory, 'test-v1', :language)"
+                    " 'WEB_GUEST', 'MEDIUM', :directory, :consent, :language)"
                 ),
                 {
+                    "consent": CONSENT_VERSION,
                     "key": body.key,
                     "name": body.name,
                     "enc": services.vault.encrypt(mobile),

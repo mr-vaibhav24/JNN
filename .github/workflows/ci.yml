@@ -125,6 +125,21 @@ jobs:
           print(said); assert len(said) > 4
           '
           test "$(docker run --rm --entrypoint sh jnn-speech -c 'find / -xdev -name ".env*" 2>/dev/null')" = ""
+      - name: Neha's natural voice in the same closed box (normal PyTorch; the server uses the card's)
+        env:
+          JNN_VOICE_BUILD_GROUPS: --group model
+        run: |
+          $LIVE --profile gpu-voice config -q
+          $LIVE --profile gpu-voice build -q natural-voice
+          docker run --rm --entrypoint python jnn-natural-voice -c '
+          import os
+          from voice.compat import fill_in
+          fill_in()
+          import parler_tts, voice.main, voice.parler
+          assert os.getuid() == 10001
+          print("natural voice program ready")
+          '
+          test "$(docker run --rm --entrypoint sh jnn-natural-voice -c 'find / -xdev -name ".env*" 2>/dev/null')" = ""
   docker-and-postgres-18:
     runs-on: ubuntu-latest
     timeout-minutes: 35

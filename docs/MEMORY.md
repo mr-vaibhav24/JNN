@@ -9,7 +9,7 @@
 - **Project Name:** Jaipur Nagar Nigam (JNN) — Civic Grievance & AI Voice Redressal Platform
 - **Current Stage:** everything that can be built without the owner is built; the one-ward pilot waits for the owner
 - **Active Goal (`/goal`):** the owner's list in `docs/OWNER.md`
-- **Completion Progress:** `55 / 67 tickets` done, 4 ready for checking, 8 in progress, 0 not started. `JNN-003` was dropped and is not counted. The list is in `ROADMAP.md`; do not repeat it here.
+- **Completion Progress:** `56 / 67 tickets` done, 3 ready for checking, 8 in progress, 0 not started. `JNN-003` was dropped and is not counted. The list is in `ROADMAP.md`; do not repeat it here.
 
 ---
 
@@ -44,7 +44,7 @@
    - *Action Needed:* Paste the exact form questions/options here so Claude can verify 100% alignment with `JNN-011` and `JNN-013` (Complaint Categories, Sub-Categories, and Citizen Directory fields).
 2. **Accounts:** MSG91, Meta and Exotel were chosen on 3 December 2026. The owner opens the accounts (`docs/COMPANIES.md`).
 3. **Official ward file, zones, Parshads and permission:** needed before the pilot. 13 zones is not confirmed. Guide: `docs/WARDS.md`; draft letter: `docs/OWNER.md`.
-4. **Permission sentences:** need approval (`docs/OWNER.md`, section 4). They are marked `test-v1`.
+4. **Permission sentences:** approved by the owner on 8 December 2026, saved as `v1` (`docs/OWNER.md`, section 4).
 5. **Docker on this PC:** virtualization is off and WSL is missing. Real tests run on GitHub instead. Another PostgreSQL already uses port 5432 on this PC.
 6. **Server, domain and backup place:** not chosen. Also: who keeps the private backup key?
 7. **Keep-times:** chosen (3 years and 1 year). An admin must press Save on "Data keeping".
@@ -88,7 +88,7 @@
 - **Ready for checking:** pages for complaint, tracking, worker and citizen approval (`JNN-013` to `016`).
 - **Tested on GitHub:** PostgreSQL 18, 60 isolation checks, 46 server tests, and one complaint with a photo through the real server and SeaweedFS.
 - **Not tested:** pages with the real server in a browser; a real phone; real SMS (`JNN-024`).
-- **Placeholders, not official:** wards, borders, categories, deadlines, working hours, consent wording (`test-v1`).
+- **Placeholders, not official:** wards, borders, categories, deadlines, working hours, consent wording approved as `v1` (8 December 2026) but not yet read by the Nigam.
 - **Known limit:** the script security rule still allows inline scripts. Checked in `JNN-036`.
 
 ### MoM #006 — Moves, duplicates and reliable alerts (2 Dec 2026)

@@ -58,7 +58,7 @@ try:
     begin = time.time()
     code = db.execute(
         "SELECT jnn.submit_complaint(%s,'TEST',%s,'real-time',w.id,c.id,NULL,NULL,'TEST','TEST','TEST',NULL,NULL,"
-        "'WEB_GUEST','MEDIUM',false,'test-v1','en') FROM jnn.wards w, jnn.categories c WHERE w.ward_no=72 AND c.code='N105'",
+        "'WEB_GUEST','MEDIUM',false,'v1','en') FROM jnn.wards w, jnn.categories c WHERE w.ward_no=72 AND c.code='N105'",
         (uuid.uuid4(), b"not a real number"),
     ).fetchone()[0]
     ticket = db.execute("SELECT id FROM jnn.tickets WHERE ticket_code=%s", (code,)).fetchone()[0]

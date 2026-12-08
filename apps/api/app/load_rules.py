@@ -1,4 +1,5 @@
-"""The rules every server needs: the Nigam's complaint categories, deadlines and working hours.
+"""The rules every server needs: the Nigam's complaint categories, deadlines, working hours
+and keep-times.
 
 Not test data. The live server runs it after every update (infra/docker-compose.live.yml).
 It only fills an empty list, so running it again changes nothing, and nothing an admin changed.
@@ -25,6 +26,10 @@ DEADLINES = {
 }
 # Monday to Saturday, 9:30 to 18:00. Deadlines count only these hours, unless round the clock.
 WORKING_DAYS = range(1, 7)
+# How long personal details are kept, chosen by the owner (8 December 2026): complaints and the
+# contact list 3 years, calls and messages 1 year. An admin can change them on "Data keeping".
+KEEP_DAYS = {"CLOSED_TICKETS": 1095, "DIRECTORY": 1095, "CALLS": 365, "NOTIFICATIONS": 365}
+KEEP_APPROVED_BY = "owner, 8 December 2026"
 
 
 def nigam_categories() -> list[dict[str, Any]]:
@@ -61,6 +66,14 @@ def load(db: psycopg.Connection[Any]) -> str:
                     (row[0], priority, first, second, escalate, kind["round_the_clock"]),
                 )
         said.append("categories and deadlines")
+    if not db.execute("SELECT 1 FROM retention_policies LIMIT 1").fetchone():
+        for data_type, days in KEEP_DAYS.items():
+            db.execute(
+                "INSERT INTO retention_policies(data_type, keep_days, approved_by)"
+                " VALUES (%s, %s, %s)",
+                (data_type, days, KEEP_APPROVED_BY),
+            )
+        said.append("keep-times")
     return f"Added {' and '.join(said)}." if said else "The rules are already there."
 
 

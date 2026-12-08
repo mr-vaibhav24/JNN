@@ -21,6 +21,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import session
+from app.privacy import CONSENT_VERSION
 from app.routes.auth import mobile_or_422
 from app.routes.public import Code, Receipt, Status, WardMatch, words
 from app.routes.workspace import audit, manager
@@ -169,7 +170,7 @@ async def create_guest_ticket(body: NehaTicket, services: ServicesDep) -> Receip
                 " (SELECT s.id FROM jnn.categories s JOIN jnn.categories p ON p.id = s.parent_id"
                 "  WHERE s.code = :subcategory AND p.code = :category AND s.level = 2),"
                 " NULL, :description, NULL, :address, NULL, NULL,"
-                " CAST(:source AS jnn.ticket_source), 'MEDIUM', false, 'test-v1', :language)"
+                " CAST(:source AS jnn.ticket_source), 'MEDIUM', false, :consent, :language)"
             ),
             {
                 **body.model_dump(
@@ -178,6 +179,7 @@ async def create_guest_ticket(body: NehaTicket, services: ServicesDep) -> Receip
                 "enc": services.vault.encrypt(mobile),
                 "hash": services.vault.keyed_hash("mobile", mobile),
                 "ward": body.ward_id,
+                "consent": CONSENT_VERSION,
                 "language": body.language,
                 "source": "VOICE_AI_PSTN" if body.channel == "PSTN" else "VOICE_AI_WEB",
             },

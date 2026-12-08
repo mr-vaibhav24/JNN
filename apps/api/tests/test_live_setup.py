@@ -79,16 +79,21 @@ def test_a_worker_never_becomes_an_admin(db: psycopg.Connection[Any]) -> None:
 
 def test_a_new_server_gets_the_official_categories_once(db: psycopg.Connection[Any]) -> None:
     said = load_rules.load(db)
-    assert said == "Added working hours and categories and deadlines."
+    assert said == "Added working hours and categories and deadlines and keep-times."
     official = load_rules.nigam_categories()
     count = db.execute("SELECT count(*) FROM jnn.categories WHERE level = 1").fetchone()
     assert count == (len(official),)
     deadlines = db.execute("SELECT count(*) FROM jnn.sla_policies").fetchone()
     assert deadlines == (len(official) * len(load_rules.DEADLINES),)
     assert db.execute("SELECT count(*) FROM jnn.working_hours").fetchone() == (6,)
+    kept = db.execute("SELECT data_type, keep_days FROM jnn.retention_policies").fetchall()
+    assert dict(kept) == load_rules.KEEP_DAYS
+    db.execute("UPDATE jnn.retention_policies SET keep_days = 730 WHERE data_type = 'CALLS'")
     db.execute(
         "UPDATE jnn.categories SET is_active = false"
         " WHERE id = (SELECT min(id) FROM jnn.categories)"
     )
     assert load_rules.load(db) == "The rules are already there."
     assert db.execute("SELECT count(*) FROM jnn.categories WHERE NOT is_active").fetchone() == (1,)
+    calls = "SELECT keep_days FROM jnn.retention_policies WHERE data_type = 'CALLS'"
+    assert db.execute(calls).fetchone() == (730,)  # an admin's change stays
