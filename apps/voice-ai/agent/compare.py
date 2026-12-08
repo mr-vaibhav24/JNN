@@ -87,12 +87,26 @@ class Report:
         return asdict(self)
 
 
+# The English words of the test sentences, as the ears may write them in English letters.
+# "street" heard for "स्ट्रीट" is right, so both count as the same word.
+ENGLISH = {
+    "street": "स्ट्रीट", "light": "लाइट", "sewer": "सीवर", "line": "लाइन", "block": "ब्लॉक",
+    "road": "रोड", "scooter": "स्कूटर", "park": "पार्क", "overflow": "ओवरफ्लो", "pole": "पोल",
+    "footpath": "फुटपाथ",
+}  # fmt: skip
+
+
+def same_words(text: str) -> list[str]:
+    """The words, with an English word in English letters written as in the sentences."""
+    return [ENGLISH.get(w, w) for w in words(text)]
+
+
 def wrong_share(pairs: list[tuple[str, str]]) -> float | None:
     """Words heard wrongly out of the words said, without punctuation or capitals."""
     total = sum(len(words(said)) for said, _ in pairs)
     if not total:
         return None
-    wrong = sum(word_errors(" ".join(words(h)), " ".join(words(s))) for s, h in pairs)
+    wrong = sum(word_errors(" ".join(same_words(h)), " ".join(same_words(s))) for s, h in pairs)
     return round(min(1.0, wrong / total), 3)
 
 

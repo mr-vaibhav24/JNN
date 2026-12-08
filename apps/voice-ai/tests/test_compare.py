@@ -129,6 +129,10 @@ def test_a_voice_that_fails_gives_no_sounds_to_hear() -> None:
 def test_counting() -> None:
     assert wrong_share([("मेरी गली, की लाइट।", "मेरी गाली की लाइट")]) == 0.25
     assert wrong_share([]) is None
+    # English letters for an English word are right; a wrong sound is still wrong
+    said = "नाली ओवरफ्लो हो रही है, स्ट्रीट लाइट बंद है।"
+    assert wrong_share([(said, "नाली Overflow हो रही है street light बंद है")]) == 0
+    assert wrong_share([(said, "नाली ओवरअप्लो हो रही है street light बंद है")]) == 0.111
     assert in_hindi("अच्छा जी, वार्ड number?") and not in_hindi("Which ward, जी?")
     assert not in_hindi("")
     assert len(SENTENCES) == 10 and all(in_hindi(s) for s in SENTENCES)
