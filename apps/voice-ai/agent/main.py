@@ -9,6 +9,7 @@ import asyncio
 import base64
 import binascii
 import contextlib
+import copy
 import hmac
 import logging
 import time
@@ -22,6 +23,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from agent.companies import Companies
 from agent.hindi import phone_number
 from agent.line import Heard, Key, Line, PhoneLine, Start, WebLine, phone_start
 from agent.llm import ModelServer
@@ -29,7 +31,7 @@ from agent.neha import CATEGORIES, Brain, Conversation, FreeTalk, Guided, Model
 from agent.record import Recorder
 from agent.speech import SpeechError, SpeechServer, sentences
 from agent.sure import HIGH, LOW, Limits, Signals
-from agent.tools import Core, CoreError, HttpCore, Language
+from agent.tools import Company, Core, CoreError, HttpCore, Language
 from agent.trial import SHARE, Mode, Trial
 from agent.turns import RATE, Ears, Listener, Loudness, Silero, Turns, Voice
 
@@ -95,8 +97,10 @@ class Service:
         limits: Limits | None = None,
         trial: Trial | None = None,
         second_listener: Second = "off",
+        companies: Companies | None = None,
     ) -> None:
         self.core, self.model, self.ears, self.voice = core, model, ears, voice
+        self.companies = companies
         self.second_listener = second_listener
         self.origins = origins or []
         self.most_calls = most_calls
@@ -109,6 +113,18 @@ class Service:
     def trial_mode(self, switched_on: bool) -> Mode:
         """Only our own speech server can have a model on trial."""
         return self.trial.mode(switched_on and isinstance(self.ears, SpeechServer))
+
+    def for_call(self, chosen: list[Company]) -> "Service":
+        """This call with the outside companies switched on (JNN-069, test site only)."""
+        if not chosen or self.companies is None:
+            return self
+        call = copy.copy(self)
+        call.model = self.companies.brain(chosen) or self.model
+        call.ears = self.companies.ears(chosen) or self.ears
+        call.voice = self.companies.voice(chosen) or self.voice
+        if call.ears is not self.ears:
+            call.second_listener = "off"  # the second listener belongs to our speech server
+        return call
 
     def brain(self) -> Brain:
         if self.model is None:
@@ -322,12 +338,11 @@ async def web_call(socket: WebSocket, service: Service) -> None:
         except CoreError as error:
             await socket.close(4429 if str(error) == "429" else 1013)
             return
-        talk = Conversation(
-            core, started.id, start.language, service.brain(), limits=service.limits
-        )
-        keep = start.recording and service.ears is not None
+        this = service.for_call(started.companies)
+        talk = Conversation(core, started.id, start.language, this.brain(), limits=this.limits)
+        keep = start.recording and this.ears is not None
         recorder = Recorder() if keep else None
-        await _talk(WebLine(socket), service, talk, recorder, service.trial_mode(started.trial))
+        await _talk(WebLine(socket), this, talk, recorder, this.trial_mode(started.trial))
     except WebSocketDisconnect:
         return
     finally:
@@ -371,12 +386,11 @@ async def phone_call(socket: WebSocket, service: Service) -> None:
         except CoreError as error:
             await socket.close(4429 if str(error) == "429" else 1013)
             return
-        talk = Conversation(core, started.id, "hi", service.brain(), agreed=False, caller=number)
-        talk.limits = service.limits
+        this = service.for_call(started.companies)
+        talk = Conversation(core, started.id, "hi", this.brain(), agreed=False, caller=number)
+        talk.limits = this.limits
         talk.channel = "PSTN"
-        await _talk(
-            PhoneLine(socket, start), service, talk, None, service.trial_mode(started.trial)
-        )
+        await _talk(PhoneLine(socket, start), this, talk, None, this.trial_mode(started.trial))
     except WebSocketDisconnect:
         return
     finally:
@@ -466,6 +480,7 @@ def create_app(service: Service | None = None) -> FastAPI:
         service = Service(
             core, model, speech, voice, settings.allowed_origins, settings.neha_most_calls,
             listener, phone_key, limits, Trial(settings.trial_share), settings.second_listener,
+            Companies(client),
         )  # fmt: skip
     running = service
 

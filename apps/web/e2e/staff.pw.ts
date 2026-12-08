@@ -243,10 +243,11 @@ test("Nagar Nigam: Parshads, time limits, holidays, data keeping and activity", 
   await expect(holiday).toHaveCount(0);
   await menu(page, "Data keeping");
   const card = page.locator("section").filter({ hasText: "Sent messages" });
-  await expect(card.getByText("Not set: nothing is cleared")).toBeVisible();
+  await expect(card.getByText("365", { exact: true })).toBeVisible(); // saved by the setup
+  await card.getByRole("spinbutton").fill("400");
   await card.getByRole("button", { name: "Save" }).click();
   await sayYes(page);
-  await expect(card.getByText("365", { exact: true })).toBeVisible();
+  await expect(card.getByText("400", { exact: true })).toBeVisible();
   await menu(page, "Activity");
   await expect(page.getByRole("cell", { name: "Set a data-keeping time" }).first()).toBeVisible();
   await page.getByLabel("What").selectOption({ label: "Added a holiday" });

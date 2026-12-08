@@ -22,6 +22,7 @@ Only if you want them:
 | What | Ticket | What it needs |
 |---|---|---|
 | Neha answers in about 1 second instead of 3 to 5, in her natural voice | 028, 068 | **Chosen (8 December 2026).** Rent the server with an NVIDIA L4 card (row 6), then `docs/LIVE.md` step 9, "Neha's natural voice" |
+| Compare other companies' voice models with ours (test site, made-up callers only) | 069 | Make a key on dashboard.sarvam.ai and/or console.groq.com, then put it in `/dev/companies` and switch it on |
 | The questions of the Ward 44 form | None | The form needs a login. Copy its questions and send them |
 
 ## 2. Protect `main`

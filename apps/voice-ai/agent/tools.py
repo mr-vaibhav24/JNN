@@ -75,11 +75,23 @@ class Ward(BaseModel):
     name: str | None = None
 
 
+class Company(BaseModel):
+    """An outside company switched on for this call (JNN-069), only on the test site."""
+
+    part: Literal["brain", "ears", "voice"]
+    company: Literal["sarvam", "groq"]
+    key: str = Field(repr=False)  # never in an error or a log
+    model: str = ""
+    speaker: str = ""
+
+
 class Started(BaseModel):
-    """A new call, and whether a new hearing model may be tried on it (JNN-056)."""
+    """A new call, whether a new hearing model may be tried on it (JNN-056), and the outside
+    companies switched on (JNN-069)."""
 
     id: UUID
     trial: bool = False
+    companies: list[Company] = []
 
 
 class CoreError(Exception):

@@ -312,3 +312,88 @@ def test_a_developer_admin_can_switch_neha_off(api: TestClient) -> None:
     assert unknown.status_code == 409
     done = sql("SELECT action FROM jnn.audit_log WHERE target_type = 'switch' ORDER BY id")
     assert [a for (a,) in done] == ["SWITCH_OFF", "SWITCH_ON", "SWITCH_ON", "SWITCH_OFF"]
+
+
+COMPANIES = "/api/v1/dev/voice-companies"
+FAKE_KEY = "TEST-sarvam-key-" + "x" * 20  # made up
+
+
+def test_outside_companies_for_neha_on_the_test_site_only(urls: dict[str, str]) -> None:
+    sql("DELETE FROM jnn.rate_limits")
+    settings = make_settings(urls)
+    settings.neha_key = SecretStr("e" * 64)
+    with TestClient(create_app(settings, storage, FakeSender())) as api:
+        assert api.get(COMPANIES, headers=login(api, "nigam")).status_code == 403
+        dev = login(api, "dev")
+        shown = api.get(COMPANIES, headers=dev).json()
+        assert shown["allowed"] is True
+        assert {(c["part"], c["company"]) for c in shown["companies"]} == {
+            ("brain", "groq"),
+            ("brain", "sarvam"),
+            ("ears", "sarvam"),
+            ("voice", "sarvam"),
+        }
+        ears = f"{COMPANIES}/ears/sarvam"
+        no_key = api.post(ears, headers=dev, json={"model": "saaras:v4", "is_on": True})
+        assert no_key.status_code >= 400  # switched on only with a key
+        body = {"key": FAKE_KEY, "model": "saaras:v4", "is_on": True}
+        assert api.post(ears, headers=dev, json=body).status_code == 200
+        groq_ears = api.post(f"{COMPANIES}/ears/groq", headers=dev, json=body)
+        assert groq_ears.status_code == 422
+        # The panel never shows the key, and neither does the activity list.
+        text = api.get(COMPANIES, headers=dev).text
+        assert FAKE_KEY not in text and '"has_key":true' in text
+        logged = sql("SELECT details::text FROM jnn.audit_log WHERE target_type = 'voice_company'")
+        assert logged and all(FAKE_KEY not in d for (d,) in logged)
+        saved = sql("SELECT key_enc FROM jnn.voice_companies WHERE part = 'ears'")
+        assert FAKE_KEY.encode() not in bytes(saved[0][0])
+        # Neha gets it with the call.
+        got = api.post(
+            f"{N}/calls",
+            headers=KEY,
+            json={"ip": uuid4().hex, "recording": False, "training": False},
+        ).json()["companies"]
+        assert got == [
+            {
+                "part": "ears",
+                "company": "sarvam",
+                "key": FAKE_KEY,
+                "model": "saaras:v4",
+                "speaker": "",
+            }
+        ]
+        # Groq on for thinking; then Sarvam on for thinking turns Groq off.
+        groq = {"key": FAKE_KEY, "model": "llama-3.3-70b-versatile", "is_on": True}
+        assert api.post(f"{COMPANIES}/brain/groq", headers=dev, json=groq).status_code == 200
+        sarvam = {"key": FAKE_KEY, "model": "sarvam-105b-conversations", "is_on": True}
+        assert api.post(f"{COMPANIES}/brain/sarvam", headers=dev, json=sarvam).status_code == 200
+        on = [
+            (c["part"], c["company"])
+            for c in api.get(COMPANIES, headers=dev).json()["companies"]
+            if c["is_on"]
+        ]
+        assert on == [("brain", "sarvam"), ("ears", "sarvam")]
+        bad = api.post(ears, headers=dev, json={"key": "has space " + "x" * 20, "is_on": True})
+        assert bad.status_code == 422
+        forget = api.post(ears, headers=dev, json={"forget_key": True, "is_on": True})
+        assert forget.status_code == 200
+        sql("UPDATE jnn.voice_companies SET is_on = false")
+
+    # The live site: nothing can be saved, and Neha gets nothing even if the table says on.
+    sql(
+        "UPDATE jnn.voice_companies SET key_enc = decode('00', 'hex'), is_on = true"
+        " WHERE company = 'sarvam'"
+    )
+    settings.environment = "production"
+    with TestClient(create_app(settings, storage, FakeSender())) as live:
+        dev = login(live, "dev")
+        assert live.get(COMPANIES, headers=dev).json()["allowed"] is False
+        refused = live.post(f"{COMPANIES}/voice/sarvam", headers=dev, json=body)
+        assert (refused.status_code, refused.json()["detail"]) == (403, "test_site_only")
+        call = live.post(
+            f"{N}/calls",
+            headers=KEY,
+            json={"ip": uuid4().hex, "recording": False, "training": False},
+        )
+        assert call.json()["companies"] == []
+    sql("UPDATE jnn.voice_companies SET key_enc = NULL, is_on = false")

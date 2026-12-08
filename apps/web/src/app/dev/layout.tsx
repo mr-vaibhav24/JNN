@@ -12,6 +12,7 @@ const nav = [
   { href: "/dev/voice-lab", label: "Voice lab", icon: "mic" },
   { href: "/dev/voice-test", label: "Voice test", icon: "chat" },
   { href: "/dev/switches", label: "Switches", icon: "tools" },
+  { href: "/dev/companies", label: "Outside companies", icon: "lock" },
 ] as const;
 
 // In production only a DEV_ADMIN sees these pages. On a developer's own computer no login is needed.

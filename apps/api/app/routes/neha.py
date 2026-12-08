@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import session
 from app.privacy import CONSENT_VERSION
 from app.routes.auth import mobile_or_422
+from app.routes.companies import CompanyForNeha, for_neha
 from app.routes.public import Code, Receipt, Status, WardMatch, words
 from app.routes.workspace import audit, manager
 from app.services import Services, ServicesDep, UserDep
@@ -54,6 +55,8 @@ class CallId(BaseModel):
     id: UUID
     # A new hearing model may be tried on this call (JNN-056); Neha decides how.
     trial: bool = False
+    # Outside companies switched on for Neha (JNN-069). Always empty on the live site.
+    companies: list[CompanyForNeha] = []
 
 
 class Place(BaseModel):
@@ -113,7 +116,9 @@ async def start(body: CallStart, services: ServicesDep) -> CallId:
             text("SELECT jnn.call_start(:recording, :training, :channel)"),
             body.model_dump(include={"recording", "training", "channel"}),
         )
-        return CallId(id=found.scalar_one(), trial=switches.get("hearing_trial", False))
+        call = found.scalar_one()
+        companies = await for_neha(db, services)
+        return CallId(id=call, trial=switches.get("hearing_trial", False), companies=companies)
 
 
 @internal.get("/categories")

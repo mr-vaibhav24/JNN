@@ -17,6 +17,7 @@ from app.routes import (
     callbacks,
     chat,
     city,
+    companies,
     moves,
     neha,
     office,
@@ -157,6 +158,7 @@ def create_app(
     application.include_router(surveys.router)
     application.include_router(callbacks.router)
     application.include_router(neha.router)
+    application.include_router(companies.router)
     application.include_router(neha.internal)
 
     @application.get("/health")

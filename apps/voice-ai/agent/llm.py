@@ -20,9 +20,16 @@ def checked(url: str) -> str:
 
 
 class ModelServer:
-    def __init__(self, client: httpx.AsyncClient, url: str, model: str, key: str = "") -> None:
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        url: str,
+        model: str,
+        key: str = "",
+        headers: dict[str, str] | None = None,
+    ) -> None:
         self._client, self._url, self._model = client, checked(url), model
-        self._headers = {"Authorization": f"Bearer {key}"} if key else {}
+        self._headers = headers or ({"Authorization": f"Bearer {key}"} if key else {})
 
     async def ask(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Reply:
         body = {

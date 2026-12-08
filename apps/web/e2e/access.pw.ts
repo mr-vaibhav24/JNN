@@ -17,7 +17,7 @@ const STAFF: Record<string, string[]> = {
   nigam: ["/staff/overview", "/staff", "/staff/city", "/staff/parshads", "/staff/directory", "/staff/messages", "/staff/reports", "/staff/surveys", "/staff/callbacks", "/staff/activity", "/staff/keeping", "/staff/limits", "/staff/account"],
   parshad72: ["/staff/overview", "/staff", "/staff/workers", "/staff/events", "/staff/directory", "/staff/messages"],
   worker721: ["/worker", "/worker/me", "/worker/messages"],
-  dev: ["/dev/roadmap", "/dev/style-guide", "/dev/system", "/dev/launch", "/dev/voice-lab", "/dev/voice-test", "/dev/switches"],
+  dev: ["/dev/roadmap", "/dev/style-guide", "/dev/system", "/dev/launch", "/dev/voice-lab", "/dev/voice-test", "/dev/switches", "/dev/companies"],
 };
 
 /** The problems on the page now, one line each, so a failure says what to fix. */
