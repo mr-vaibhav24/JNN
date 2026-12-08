@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     s3_secret_key: SecretStr | None = None
     s3_bucket: str = "jnn-private"
     neha_key: SecretStr | None = None  # shared with the voice service
+    neha_url: str = "http://127.0.0.1:8001"  # Neha's own address, for comparing companies
     neha_minute_cost: float | None = None  # rupees; the owner sets it for the chosen server
     # SMS by MSG91 and WhatsApp by Meta (JNN-024). Empty means off.
     sms_key: SecretStr | None = None

@@ -3,11 +3,14 @@
 The owner's choice (8 December 2026): only on the test site, with made-up callers, until the Nagar
 Nigam agrees. On the live site (JNN_ENVIRONMENT=production) they cannot be saved and Neha never gets
 them. A key goes in once, is encrypted, and is never shown again.
+A developer admin can also compare every company that has a key with our own models: Neha's
+service says 10 made-up complaints to each of them and measures them (agent/compare.py).
 """
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
+import httpx
 from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy import text
@@ -56,6 +59,39 @@ class CompanyForNeha(BaseModel):
 class Panel(BaseModel):
     allowed: bool  # false on the live site
     companies: list[Company]
+
+
+class Example(BaseModel):
+    sentence: str
+    got: str
+    seconds: float
+    tools: list[str] = []
+
+
+class Row(BaseModel):
+    part: Part
+    who: Literal["ours", "sarvam", "groq"]
+    name: str
+    model: str = ""
+    tried: int = 0
+    failed: int = 0
+    seconds: float | None = None
+    wrong_words: float | None = None
+    hindi: int | None = None
+    own_tools: int | None = None
+    note: str = ""
+    examples: list[Example] = []
+
+
+class Report(BaseModel):
+    """Made-up sentences only, so what was heard and answered can be shown."""
+
+    state: Literal["idle", "running", "done", "failed"]
+    started_at: str | None = None
+    finished_at: str | None = None
+    sentences: int = 0
+    rows: list[Row] = []
+    note: str = ""
 
 
 def test_site(services: Services) -> bool:
@@ -120,3 +156,53 @@ async def for_neha(db: AsyncSession, services: Services) -> list[CompanyForNeha]
         )
         for r in rows
     ]
+
+
+def neha_client() -> httpx.AsyncClient:
+    return httpx.AsyncClient(timeout=15, follow_redirects=False, trust_env=False)
+
+
+async def ask_neha(services: Services, method: str, body: dict[str, Any] | None = None) -> Report:
+    key = services.settings.neha_key
+    if key is None:
+        raise HTTPException(503, "neha_not_set_up")
+    url = f"{services.settings.neha_url.rstrip('/')}/compare"
+    headers = {"Authorization": f"Bearer {key.get_secret_value()}"}
+    try:
+        async with neha_client() as client:
+            answer = await client.request(method, url, json=body, headers=headers)
+        answer.raise_for_status()
+        return Report.model_validate(answer.json())
+    except (httpx.HTTPError, ValueError):  # never the keys in the error
+        raise HTTPException(503, "neha_not_available") from None
+
+
+@router.post("/dev/voice-companies/compare")
+async def compare(user: UserDep, services: ServicesDep) -> Report:
+    """Starts a comparison of every company with a key (switched on or not) with our own models.
+    Only a developer admin, only on the test site; the activity list says it was started."""
+    if not test_site(services):
+        raise HTTPException(403, "test_site_only")
+    async with session(services.engines.app, user) as db:
+        rows = (await db.execute(text("SELECT * FROM jnn.dev_compare_companies()"))).all()
+    chosen = [
+        CompanyForNeha(
+            part=r.part,
+            company=r.company,
+            key=services.vault.decrypt(r.key_enc),
+            model=r.model,
+            speaker=r.speaker,
+        ).model_dump()
+        for r in rows
+    ]
+    return await ask_neha(services, "POST", {"companies": chosen})
+
+
+@router.get("/dev/voice-companies/compare")
+async def compared(user: UserDep, services: ServicesDep) -> Report:
+    """How the comparison is going, or the last one (kept until Neha restarts)."""
+    if not test_site(services):
+        raise HTTPException(403, "test_site_only")
+    async with session(services.engines.app, user) as db:  # only a developer admin
+        await db.execute(text("SELECT count(*) FROM jnn.dev_voice_companies()"))
+    return await ask_neha(services, "GET")

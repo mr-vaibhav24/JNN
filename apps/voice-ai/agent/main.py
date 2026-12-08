@@ -16,14 +16,15 @@ import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from functools import partial
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import httpx
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from pydantic import Field, SecretStr, ValidationError, field_validator
+from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from agent.companies import Companies
+from agent.compare import Comparison
 from agent.hindi import phone_number
 from agent.line import Heard, Key, Line, PhoneLine, Start, WebLine, phone_start
 from agent.llm import ModelServer
@@ -446,8 +447,16 @@ async def _save(talk: Conversation, recorder: Recorder | None, seconds: int) -> 
         log.warning("the sound of a call was not saved: %s", type(error).__name__)
 
 
-def create_app(service: Service | None = None) -> FastAPI:
+class CompareStart(BaseModel):
+    """The companies with a key, from the core server (JNN-069, test site only)."""
+
+    companies: list[Company] = Field(default=[], max_length=10)
+
+
+def create_app(service: Service | None = None, compare_key: str | None = None) -> FastAPI:
     settings = Settings()
+    if compare_key is None:  # the core server's key for Neha, the same in both directions
+        compare_key = settings.neha_key.get_secret_value() if settings.neha_key else ""
     client = httpx.AsyncClient(timeout=20, follow_redirects=False, trust_env=False)
     if service is None:
         key = settings.neha_key.get_secret_value() if settings.neha_key else ""
@@ -483,6 +492,12 @@ def create_app(service: Service | None = None) -> FastAPI:
             Companies(client),
         )  # fmt: skip
     running = service
+    comparison = Comparison(service.ears, service.voice, service.model, service.companies)
+
+    def from_core(authorization: str | None) -> None:
+        wanted = f"Bearer {compare_key}".encode()
+        if not compare_key or not hmac.compare_digest((authorization or "").encode(), wanted):
+            raise HTTPException(401, "wrong key")
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -490,6 +505,7 @@ def create_app(service: Service | None = None) -> FastAPI:
         if isinstance(running.voice, SpeechServer):
             ready = asyncio.create_task(running.voice.prepare())
         yield
+        await comparison.stop()
         if ready is not None:
             ready.cancel()
             await asyncio.gather(ready, return_exceptions=True)
@@ -508,6 +524,22 @@ def create_app(service: Service | None = None) -> FastAPI:
     async def health() -> dict[str, Any]:
         # Only counts about the hearing trial, never what callers said.
         return {"status": "ok", "trial": running.trial.report()}
+
+    @application.post("/compare", status_code=202)
+    async def compare_start(
+        body: CompareStart, authorization: Annotated[str | None, Header()] = None
+    ) -> dict[str, Any]:
+        """Starts comparing the companies with our own models, unless it is running already."""
+        from_core(authorization)
+        started = comparison.start(body.companies)
+        return {"started": started, **comparison.report.as_dict()}
+
+    @application.get("/compare")
+    async def compare_report(
+        authorization: Annotated[str | None, Header()] = None,
+    ) -> dict[str, Any]:
+        from_core(authorization)
+        return comparison.report.as_dict()
 
     @application.websocket("/voice/call")
     async def call(socket: WebSocket) -> None:

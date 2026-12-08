@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Badge, Button, Card, control, Field, Loading, PageHead } from "@/components/polaris/ui";
 import { useToast } from "@/components/polaris/toast";
 import { api, ApiError } from "@/lib/api";
+import { Compare } from "./compare";
 
 type Part = "brain" | "ears" | "voice";
 type Company = { part: Part; company: "sarvam" | "groq"; has_key: boolean; model: string; speaker: string; is_on: boolean; changed_at: string };
@@ -121,6 +122,7 @@ export default function CompaniesPage() {
             </section>
           ))}
           <p className="text-sm text-ink-2">A change is used from the next call. Every change is in the activity list; the key itself never is.</p>
+          {panel.allowed ? <Compare keys={panel.companies.filter((c) => c.has_key).length} /> : null}
         </>
       )}
     </div>

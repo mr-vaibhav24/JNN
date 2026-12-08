@@ -26,7 +26,8 @@ LEAST = 20  # pieces needed before an alert can come
 
 
 def words(text: str) -> list[str]:
-    return re.sub(r"[^\w\sऀ-ॿ]", " ", text.lower()).split()
+    """Without punctuation, the Hindi full stop (।) too."""
+    return re.sub(r"[^\w\sऀ-ॿ]|[।॥]", " ", text.lower()).split()
 
 
 def difference(main: str, trial: str) -> float:

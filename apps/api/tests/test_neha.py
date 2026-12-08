@@ -397,3 +397,66 @@ def test_outside_companies_for_neha_on_the_test_site_only(urls: dict[str, str]) 
         )
         assert call.json()["companies"] == []
     sql("UPDATE jnn.voice_companies SET key_enc = NULL, is_on = false")
+
+
+def test_comparing_companies_goes_through_neha(
+    urls: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every company with a key goes to Neha's service, which compares them (JNN-069)."""
+    import httpx
+
+    from app.routes import companies
+
+    sent: list[httpx.Request] = []
+    report = {"state": "running", "sentences": 10, "rows": [], "note": ""}
+
+    def neha(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return httpx.Response(202 if request.method == "POST" else 200, json=report)
+
+    monkeypatch.setattr(
+        companies, "neha_client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(neha))
+    )
+    sql("DELETE FROM jnn.rate_limits")
+    settings = make_settings(urls)
+    settings.neha_key = SecretStr("e" * 64)
+    compare = f"{COMPANIES}/compare"
+    with TestClient(create_app(settings, storage, FakeSender())) as api:
+        assert api.post(compare, headers=login(api, "nigam")).status_code == 403
+        assert api.get(compare, headers=login(api, "nigam")).status_code == 403
+        dev = login(api, "dev")
+        body = {"key": FAKE_KEY, "model": "llama-3.3-70b-versatile", "is_on": False}
+        assert api.post(f"{COMPANIES}/brain/groq", headers=dev, json=body).status_code == 200
+        started = api.post(compare, headers=dev)
+        assert started.status_code == 200 and started.json()["state"] == "running"
+        assert api.get(compare, headers=dev).json()["sentences"] == 10
+        # Switched off but with a key: still compared. The key goes only to Neha.
+        assert str(sent[0].url) == "http://127.0.0.1:8001/compare"
+        assert sent[0].headers["Authorization"] == "Bearer " + "e" * 64
+        assert json.loads(sent[0].read())["companies"] == [
+            {
+                "part": "brain",
+                "company": "groq",
+                "key": FAKE_KEY,
+                "model": "llama-3.3-70b-versatile",
+                "speaker": "",
+            }
+        ]
+        assert sent[1].method == "GET"
+        logged = sql("SELECT details::text FROM jnn.audit_log WHERE action = 'COMPARE'")
+        assert logged and all(FAKE_KEY not in d for (d,) in logged)
+
+        def down(request: httpx.Request) -> httpx.Response:
+            raise httpx.ConnectError("no")
+
+        monkeypatch.setattr(
+            companies, "neha_client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(down))
+        )
+        gone = api.get(compare, headers=dev)
+        assert (gone.status_code, gone.json()["detail"]) == (503, "neha_not_available")
+
+    settings.environment = "production"
+    with TestClient(create_app(settings, storage, FakeSender())) as live:
+        refused = live.post(compare, headers=login(live, "dev"))
+        assert (refused.status_code, refused.json()["detail"]) == (403, "test_site_only")
+    sql("UPDATE jnn.voice_companies SET key_enc = NULL, is_on = false")
