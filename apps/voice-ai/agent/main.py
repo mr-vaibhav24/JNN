@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     llm_url: str = ""
     llm_model: str = ""
     llm_key: SecretStr | None = None
+    # How long Neha waits for one answer from our own model. A computer without a graphics card
+    # needs about 30 seconds for a 7B model (too slow for calls, but enough to compare it).
+    llm_seconds: float = Field(default=20, gt=0, le=120)
     # Neha's hearing and speaking (apps/speech). Empty means callers type.
     speech_url: str = ""
     speech_key: SecretStr | None = None
@@ -470,7 +473,9 @@ def create_app(service: Service | None = None, compare_key: str | None = None) -
         model = None
         if settings.llm_url and settings.llm_model:
             llm_key = settings.llm_key.get_secret_value() if settings.llm_key else ""
-            model = ModelServer(client, settings.llm_url, settings.llm_model, llm_key)
+            model = ModelServer(
+                client, settings.llm_url, settings.llm_model, llm_key, seconds=settings.llm_seconds
+            )
         speech = voice = None  # without them, callers type and read
         if settings.speech_url and settings.speech_key:
             speech = voice = SpeechServer(

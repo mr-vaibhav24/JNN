@@ -27,8 +27,10 @@ class ModelServer:
         model: str,
         key: str = "",
         headers: dict[str, str] | None = None,
+        seconds: float | None = None,
     ) -> None:
         self._client, self._url, self._model = client, checked(url), model
+        self._seconds = seconds  # None: the client's own wait
         self._headers = headers or ({"Authorization": f"Bearer {key}"} if key else {})
 
     async def ask(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Reply:
@@ -41,7 +43,10 @@ class ModelServer:
         }
         try:
             answer = await self._client.post(
-                f"{self._url}/chat/completions", json=body, headers=self._headers
+                f"{self._url}/chat/completions",
+                json=body,
+                headers=self._headers,
+                timeout=self._seconds if self._seconds else httpx.USE_CLIENT_DEFAULT,
             )
             if not answer.is_success:
                 raise ModelError(f"status {answer.status_code}")

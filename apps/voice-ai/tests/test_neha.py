@@ -287,6 +287,24 @@ def test_model_server() -> None:
             checked(url)
 
 
+def test_how_long_neha_waits_for_the_model() -> None:
+    waits: list[Any] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        waits.append(request.extensions["timeout"]["read"])
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ji"}}]})
+
+    async def ask(seconds: float | None) -> None:
+        transport = httpx.MockTransport(answer)
+        async with httpx.AsyncClient(transport=transport, timeout=20) as client:
+            server = ModelServer(client, "http://127.0.0.1:8080/v1", "m", seconds=seconds)
+            await server.ask([], [])
+
+    asyncio.run(ask(None))
+    asyncio.run(ask(90))
+    assert waits == [20, 90]
+
+
 def test_core_errors_hold_no_details() -> None:
     async def run(status: int) -> Any:
         transport = httpx.MockTransport(lambda _: httpx.Response(status, text="+919876543210"))
