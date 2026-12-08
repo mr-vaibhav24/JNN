@@ -5,6 +5,7 @@ import { Badge, Button, Card, control, Field, Loading, PageHead } from "@/compon
 import { useToast } from "@/components/polaris/toast";
 import { api, ApiError } from "@/lib/api";
 import { Compare } from "./compare";
+import { Recorder } from "./recorder";
 
 type Part = "brain" | "ears" | "voice";
 type Company = { part: Part; company: "sarvam" | "groq"; has_key: boolean; model: string; speaker: string; is_on: boolean; changed_at: string };
@@ -101,7 +102,7 @@ export default function CompaniesPage() {
                           <input className={control} name="key" type="password" autoComplete="off" spellCheck={false} minLength={16} maxLength={300} />
                         </Field>
                         <Field label="Model" help={models(c)}>
-                          <input className={control} name="model" defaultValue={c.model} pattern="[A-Za-z0-9._:/\-]{0,80}" />
+                          <input className={control} name="model" defaultValue={c.model} pattern="[A-Za-z0-9._:\/\-]{0,80}" />
                         </Field>
                         {part === "voice" ? (
                           <Field label="Speaker" help="For example priya, ritu or neha (bulbul:v3)">
@@ -122,6 +123,7 @@ export default function CompaniesPage() {
             </section>
           ))}
           <p className="text-sm text-ink-2">A change is used from the next call. Every change is in the activity list; the key itself never is.</p>
+          {panel.allowed ? <Recorder /> : null}
           {panel.allowed ? <Compare keys={panel.companies.filter((c) => c.has_key).length} /> : null}
         </>
       )}

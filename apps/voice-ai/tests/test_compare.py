@@ -6,6 +6,7 @@ import io
 import json
 import time
 import wave
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -165,3 +166,41 @@ def test_no_key_means_no_comparison() -> None:
             client.post("/compare", json={}, headers={"Authorization": "Bearer "}).status_code
             == 401
         )
+
+
+def test_the_owners_recordings_are_heard_by_every_company() -> None:
+    seen: list[str] = []
+    recorded = {1: SENTENCE.encode(), 7: b"ignored: the comparison has two sentences here"}
+    rows = asyncio.run(comparison(seen).compare(chosen(), recorded))
+    owner = [r for r in rows if r.sounds == "owner"]
+    assert [(r.part, r.who, r.tried) for r in owner] == [("ears", "ours", 1), ("ears", "sarvam", 1)]
+    assert owner[0].wrong_words == 0 and owner[1].wrong_words == 1.0
+    assert [r.sounds for r in rows[:4]] == ["computer", "computer", "owner", "owner"]
+
+
+def test_neha_takes_the_recordings_from_the_core_server() -> None:
+    service = Service(None, None, OurEars(), OurVoice(), companies=Companies(outside([])))
+    right = {"Authorization": f"Bearer {NEHA_KEY}"}
+    sound = base64.b64encode(SENTENCES[2].encode()).decode()
+    with TestClient(create_app(service, compare_key=NEHA_KEY)) as client:
+        bad = {"recordings": [{"number": 3, "sound": "not base64!"}]}
+        assert client.post("/compare", json=bad, headers=right).status_code == 422
+        eleven = {"recordings": [{"number": 11, "sound": sound}]}
+        assert client.post("/compare", json=eleven, headers=right).status_code == 422
+        body = {"recordings": [{"number": 3, "sound": sound}]}
+        assert client.post("/compare", json=body, headers=right).status_code == 202
+        report: dict[str, Any] = {}
+        for _ in range(100):
+            report = client.get("/compare", headers=right).json()
+            if report["state"] != "running":
+                break
+            time.sleep(0.05)
+    owner = [r for r in report["rows"] if r["sounds"] == "owner"]
+    assert len(owner) == 1 and owner[0]["examples"][0]["sentence"] == SENTENCES[2]
+    assert owner[0]["wrong_words"] == 0
+
+
+def test_the_web_page_shows_the_same_sentences() -> None:
+    page = Path(__file__).parents[2] / "web" / "src" / "lib" / "test-sentences.ts"
+    shown = page.read_text(encoding="utf-8")
+    assert all(f'"{s}"' in shown for s in SENTENCES)

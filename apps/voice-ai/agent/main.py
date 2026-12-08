@@ -447,10 +447,16 @@ async def _save(talk: Conversation, recorder: Recorder | None, seconds: int) -> 
         log.warning("the sound of a call was not saved: %s", type(error).__name__)
 
 
+class TestSound(BaseModel):
+    number: int = Field(ge=1, le=10)
+    sound: str = Field(max_length=900_000)  # base64 of at most 20 seconds of 16 kHz sound
+
+
 class CompareStart(BaseModel):
     """The companies with a key, from the core server (JNN-069, test site only)."""
 
     companies: list[Company] = Field(default=[], max_length=10)
+    recordings: list[TestSound] = Field(default=[], max_length=10)  # the owner's own voice
 
 
 def create_app(service: Service | None = None, compare_key: str | None = None) -> FastAPI:
@@ -531,7 +537,11 @@ def create_app(service: Service | None = None, compare_key: str | None = None) -
     ) -> dict[str, Any]:
         """Starts comparing the companies with our own models, unless it is running already."""
         from_core(authorization)
-        started = comparison.start(body.companies)
+        try:
+            recorded = {r.number: base64.b64decode(r.sound, validate=True) for r in body.recordings}
+        except binascii.Error:
+            raise HTTPException(422, "bad sound") from None
+        started = comparison.start(body.companies, recorded)
         return {"started": started, **comparison.report.as_dict()}
 
     @application.get("/compare")

@@ -22,6 +22,7 @@ from app.routes import (
     neha,
     office,
     public,
+    recordings,
     retention,
     staff,
     surveys,
@@ -159,6 +160,7 @@ def create_app(
     application.include_router(callbacks.router)
     application.include_router(neha.router)
     application.include_router(companies.router)
+    application.include_router(recordings.router)
     application.include_router(neha.internal)
 
     @application.get("/health")

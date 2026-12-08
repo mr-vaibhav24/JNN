@@ -25,6 +25,7 @@ The real design is the SQL in [database/](../database/). If this page and the SQ
 | `database/19_voice_notes.sql` | Voice notes in staff chats: the sound's name and length, who may hear it |
 | `database/20_voice_companies.sql` | Outside companies for Neha (Sarvam AI, Groq), test site only: encrypted keys, one company per part |
 | `database/21_compare_companies.sql` | Comparing every outside company that has a key with our own models (developer admin, test site only); the activity list says only that it started |
+| `database/22_test_recordings.sql` | The owner's own voice saying the 10 made-up test sentences (developer admin, test site only), for counting wrong words and comparing companies; removable |
 | `database/tests/isolation_test.sql` | Tests, using made-up data that is removed afterwards |
 | `database/tests/run.mjs` | Runs the tests without Docker |
 

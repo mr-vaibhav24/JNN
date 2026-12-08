@@ -51,20 +51,22 @@ export function errorText(error: unknown, t: Messages): string {
 // The access token stays in memory only. Reloading the page uses the HttpOnly cookie.
 let token: string | null = null;
 
-type Options = { body?: unknown; form?: FormData; login?: boolean; method?: "GET" | "POST"; file?: boolean };
+/** `sound`: a recording sent as it is (for example a WAV file). */
+type Options = { body?: unknown; form?: FormData; sound?: Blob; login?: boolean; method?: "GET" | "POST"; file?: boolean };
 
-async function send<T>(path: string, { body, form, login, method, file }: Options): Promise<T> {
+async function send<T>(path: string, { body, form, sound, login, method, file }: Options): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (sound) headers["Content-Type"] = sound.type || "application/octet-stream";
   if (login && token) headers.Authorization = `Bearer ${token}`;
   let response: Response;
   try {
     response = await fetch(API + path, {
-      method: method ?? (body !== undefined || form ? "POST" : "GET"),
+      method: method ?? (body !== undefined || form || sound ? "POST" : "GET"),
       headers,
-      body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
+      body: form ?? sound ?? (body === undefined ? undefined : JSON.stringify(body)),
       // Public lists (wards, map, categories) may be kept for a while, when the server says so in Cache-Control.
-      cache: !login && !form && body === undefined && path.startsWith("/public/") ? "default" : "no-store",
+      cache: !login && !form && !sound && body === undefined && path.startsWith("/public/") ? "default" : "no-store",
       credentials: "same-origin",
     });
   } catch {

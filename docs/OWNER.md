@@ -100,7 +100,13 @@ When the ward file arrives, follow `docs/WARDS.md`.
 
 Neha was tried with a computer voice only. Real people speak differently.
 
-**Start with your own voice (owner's choice, 8 December 2026).** On `/talk-to-neha`, tick all three
+**First, 5 minutes: say the 10 sentences once.** On `/dev/companies`, in "Your voice: the 10 test
+sentences", press Record next to each sentence, read it, and press Stop. Each is saved at once; you
+can listen, record again or remove it. Then press "Compare now" at the bottom: it shows how many
+words our ears (and Sarvam's, if you put in its key) get wrong in your real voice. These recordings
+go only to the companies being compared, and stay until you remove them.
+
+**Then the whole calls (owner's choice, 8 December 2026).** On `/talk-to-neha`, tick all three
 boxes, press the microphone and file one complaint for each line below. Say the line, then answer
 Neha's questions with the made-up details in brackets. Speak as you normally would on the phone.
 

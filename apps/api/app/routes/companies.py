@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import session
 from app.routes.public import Status
+from app.routes.recordings import test_sounds
 from app.services import Services, ServicesDep, UserDep
 
 router = APIRouter(prefix="/api/v1", tags=["calls"])
@@ -70,6 +71,7 @@ class Example(BaseModel):
 
 class Row(BaseModel):
     part: Part
+    sounds: Literal["computer", "owner"] = "computer"  # hearing: whose voice was heard
     who: Literal["ours", "sarvam", "groq"]
     name: str
     model: str = ""
@@ -185,6 +187,7 @@ async def compare(user: UserDep, services: ServicesDep) -> Report:
         raise HTTPException(403, "test_site_only")
     async with session(services.engines.app, user) as db:
         rows = (await db.execute(text("SELECT * FROM jnn.dev_compare_companies()"))).all()
+        recorded = await test_sounds(db)  # the owner's own voice, if recorded
     chosen = [
         CompanyForNeha(
             part=r.part,
@@ -195,7 +198,8 @@ async def compare(user: UserDep, services: ServicesDep) -> Report:
         ).model_dump()
         for r in rows
     ]
-    return await ask_neha(services, "POST", {"companies": chosen})
+    body = {"companies": chosen, "recordings": [r.model_dump() for r in recorded]}
+    return await ask_neha(services, "POST", body)
 
 
 @router.get("/dev/voice-companies/compare")
