@@ -65,7 +65,10 @@ try:
     wait_for((1, 0), 140)
     worker.send_signal(signal.SIGKILL)  # power cut
     worker.wait()
-    # Worst case: jobs were running at that moment and look "busy" forever.
+    # Worst case: jobs were running at that moment and look "busy" forever. The job table's own
+    # trigger names its types without the schema, so it needs the jobs schema in the search path
+    # (only when a job is waiting at this moment, so it failed now and then).
+    db.execute("SET search_path = jobs, jnn, public")
     db.execute("UPDATE jobs.procrastinate_jobs SET status='doing' WHERE status='todo'")
     while time.time() - begin < 150:  # past the reminder 2 deadline
         time.sleep(2)
