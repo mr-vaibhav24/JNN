@@ -13,7 +13,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Request
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,6 +33,7 @@ class Recording(BaseModel):
     number: int
     seconds: float
     recorded_at: datetime
+    said: str | None = None  # what the owner actually said; None: as written
 
 
 class TestSound(BaseModel):
@@ -40,6 +41,13 @@ class TestSound(BaseModel):
 
     number: int
     sound: str
+    said: str | None = None
+
+
+class Said(BaseModel):
+    """What the owner actually said in a recording. Empty: as written."""
+
+    said: str = Field(default="", max_length=300)
 
 
 def read_wav(data: bytes) -> bytes:
@@ -73,7 +81,10 @@ def test_site_only(services: ServicesDep) -> None:
 
 async def test_sounds(db: AsyncSession) -> list[TestSound]:
     rows = await db.execute(text("SELECT * FROM jnn.dev_test_sounds(NULL)"))
-    return [TestSound(number=r.number, sound=base64.b64encode(r.sound).decode()) for r in rows]
+    return [
+        TestSound(number=r.number, sound=base64.b64encode(r.sound).decode(), said=r.said)
+        for r in rows
+    ]
 
 
 @router.get("/dev/test-recordings")
@@ -98,6 +109,19 @@ async def record(number: Number, request: Request, user: UserDep, services: Serv
             text("SELECT jnn.set_test_recording(:n, :sound, :seconds)"),
             {"n": number, "sound": sound, "seconds": round(len(sound) / (RATE * 2), 1) or 0.1},
         )
+    return Status(status="OK")
+
+
+@router.post("/dev/test-recordings/{number}/said")
+async def said(number: Number, body: Said, user: UserDep, services: ServicesDep) -> Status:
+    """People add words when they speak; the comparison then counts against these words."""
+    test_site_only(services)
+    async with session(services.engines.app, user) as db:
+        found = await db.scalar(
+            text("SELECT jnn.set_test_said(:n, :said)"), {"n": number, "said": body.said}
+        )
+    if not found:
+        raise HTTPException(404, "not_found")
     return Status(status="OK")
 
 

@@ -434,6 +434,8 @@ def test_comparing_companies_goes_through_neha(
         recorded = wav(b"\x01\x00" * 16000)  # one second, made up
         saved = api.post(f"{RECORDINGS}/2", headers=dev, content=recorded)
         assert saved.status_code == 200
+        said = {"said": "यार हमारे मोहल्ले में कचरा नहीं उठ रहा"}
+        assert api.post(f"{RECORDINGS}/2/said", headers=dev, json=said).status_code == 200
         started = api.post(compare, headers=dev)
         assert started.status_code == 200 and started.json()["state"] == "running"
         assert api.get(compare, headers=dev).json()["sentences"] == 10
@@ -450,7 +452,11 @@ def test_comparing_companies_goes_through_neha(
             }
         ]
         assert json.loads(sent[0].read())["recordings"] == [
-            {"number": 2, "sound": base64.b64encode(b"\x01\x00" * 16000).decode()}
+            {
+                "number": 2,
+                "sound": base64.b64encode(b"\x01\x00" * 16000).decode(),
+                "said": "यार हमारे मोहल्ले में कचरा नहीं उठ रहा",
+            }
         ]
         assert sent[1].method == "GET"
         logged = sql("SELECT details::text FROM jnn.audit_log WHERE action = 'COMPARE'")
@@ -509,7 +515,20 @@ def test_the_owner_records_the_test_sentences(urls: dict[str, str]) -> None:
         again = api.post(f"{RECORDINGS}/1", headers=dev, content=wav(one_second[:16000]))
         assert again.status_code == 200  # replaces the first one
         shown = api.get(RECORDINGS, headers=dev).json()
-        assert [(r["number"], r["seconds"]) for r in shown] == [(1, 0.5)]
+        assert [(r["number"], r["seconds"], r["said"]) for r in shown] == [(1, 0.5, None)]
+        # What the owner really said; empty means as written; recording again clears it
+        said = {"said": "  भैया मेरी गली की लाइट बंद है "}
+        assert api.post(f"{RECORDINGS}/1/said", headers=dev, json=said).status_code == 200
+        assert api.get(RECORDINGS, headers=dev).json()[0]["said"] == "भैया मेरी गली की लाइट बंद है"
+        assert api.post(f"{RECORDINGS}/3/said", headers=dev, json=said).status_code == 404
+        too_long = api.post(f"{RECORDINGS}/1/said", headers=dev, json={"said": "क" * 301})
+        assert too_long.status_code == 422
+        assert api.post(f"{RECORDINGS}/1/said", headers=nigam, json=said).status_code == 403
+        assert api.post(f"{RECORDINGS}/1/said", headers=dev, json={"said": " "}).status_code == 200
+        assert api.get(RECORDINGS, headers=dev).json()[0]["said"] is None
+        assert api.post(f"{RECORDINGS}/1/said", headers=dev, json=said).status_code == 200
+        assert api.post(f"{RECORDINGS}/1", headers=dev, content=wav(one_second[:16000])).is_success
+        assert api.get(RECORDINGS, headers=dev).json()[0]["said"] is None
         heard = api.get(f"{RECORDINGS}/1/audio", headers=dev)
         assert heard.headers["content-type"] == "audio/wav"
         assert heard.content == wav(one_second[:16000])
@@ -517,7 +536,7 @@ def test_the_owner_records_the_test_sentences(urls: dict[str, str]) -> None:
         assert api.post(f"{RECORDINGS}/1/remove", headers=dev).status_code == 200
         assert api.get(RECORDINGS, headers=dev).json() == []
         logged = sql("SELECT action FROM jnn.audit_log WHERE target_type = 'test_recording'")
-        assert {a for (a,) in logged} == {"RECORD", "DELETE"}
+        assert {a for (a,) in logged} == {"RECORD", "DELETE", "UPDATE"}
 
     settings.environment = "production"
     with TestClient(create_app(settings, storage, FakeSender())) as live:

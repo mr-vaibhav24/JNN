@@ -102,7 +102,9 @@ Neha was tried with a computer voice only. Real people speak differently.
 
 **First, 5 minutes: say the 10 sentences once.** On `/dev/companies`, in "Your voice: the 10 test
 sentences", press Record next to each sentence, read it, and press Stop. Each is saved at once; you
-can listen, record again or remove it. Then press "Compare now" at the bottom: it shows how many
+can listen, record again or remove it. If you said other words than the written ones (for example
+"यार" or "भैया"), change the words under the recording to what you really said and press "Save
+words", so the ears are not blamed for them. Then press "Compare now" at the bottom: it shows how many
 words our ears (and Sarvam's, if you put in its key) get wrong in your real voice. These recordings
 go only to the companies being compared, and stay until you remove them.
 

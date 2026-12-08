@@ -453,6 +453,7 @@ async def _save(talk: Conversation, recorder: Recorder | None, seconds: int) -> 
 class TestSound(BaseModel):
     number: int = Field(ge=1, le=10)
     sound: str = Field(max_length=900_000)  # base64 of at most 20 seconds of 16 kHz sound
+    said: str | None = Field(default=None, max_length=300)  # what the owner really said
 
 
 class CompareStart(BaseModel):
@@ -546,7 +547,8 @@ def create_app(service: Service | None = None, compare_key: str | None = None) -
             recorded = {r.number: base64.b64decode(r.sound, validate=True) for r in body.recordings}
         except binascii.Error:
             raise HTTPException(422, "bad sound") from None
-        started = comparison.start(body.companies, recorded)
+        said = {r.number: r.said for r in body.recordings if r.said}
+        started = comparison.start(body.companies, recorded, said)
         return {"started": started, **comparison.report.as_dict()}
 
     @application.get("/compare")

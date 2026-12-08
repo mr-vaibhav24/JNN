@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Card } from "@/components/polaris/ui";
+import { Badge, Button, Card, control, Field } from "@/components/polaris/ui";
 import { useToast } from "@/components/polaris/toast";
 import { api, ApiError, loadFile } from "@/lib/api";
 import { CallSound, toWav } from "@/lib/sound";
 import { TEST_SENTENCES } from "@/lib/test-sentences";
 
-type Recording = { number: number; seconds: number; recorded_at: string };
+type Recording = { number: number; seconds: number; recorded_at: string; said: string | null };
 const PATH = "/dev/test-recordings";
 const MOST_SECONDS = 20;
 
@@ -90,11 +90,25 @@ export function Recorder() {
     setBusy(false);
   }
 
+  async function keepSaid(number: number, sentence: string, form: HTMLFormElement) {
+    const typed = String(new FormData(form).get("said") ?? "").trim();
+    setBusy(true);
+    try {
+      // The same as the written sentence: nothing to keep
+      await api(`${PATH}/${number}/said`, { login: true, body: { said: typed === sentence ? "" : typed } });
+      toast(`Your words for sentence ${number} are saved`);
+      setAgain((n) => n + 1);
+    } catch {
+      toast("Your words were not saved. Try again.");
+    }
+    setBusy(false);
+  }
+
   const done = saved?.length ?? 0;
   return (
     <Card title="Your voice: the 10 test sentences" icon="mic">
       <p className="text-sm text-ink-2">
-        Press Record, read the sentence as you would on the phone, then press Stop. It is saved at once; record it again to replace it. The comparison then also tells how many words each company&apos;s ears get wrong in a real voice. These recordings go to the companies being compared, and are kept only until you remove them.
+        Press Record, read the sentence as you would on the phone, then press Stop. It is saved at once; record it again to replace it. If you said other words than the written ones (for example &ldquo;यार&rdquo; or &ldquo;भैया&rdquo;), change the words under the recording to what you really said, so the ears are not blamed for them. The comparison then also tells how many words each company&apos;s ears get wrong in a real voice. These recordings go to the companies being compared, and are kept only until you remove them.
       </p>
       <p className="mt-3 text-sm font-medium" aria-live="polite">{saved === null ? "Please wait…" : `${done} of ${TEST_SENTENCES.length} recorded`}</p>
       <ol className="mt-3 divide-y divide-line">
@@ -122,6 +136,21 @@ export function Recorder() {
                 ) : null}
                 {mine && !now ? <Button disabled={busy || recording !== null} onClick={() => void remove(number)}>Remove</Button> : null}
               </div>
+              {mine && !now ? (
+                <form
+                  key={`${mine.recorded_at}-${mine.said ?? ""}`}
+                  className="flex flex-wrap items-end gap-2"
+                  onSubmit={(e) => { e.preventDefault(); void keepSaid(number, sentence, e.currentTarget); }}
+                >
+                  <div className="min-w-0 flex-1 basis-72">
+                    <Field label="What you really said">
+                      <input className={control} name="said" lang="hi" defaultValue={mine.said ?? sentence} maxLength={300} autoComplete="off" />
+                    </Field>
+                  </div>
+                  <Button type="submit" disabled={busy}>Save words</Button>
+                  <p className="basis-full text-sm text-ink-2">{mine.said ? "Your own words are used when counting." : "As written. Change it if you said other words."}</p>
+                </form>
+              ) : null}
             </li>
           );
         })}

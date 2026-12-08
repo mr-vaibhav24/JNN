@@ -182,16 +182,30 @@ def test_the_owners_recordings_are_heard_by_every_company() -> None:
     assert [r.sounds for r in rows[:4]] == ["computer", "computer", "owner", "owner"]
 
 
+def test_counting_against_what_the_owner_really_said() -> None:
+    spoken = "यार " + SENTENCE  # people add words when they speak
+    recorded = {1: spoken.encode()}
+    as_written = asyncio.run(comparison([]).compare([], recorded))
+    owner = [r for r in as_written if r.sounds == "owner"]
+    assert owner[0].wrong_words is not None and owner[0].wrong_words > 0
+    really = asyncio.run(comparison([]).compare([], recorded, {1: spoken}))
+    owner = [r for r in really if r.sounds == "owner"]
+    assert owner[0].wrong_words == 0 and owner[0].examples[0].sentence == spoken
+
+
 def test_neha_takes_the_recordings_from_the_core_server() -> None:
     service = Service(None, None, OurEars(), OurVoice(), companies=Companies(outside([])))
     right = {"Authorization": f"Bearer {NEHA_KEY}"}
-    sound = base64.b64encode(SENTENCES[2].encode()).decode()
+    spoken = "भैया " + SENTENCES[2]
+    sound = base64.b64encode(spoken.encode()).decode()
     with TestClient(create_app(service, compare_key=NEHA_KEY)) as client:
         bad = {"recordings": [{"number": 3, "sound": "not base64!"}]}
         assert client.post("/compare", json=bad, headers=right).status_code == 422
         eleven = {"recordings": [{"number": 11, "sound": sound}]}
         assert client.post("/compare", json=eleven, headers=right).status_code == 422
-        body = {"recordings": [{"number": 3, "sound": sound}]}
+        too_long = {"recordings": [{"number": 3, "sound": sound, "said": "क" * 301}]}
+        assert client.post("/compare", json=too_long, headers=right).status_code == 422
+        body = {"recordings": [{"number": 3, "sound": sound, "said": spoken}]}
         assert client.post("/compare", json=body, headers=right).status_code == 202
         report: dict[str, Any] = {}
         for _ in range(100):
@@ -200,7 +214,7 @@ def test_neha_takes_the_recordings_from_the_core_server() -> None:
                 break
             time.sleep(0.05)
     owner = [r for r in report["rows"] if r["sounds"] == "owner"]
-    assert len(owner) == 1 and owner[0]["examples"][0]["sentence"] == SENTENCES[2]
+    assert len(owner) == 1 and owner[0]["examples"][0]["sentence"] == spoken
     assert owner[0]["wrong_words"] == 0
 
 

@@ -147,8 +147,14 @@ class Comparison:
     def running(self) -> bool:
         return self._task is not None and not self._task.done()
 
-    def start(self, chosen: list[Company], recorded: dict[int, bytes] | None = None) -> bool:
-        """False if one is running already. `recorded`: the owner's sentences by number, 1 to 10."""
+    def start(
+        self,
+        chosen: list[Company],
+        recorded: dict[int, bytes] | None = None,
+        said: dict[int, str] | None = None,
+    ) -> bool:
+        """False if one is running already. `recorded`: the owner's sentences by number, 1 to 10;
+        `said`: what the owner really said in some of them (people add words when they speak)."""
         if self.running:
             return False
         self.report = Report(
@@ -156,7 +162,7 @@ class Comparison:
             started_at=datetime.now(UTC).isoformat(timespec="seconds"),
             sentences=len(self._sentences),
         )
-        self._task = asyncio.create_task(self._run(chosen, recorded or {}))
+        self._task = asyncio.create_task(self._run(chosen, recorded or {}, said or {}))
         return True
 
     async def stop(self) -> None:
@@ -164,9 +170,11 @@ class Comparison:
             self._task.cancel()
             await asyncio.gather(self._task, return_exceptions=True)
 
-    async def _run(self, chosen: list[Company], recorded: dict[int, bytes]) -> None:
+    async def _run(
+        self, chosen: list[Company], recorded: dict[int, bytes], said: dict[int, str]
+    ) -> None:
         try:
-            self.report.rows = await self.compare(chosen, recorded)
+            self.report.rows = await self.compare(chosen, recorded, said)
             self.report.state = "done"
         except Exception as error:  # the page shows that it failed; never a key
             log.warning("the comparison failed: %s", type(error).__name__)
@@ -174,11 +182,14 @@ class Comparison:
         self.report.finished_at = datetime.now(UTC).isoformat(timespec="seconds")
 
     async def compare(
-        self, chosen: list[Company], recorded: dict[int, bytes] | None = None
+        self,
+        chosen: list[Company],
+        recorded: dict[int, bytes] | None = None,
+        said: dict[int, str] | None = None,
     ) -> list[Row]:
         made = self._companies
-        owner = [
-            (self._sentences[n - 1], sound)
+        owner = [  # counted against what the owner really said, when they typed it
+            ((said or {}).get(n) or self._sentences[n - 1], sound)
             for n, sound in sorted((recorded or {}).items())
             if 1 <= n <= len(self._sentences)
         ]
